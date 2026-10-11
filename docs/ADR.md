@@ -9,6 +9,8 @@
 | 0005 | Hexagonal architecture (Ports & Adapters) in three projects | Accepted |
 | 0006 | Short-lived process per link click, no resident background app | Accepted |
 | 0007 | DTOs between the app and the use cases | Accepted |
+| 0008 | Functional core: browser suggestion as a pure function | Accepted |
+| 0009 | Append-only history log as the source of truth for preferences | Accepted |
 
 ---
 
@@ -177,3 +179,53 @@ The app has to receive every clicked http/https link. Two models:
 - (+) Records give immutability and value equality without extra code.
 - (−) Some mapping code between domain types and DTOs.
 - (−) Fields derived from each other (the URL and its domain) must be kept consistent by whoever creates the DTO.
+
+---
+
+## ADR-0008: Functional core: browser suggestion as a pure function
+
+- **Status:** Accepted
+- **Date:** 2026-10-11
+
+### Context
+- The most important logic in the app decides which browser to pre-select for a link.
+- That decision needs data read from disk (history, excluded domains, configured browsers), but the decision itself involves no I/O.
+- Logic mixed with file access is hard to test and hard to reason about.
+
+### Decision
+- Follow the **functional core / imperative shell** pattern.
+- The decision is a **pure function**, `BrowserSuggestionService.SuggestBrowserId(domain, history, excludedDomains, knownBrowserIds)`. It reads nothing from disk, keeps no state and has no side effects; the same inputs always give the same output.
+- Reading the inputs and acting on the result (files, processes, UI) happens around it, in the use cases, adapters and app.
+- The current rule:
+  - a domain on the exclude list gets no suggestion;
+  - otherwise the browser chosen most often for the domain wins, and on a tie the most recently chosen one;
+  - browsers that are no longer configured are ignored.
+
+### Consequences
+- (+) Tested with plain data, without fakes, files or processes.
+- (+) The rule can change (e.g. a different way of weighing recent choices) without touching any I/O code.
+- (+) A future rule language can feed into the same function signature instead of becoming a parallel system.
+- (−) The caller must load the whole history before calling. This is fine for a single user's local history; it would need revisiting only if the history grew very large.
+
+---
+
+## ADR-0009: Append-only history log as the source of truth for preferences
+
+- **Status:** Accepted
+- **Date:** 2026-10-11
+
+### Context
+The app needs to know which browser the user prefers for each domain. Two ways to store that:
+- **A preference table** (`domain → browser`), updated on every choice. Simple to read, but each update overwrites the past, so the rule can't be changed later without losing information.
+- **A log of choices**: one entry per link opened (`domain`, `browser`, `time`), from which the preference is computed.
+
+### Decision
+- Store every choice as a `LinkOpenedEvent` in an **append-only** history log.
+- Entries are only ever added, never modified or deleted by the app.
+- The `domain → browser` preference is **derived** from the log on each run (ADR-0008); it is never stored itself.
+- This is a light event-style log, not full Event Sourcing: only preferences are derived this way. Configured browsers and the exclude list are stored as plain current state.
+
+### Consequences
+- (+) The suggestion rule can change at any time and immediately applies to the whole past history.
+- (+) Nothing is lost or overwritten; the log is easy to inspect by hand.
+- (−) The log grows with every click, and deriving preferences means reading all of it. This is acceptable at a single user's volume; a size limit or a different storage format can be added if it becomes a real cost.
