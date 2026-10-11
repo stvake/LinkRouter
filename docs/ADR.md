@@ -8,6 +8,7 @@
 | 0004 | Avalonia as the UI framework | Accepted |
 | 0005 | Hexagonal architecture (Ports & Adapters) in three projects | Accepted |
 | 0006 | Short-lived process per link click, no resident background app | Accepted |
+| 0007 | DTOs between the app and the use cases | Accepted |
 
 ---
 
@@ -151,3 +152,28 @@ The app has to receive every clicked http/https link. Two models:
 - (−) Cold start is paid on every click, so start-up must stay small and be measured (ADR-0003, ADR-0004).
 - (−) All state must persist on disk between runs.
 - (−) Two quick clicks open two independent popups. Accepted for now; a single-instance check (lock file / named mutex) can be added later without a redesign.
+
+---
+
+## ADR-0007: DTOs between the app and the use cases
+
+- **Status:** Accepted
+- **Date:** 2026-10-11
+
+### Context
+- The app (UI) passes the clicked link into Core's use cases and gets back the list of browsers to display.
+- The domain type `Browser` carries details the popup doesn't need, such as the executable path.
+- The popup needs information the domain doesn't have, such as which browser is pre-selected.
+- If the UI used domain types directly, every change to the domain would ripple into the UI.
+
+### Decision
+- Data crossing between the App and Core's use cases is carried by **DTOs**: immutable C# `record` types with no behaviour.
+  - `LinkDto` goes into the use cases: raw URL, normalized domain, click time.
+  - `BrowserDto` comes out to the UI: id, name, icon, whether it is pre-selected.
+- Domain types (`Browser`, `LinkOpenedEvent`) stay inside Core and the adapters.
+
+### Consequences
+- (+) The UI depends only on the shapes it displays, not on domain internals.
+- (+) Records give immutability and value equality without extra code.
+- (−) Some mapping code between domain types and DTOs.
+- (−) Fields derived from each other (the URL and its domain) must be kept consistent by whoever creates the DTO.
