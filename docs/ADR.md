@@ -1,0 +1,153 @@
+# Architecture Decision Records — Link Router
+
+| # | Title | Status |
+|---|---|---|
+| 0001 | Record architecture decisions | Accepted |
+| 0002 | Target Windows (primary) and Linux (secondary) | Accepted |
+| 0003 | C# / .NET as language and runtime | Accepted |
+| 0004 | Avalonia as the UI framework | Accepted |
+| 0005 | Hexagonal architecture (Ports & Adapters) in three projects | Accepted |
+| 0006 | Short-lived process per link click, no resident background app | Accepted |
+
+---
+
+## ADR-0001: Record architecture decisions
+
+- **Status:** Accepted
+- **Date:** 2026-10-11
+
+### Context
+The project is developed over a semester and will be presented to others. Reasons behind structural choices must not get lost, and code must not drift from the original intent without a written reference.
+
+### Decision
+Keep architecture decisions as ADRs in `docs/ADR.md`, in the Context / Decision / Consequences format.
+
+### Consequences
+- Every structural change can be checked against a written reason.
+- Small extra effort per significant decision.
+
+---
+
+## ADR-0002: Target Windows (primary) and Linux (secondary)
+
+- **Status:** Accepted
+- **Date:** 2026-10-11
+
+### Context
+- The author will use the app daily on Windows.
+- The course professor favours Linux.
+- macOS has no user here.
+
+### Decision
+- Support Windows and Linux from one shared codebase.
+- Windows is implemented first; Linux follows, reusing the same core and UI.
+- macOS is out of scope.
+
+### Consequences
+- (+) Useful to the author and relevant to the course.
+- (−) Every OS integration (browser detection, launching, handler registration, icons) has to be written and tested for both systems. Linux will get less real-world testing.
+- (−) Platform-specific code must be isolated so it doesn't leak into shared logic (see ADR-0005).
+
+---
+
+## ADR-0003: C# / .NET as language and runtime
+
+- **Status:** Accepted
+- **Date:** 2026-10-11
+
+### Context
+- The app starts on **every link click** (ADR-0006), so cold-start time is a user-facing cost. The target is a popup visible in under ~1 second.
+- It needs a cross-platform desktop GUI, process launching, and (on Windows) registry access.
+- The author knows Python best and C# to a lesser degree.
+
+Options considered:
+- **Python + a GUI toolkit (Qt / Tkinter)**: the most familiar language. But every click pays interpreter start-up plus GUI-toolkit import. Distributing it needs a bundler (e.g. PyInstaller), whose one-file mode unpacks itself on every launch. Expected to struggle with the start-up target; not measured.
+- **C# / .NET**: compiled, cross-platform, and can be published ReadyToRun (pre-compiled) to cut start-up JIT work. Interfaces and static types fit the port/adapter design well. Mature tooling (Rider, xUnit).
+- **Other languages (C/C++, Java, Rust)**: less familiar to the author, and a weaker cross-platform GUI story for the effort available. Not pursued.
+
+### Decision
+- Use **C# on .NET**, on an LTS release (currently `net8.0`).
+
+### Consequences
+- (+) Start-up headroom; static typing makes port contracts explicit; good test tooling.
+- (−) Learning curve for the author.
+- (−) More ceremony than Python (project files, one type per file).
+- (!) Start-up time must be **measured** against the target, not assumed.
+
+---
+
+## ADR-0004: Avalonia as the UI framework
+
+- **Status:** Accepted
+- **Date:** 2026-10-11
+
+### Context
+The UI is a small always-on-top popup that must run on Windows and Linux (ADR-0002) from one codebase.
+
+Options considered:
+- **WPF, WinForms**: Windows-only. Rejected.
+- **.NET MAUI**: no official Linux desktop target. Rejected.
+- **Avalonia**: cross-platform (Windows, Linux, macOS), XAML similar to WPF, actively developed.
+
+### Decision
+Use **Avalonia** (version 12) with the Fluent theme.
+
+### Consequences
+- (+) One UI codebase for both platforms; most WPF knowledge and examples transfer.
+- (−) Avalonia's own start-up work (rendering engine, theme, fonts) counts against the start-up budget, so the popup's UI must stay small.
+- (−) Native AOT is possible with Avalonia but requires trimming-safe code (no reflection-based bindings, etc.). ReadyToRun is the simpler first step; AOT is reconsidered only if measurements demand it.
+
+---
+
+## ADR-0005: Hexagonal architecture (Ports & Adapters) in three projects
+
+- **Status:** Accepted
+- **Date:** 2026-10-11
+
+### Context
+- The core logic (which browser to suggest for a link, recording the user's choice) doesn't depend on the OS.
+- Launching processes, detecting browsers, registering as URL handler and storing files all do, or are I/O.
+- The logic must be unit-testable without touching the registry, real files or real processes.
+- Ports & Adapters is also a course topic.
+
+### Decision
+Split the solution into three projects:
+
+| Project | Contains | May reference |
+|---|---|---|
+| `LinkRouter.Core` | Domain types, application use cases, **ports** (interfaces), DTOs. No OS or UI code. | nothing |
+| `LinkRouter.Infrastructure` | **Adapters** implementing Core's ports: `Windows/`, `Linux/`, `Storage/`. | Core |
+| `LinkRouter.App` | Avalonia UI and the composition root that wires adapters into use cases. | Core, Infrastructure |
+
+- Dependencies point **inward**. Project references enforce this at compile time: because `Core.csproj` references nothing, Core code *cannot* use an adapter even by accident.
+- Onion architecture is not adopted separately; for an app this size it is the same idea with extra layers.
+- **A port must earn its place.** It exists only if its implementation genuinely differs per OS or storage technology, or if tests need to substitute a fake. No speculative ports or empty adapters.
+
+### Consequences
+- (+) Platform adapters can be swapped or added without touching the logic.
+- (+) Core is unit-tested against in-memory fakes.
+- (+) The boundary is enforced by the compiler, not by discipline.
+- (−) More projects and files than a single-project app of this size would need. The "earn its place" rule keeps this in check.
+
+---
+
+## ADR-0006: Short-lived process per link click, no resident background app
+
+- **Status:** Accepted
+- **Date:** 2026-10-11
+
+### Context
+The app has to receive every clicked http/https link. Two models:
+- **Resident app** (tray icon / background service) that receives URLs over IPC: instant popup, but constant memory use, auto-start registration, and an IPC channel to build and secure.
+- **Short-lived process**: the OS starts the app per link with the URL as a command-line argument.
+
+### Decision
+- The app is registered as the OS `http`/`https` handler.
+- Each click starts a fresh process, which reads its small on-disk state, shows the popup, launches the chosen browser and exits.
+- Nothing stays running between clicks.
+
+### Consequences
+- (+) Zero idle CPU/memory; no IPC; no auto-start entry; a simple lifecycle.
+- (−) Cold start is paid on every click, so start-up must stay small and be measured (ADR-0003, ADR-0004).
+- (−) All state must persist on disk between runs.
+- (−) Two quick clicks open two independent popups. Accepted for now; a single-instance check (lock file / named mutex) can be added later without a redesign.
