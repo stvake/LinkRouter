@@ -51,6 +51,7 @@ public partial class PopupWindow : Window
                 break;
 
             case Key.Enter:
+                // On failure the view model sets WarningMessage and the popup stays open.
                 if (vm.ConfirmSelection())
                     Close();
                 e.Handled = true;

@@ -51,5 +51,11 @@
       </ListBox.ItemTemplate>
     </ListBox>
 
+    <!-- Warning: launch failure or empty browser list. Hidden when there is none. -->
+    <TextBlock Text="{Binding WarningMessage}"
+               IsVisible="{Binding WarningMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+               Foreground="OrangeRed"
+               TextWrapping="Wrap" />
+
   </StackPanel>
 </Window>

@@ -19,6 +19,7 @@ public sealed class PopupViewModel : INotifyPropertyChanged
 
     private string _editableUrl;
     private int _selectedIndex;
+    private string? _warningMessage;
 
     public PopupViewModel(LinkDto link, IReadOnlyList<BrowserDto> browsers, RecordChoiceCommand recordChoice)
     {
@@ -32,6 +33,9 @@ public sealed class PopupViewModel : INotifyPropertyChanged
         // arrow keys always have a starting point. -1 = empty list.
         var suggestedIndex = browsers.ToList().FindIndex(b => b.IsSuggested);
         _selectedIndex = suggestedIndex >= 0 ? suggestedIndex : (browsers.Count > 0 ? 0 : -1);
+
+        if (browsers.Count == 0)
+            _warningMessage = "No browsers configured.";
     }
 
     public ObservableCollection<BrowserDto> Browsers { get; }
@@ -47,31 +51,55 @@ public sealed class PopupViewModel : INotifyPropertyChanged
         get => _selectedIndex;
         // -1 = nothing selected (empty list). The ListBox writes back here
         // (two-way binding), so this must accept -1 and never throw.
-        set => SetField(ref _selectedIndex,
-            Browsers.Count == 0 ? -1 : Math.Clamp(value, 0, Browsers.Count - 1));
+        set
+        {
+            var clamped = Browsers.Count == 0 ? -1 : Math.Clamp(value, 0, Browsers.Count - 1);
+            if (SetField(ref _selectedIndex, clamped))
+                WarningMessage = null; // a launch warning was about the previously selected browser
+        }
+    }
+
+    /// <summary>Shown under the browser row. Null = nothing to show.</summary>
+    public string? WarningMessage
+    {
+        get => _warningMessage;
+        private set => SetField(ref _warningMessage, value);
     }
 
     public void MoveSelectionLeft() => SelectedIndex--;
     public void MoveSelectionRight() => SelectedIndex++;
 
     /// <summary>Launches the selected browser with the (possibly edited) URL. Called on Enter.</summary>
-    /// <returns>False if nothing was launched; the view then keeps the popup open.</returns>
+    /// <returns>
+    /// False if nothing was launched; <see cref="WarningMessage"/> then says why,
+    /// and the view keeps the popup open.
+    /// </returns>
     public bool ConfirmSelection()
     {
         if (SelectedIndex < 0)
+        {
+            WarningMessage = "No browsers configured.";
             return false;
+        }
 
         var chosen = Browsers[SelectedIndex];
         var linkToOpen = _link with { RawUrl = EditableUrl }; // the user may have edited the URL bar
-        return _recordChoice.Handle(linkToOpen, chosen.Id);
+        var launched = _recordChoice.Handle(linkToOpen, chosen.Id);
+
+        if (!launched)
+            WarningMessage = $"Couldn't launch {chosen.Name}. Is it still installed at its configured path?";
+
+        return launched;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    private void SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    /// <returns>True if the value actually changed.</returns>
+    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
     {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return;
+        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
         field = value;
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        return true;
     }
 }
