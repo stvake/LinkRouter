@@ -11,6 +11,8 @@
 | 0007 | DTOs between the app and the use cases | Accepted |
 | 0008 | Functional core: browser suggestion as a pure function | Accepted |
 | 0009 | Append-only history log as the source of truth for preferences | Accepted |
+| 0010 | Command/Query Separation for the use cases | Accepted |
+| 0011 | Unit tests on Core with hand-written fakes | Accepted |
 
 ---
 
@@ -229,3 +231,54 @@ The app needs to know which browser the user prefers for each domain. Two ways t
 - (+) The suggestion rule can change at any time and immediately applies to the whole past history.
 - (+) Nothing is lost or overwritten; the log is easy to inspect by hand.
 - (−) The log grows with every click, and deriving preferences means reading all of it. This is acceptable at a single user's volume; a size limit or a different storage format can be added if it becomes a real cost.
+
+---
+
+## ADR-0010: Command/Query Separation for the use cases
+
+- **Status:** Accepted
+- **Date:** 2026-10-11
+
+### Context
+The popup needs two operations from Core:
+- before showing: which browsers to show, and which one to pre-select;
+- after the user confirms: launch the chosen browser and remember the choice.
+
+The first only reads state; the second starts a process and writes history. Mixing reading and side effects in one operation makes it harder to test and to reason about.
+
+### Decision
+- Apply **Command/Query Separation (CQS)**: an operation either returns data without side effects (a *query*) or causes side effects and returns no data (a *command*).
+  - `SuggestBrowserQuery.Handle(link)` is the query. It returns the browsers as DTOs with the suggested one marked, and changes nothing.
+  - `RecordChoiceCommand.Handle(link, browserId)` is the command. It launches the browser and, only if that succeeded, appends the choice to the history log. Its only return value is success or failure, which the UI needs to show a warning.
+- Each use case is a small class that receives its ports through the constructor.
+- **Not** full CQRS: there are no separate read and write models, buses or handlers infrastructure. Both use cases work on the same data through the same ports, which is all a single-user local app needs.
+
+### Consequences
+- (+) Asking for a suggestion can never change anything, so it is safe to call at any time.
+- (+) Each use case has one job and is tested on its own.
+- (−) The command returning a success flag is a small, deliberate bending of strict CQS.
+
+---
+
+## ADR-0011: Unit tests on Core with hand-written fakes
+
+- **Status:** Accepted
+- **Date:** 2026-10-11
+
+### Context
+- The logic worth testing lives in Core: the suggestion rule and the two use cases.
+- The use cases talk to the outside world (files, processes) only through ports (ADR-0005).
+- Tests that touch the real registry, real files or real browser processes are slow, depend on the machine they run on, and can have side effects.
+
+### Decision
+- Use **xUnit** in a separate test project, `LinkRouter.Core.Tests`, that references **only Core**. Tests therefore cannot reach real adapters, even by accident.
+- The pure suggestion function (ADR-0008) is tested with plain data.
+- The use cases are tested by injecting **hand-written fakes** of the ports through their constructors: an in-memory browser list, an in-memory history, and a launcher that records the call instead of starting a process.
+- No mocking library: the fakes are a few lines each and easier to read than mock setups.
+- Test inputs are fixed (including dates), so every run is identical.
+- The adapters (JSON files, process launching) and the UI are not unit-tested; they are thin and checked by running the app.
+
+### Consequences
+- (+) Fast, deterministic tests that run anywhere, with no setup.
+- (+) This is the concrete payoff of the ports: the same use case runs against fakes in tests and real adapters in the app.
+- (−) A fake can drift from the real adapter's behaviour; a bug in an adapter is only caught by running the app.
