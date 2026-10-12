@@ -14,6 +14,7 @@
 | 0010 | Command/Query Separation for the use cases | Accepted |
 | 0011 | Unit tests on Core with hand-written fakes | Accepted |
 | 0012 | Local JSON files next to the executable | Accepted |
+| 0013 | Manual wiring in a composition root, no DI container | Accepted |
 
 ---
 
@@ -312,3 +313,28 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (+) Recording a choice costs the same however long the history is, and a line damaged by a crash mid-write is skipped instead of making the whole history unreadable.
 - (−) The app must live in a folder the user can write to (not `Program Files` or another system-owned location).
 - (−) Plain files have no protection against two instances writing at the same moment; this is accepted together with ADR-0006's two-popups case.
+
+---
+
+## ADR-0013: Manual wiring in a composition root, no DI container
+
+- **Status:** Accepted
+- **Date:** 2026-10-12
+
+### Context
+- The use cases receive their ports through their constructors (dependency injection), which is what lets tests pass in fakes (ADR-0011).
+- Something in the running app has to create the real adapters, pick the right ones for the current OS, and pass them into the use cases.
+- .NET has a standard DI container (`Microsoft.Extensions.DependencyInjection`) that can do this automatically from registrations.
+
+### Decision
+- All wiring happens in one class in the App project, `CompositionRoot`. Its `Build()` method:
+  - chooses the OS-specific adapters (e.g. the Windows or Linux browser detector);
+  - creates the storage adapters for the `data/` folder next to the executable (ADR-0012);
+  - creates the use cases with plain constructor calls.
+- **No DI container.** With a handful of objects, created once per run, a container would add a package, start-up work and indirection without removing any real complexity.
+- Only the App project knows the concrete adapter classes; everything else depends on Core's ports.
+
+### Consequences
+- (+) The whole object graph is visible in one short file, a readable map of the app.
+- (+) No extra dependency and no container start-up cost on each click (ADR-0006).
+- (−) Adding a dependency means editing `Build()` by hand. If the graph grows large, a container can be introduced in this one place without changing Core.

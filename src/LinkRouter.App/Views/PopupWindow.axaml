@@ -1,0 +1,55 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LinkRouter.App.ViewModels"
+        xmlns:dtos="using:LinkRouter.Core.Application.Dtos"
+        x:Class="LinkRouter.App.Views.PopupWindow"
+        x:DataType="vm:PopupViewModel"
+        Title="Link Router"
+        Width="480"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowDecorations="BorderOnly"
+        Topmost="True"
+        WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource SystemAltHighColor}">
+
+  <Window.Styles>
+    <!-- Transparent border on every tile so the selected one doesn't shift layout. -->
+    <Style Selector="ListBox#BrowserList ListBoxItem">
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="6" />
+    </Style>
+    <Style Selector="ListBox#BrowserList ListBoxItem:selected">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemAccentColor}" />
+    </Style>
+  </Window.Styles>
+
+  <StackPanel Margin="12" Spacing="10">
+
+    <!-- URL bar: editable. While focused, Left/Right move the caret;
+         Esc returns focus to the browser list. -->
+    <TextBox x:Name="UrlBox"
+             Text="{Binding EditableUrl, Mode=TwoWay}"
+             PlaceholderText="URL to open" />
+
+    <!-- Browser row. ListBox draws the selection highlight; its SelectedIndex
+         is bound two-way to the view model, which owns the selection. -->
+    <ListBox x:Name="BrowserList"
+             ItemsSource="{Binding Browsers}"
+             SelectedIndex="{Binding SelectedIndex, Mode=TwoWay}"
+             Background="Transparent">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" Spacing="8" />
+        </ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="dtos:BrowserDto">
+          <TextBlock Text="{Binding Name}" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+  </StackPanel>
+</Window>
