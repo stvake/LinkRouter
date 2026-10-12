@@ -13,6 +13,7 @@
 | 0009 | Append-only history log as the source of truth for preferences | Accepted |
 | 0010 | Command/Query Separation for the use cases | Accepted |
 | 0011 | Unit tests on Core with hand-written fakes | Accepted |
+| 0012 | Local JSON files next to the executable | Accepted |
 
 ---
 
@@ -282,3 +283,32 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (+) Fast, deterministic tests that run anywhere, with no setup.
 - (+) This is the concrete payoff of the ports: the same use case runs against fakes in tests and real adapters in the app.
 - (−) A fake can drift from the real adapter's behaviour; a bug in an adapter is only caught by running the app.
+
+---
+
+## ADR-0012: Local JSON files next to the executable
+
+- **Status:** Accepted
+- **Date:** 2026-10-12
+
+### Context
+- Each run reads the app's state from disk and may write one change (ADR-0006): the configured browsers, the history log (ADR-0009) and the exclude list.
+- The data is small, belongs to one user, and is never shared or synced.
+- Options considered:
+  - **JSON files**: no dependencies; built into .NET (`System.Text.Json`); readable and fixable by hand.
+  - **SQLite**: indexed queries and safe concurrent writes, but an extra dependency and opaque files. Its benefits only matter at a data size this app isn't expected to reach.
+  - **The OS's per-user folders** (`%APPDATA%`, `~/.config`) vs **a folder next to the executable**: per-user folders are the platform convention, but data next to the executable keeps the whole app in one folder, so it can be moved, backed up or deleted as a unit.
+
+### Decision
+- Store everything as **plain JSON** in a `data/` folder **next to the executable**:
+  - `browsers.json`: the configured browsers;
+  - `history.jsonl`: the history log in JSON Lines format (one JSON object per line), so a new entry is appended to the end of the file without rewriting it;
+  - `excluded-domains.json`: the exclude list.
+- Each file is handled by an adapter in `Infrastructure/Storage/` behind the Core ports `IBrowserRepository` and `IPreferenceStore`.
+
+### Consequences
+- (+) No dependencies; the files are human-readable; the app is self-contained in one folder.
+- (+) Behind the ports, the format can change (e.g. to SQLite) without touching Core.
+- (+) Recording a choice costs the same however long the history is, and a line damaged by a crash mid-write is skipped instead of making the whole history unreadable.
+- (−) The app must live in a folder the user can write to (not `Program Files` or another system-owned location).
+- (−) Plain files have no protection against two instances writing at the same moment; this is accepted together with ADR-0006's two-popups case.
