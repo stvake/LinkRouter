@@ -10,9 +10,4 @@
     <ProjectReference Include="..\LinkRouter.Core\LinkRouter.Core.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Folder Include="Linux\" />
-    <Folder Include="Windows\" />
-  </ItemGroup>
-
 </Project>
