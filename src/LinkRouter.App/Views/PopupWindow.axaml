@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:LinkRouter.App.ViewModels"
         xmlns:dtos="using:LinkRouter.Core.Application.Dtos"
+        xmlns:conv="using:LinkRouter.App.Converters"
         x:Class="LinkRouter.App.Views.PopupWindow"
         x:DataType="vm:PopupViewModel"
         Title="Link Router"
@@ -46,7 +47,19 @@
       </ListBox.ItemsPanel>
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="dtos:BrowserDto">
-          <TextBlock Text="{Binding Name}" />
+          <!-- The icon if it loaded; otherwise (no icon, or its file is missing
+               or unreadable) the browser's name. The name is also the tooltip. -->
+          <Panel ToolTip.Tip="{Binding Name}">
+            <Image x:Name="IconImage"
+                   Source="{Binding IconPath, Converter={x:Static conv:IconPathToBitmapConverter.Instance}}"
+                   IsVisible="{Binding $self.Source, Converter={x:Static ObjectConverters.IsNotNull}}"
+                   Width="32"
+                   Height="32"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <TextBlock Text="{Binding Name}"
+                       VerticalAlignment="Center"
+                       IsVisible="{Binding #IconImage.Source, Converter={x:Static ObjectConverters.IsNull}}" />
+          </Panel>
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>

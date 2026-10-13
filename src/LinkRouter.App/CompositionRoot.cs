@@ -14,34 +14,44 @@ namespace LinkRouter.App;
 /// </summary>
 internal sealed class CompositionRoot
 {
+    /// <summary>
+    /// All data lives next to the executable. Also read by the popup's icon
+    /// converter, which resolves icon paths relative to this folder.
+    /// </summary>
+    public static string DataDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "data");
+
     public required SuggestBrowserQuery SuggestBrowserQuery { get; init; }
     public required RecordChoiceCommand RecordChoiceCommand { get; init; }
-    public required IBrowserRepository BrowserRepository { get; init; }
-    public required IBrowserAutoDetector BrowserAutoDetector { get; init; }
+    public required AddBrowsersCommand AddBrowsersCommand { get; init; }
 
     public static CompositionRoot Build()
     {
-        // All data lives next to the executable.
-        var dataDirectory = Path.Combine(AppContext.BaseDirectory, "data");
-
         IBrowserAutoDetector autoDetector;
+        IIconExtractor iconExtractor;
         if (OperatingSystem.IsWindows())
+        {
             autoDetector = new WindowsBrowserAutoDetector();
+            iconExtractor = new WindowsIconExtractor(DataDirectory);
+        }
         else if (OperatingSystem.IsLinux())
+        {
             autoDetector = new LinuxBrowserAutoDetector();
+            iconExtractor = new LinuxIconExtractor();
+        }
         else
+        {
             throw new PlatformNotSupportedException("LinkRouter only targets Windows and Linux.");
+        }
 
-        var browserRepository = new JsonBrowserRepository(dataDirectory);
-        var preferenceStore = new JsonPreferenceStore(dataDirectory);
+        var browserRepository = new JsonBrowserRepository(DataDirectory);
+        var preferenceStore = new JsonPreferenceStore(DataDirectory);
         var launcher = new ProcessBrowserLauncher(); // the same on both OSes
 
         return new CompositionRoot
         {
             SuggestBrowserQuery = new SuggestBrowserQuery(browserRepository, preferenceStore),
             RecordChoiceCommand = new RecordChoiceCommand(browserRepository, preferenceStore, launcher),
-            BrowserRepository = browserRepository,
-            BrowserAutoDetector = autoDetector
+            AddBrowsersCommand = new AddBrowsersCommand(browserRepository, autoDetector, iconExtractor)
         };
     }
 }

@@ -15,6 +15,7 @@
 | 0011 | Unit tests on Core with hand-written fakes | Accepted |
 | 0012 | Local JSON files next to the executable | Accepted |
 | 0013 | Manual wiring in a composition root, no DI container | Accepted |
+| 0014 | Browser icons extracted once, when a browser is added | Accepted |
 
 ---
 
@@ -338,3 +339,35 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (+) The whole object graph is visible in one short file, a readable map of the app.
 - (+) No extra dependency and no container start-up cost on each click (ADR-0006).
 - (−) Adding a dependency means editing `Build()` by hand. If the graph grows large, a container can be introduced in this one place without changing Core.
+
+---
+
+## ADR-0014: Browser icons extracted once, when a browser is added
+
+- **Status:** Accepted
+- **Date:** 2026-10-13
+
+### Context
+- The popup shows each browser as its icon, or as its name when no icon is available.
+- Where the icon comes from depends on the OS:
+  - **Windows:** it is embedded in the browser's executable.
+  - **Linux:** executables carry no icon; the browser's desktop entry (`.desktop` file) names one with `Icon=`, and the image itself lives in the icon theme folders.
+- Extracting icons on every click would add OS calls and file searches to the start-up that is paid per click (ADR-0006).
+- Browsers are added by auto-detection today and will be added by hand later. Icon handling must not be repeated in each of these paths.
+- The browser detector's only job is to find which browsers exist. Making it also fetch icons would mix two jobs and have one adapter call another.
+
+### Decision
+- A new port, `IIconExtractor`, with one adapter per OS. It earns its place under ADR-0005: the implementations differ completely per OS, and the use case needs a fake in tests.
+  - `WindowsIconExtractor` takes the executable's icon with `Icon.ExtractAssociatedIcon` and saves it as PNG with `System.Drawing.Common`, a Windows-only package used by this adapter only. This gives the system's large-icon size, 32 px at 100% display scaling, and the popup shows icons at 32 px, so they aren't scaled. Asking the Windows shell for a 256 px icon (`SHDefExtractIcon`) was tried as well. It needs native interop code, and the 32 px icons already look sharp, so it wasn't kept.
+  - `LinuxIconExtractor` is not implemented yet, so on Linux browsers are shown by name. It follows the Linux browser detection, which reads the same desktop entries (ADR-0002: Windows first, Linux follows).
+- Icons are extracted **once, when a browser is added**, and stored as `icons/<id>.png` in the `data/` folder (an addition to ADR-0012). `IconPath` in `browsers.json` holds this path relative to `data/`, so the folder can still be moved as a unit.
+- `AddBrowsersCommand` (a CQS command, ADR-0010) is the **single entry point for adding browsers**. It takes the browsers from the detector, has the extractor store each one's icon, and saves them through `IBrowserRepository`. Detector and extractor never call each other; the use case combines them. The app only calls the command, so domain `Browser` objects don't reach it (ADR-0007).
+- A missing icon is not an error: the extractor returns no path, and the popup shows the name. The popup also falls back to the name when a stored icon file is missing or can't be read.
+
+### Consequences
+- (+) A click only loads a few small PNG files; no icon extraction happens on the click path.
+- (+) Every future way of adding a browser gets an icon without extra code; the command is unit-tested with fakes (ADR-0011).
+- (+) The detector stays single-purpose and unchanged.
+- (−) A stored icon is a snapshot: if a browser update changes its icon, the old one stays until the browser is added again.
+- (−) One more dependency on Windows: `System.Drawing.Common`.
+- (−) Icons are 32 px. On a display scaled above 100% they are enlarged and may look soft; extracting a larger icon would then be a change to this one adapter.

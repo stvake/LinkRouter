@@ -25,15 +25,16 @@ public partial class App : Application
             }
 
             var root = CompositionRoot.Build();
+            var browsers = root.SuggestBrowserQuery.Handle(link);
 
             // TEMPORARY: there is no first-run prompt or browser management UI
             // yet, so an empty browser list is filled by auto-detection.
             // TODO: Replace with a first-run prompt and add UI.
-            if (root.BrowserRepository.GetAll().Count == 0)
-                foreach (var browser in root.BrowserAutoDetector.DetectInstalledBrowsers())
-                    root.BrowserRepository.Add(browser);
-
-            var browsers = root.SuggestBrowserQuery.Handle(link);
+            if (browsers.Count == 0)
+            {
+                root.AddBrowsersCommand.AddDetected();
+                browsers = root.SuggestBrowserQuery.Handle(link);
+            }
 
             var vm = new PopupViewModel(link, browsers, root.RecordChoiceCommand);
             desktop.MainWindow = new PopupWindow { DataContext = vm };

@@ -7,6 +7,11 @@
   </PropertyGroup>
   
   <ItemGroup>
+    <!-- Windows only: used by WindowsIconExtractor to save browser icons as PNG. -->
+    <PackageReference Include="System.Drawing.Common" Version="8.0.31" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\LinkRouter.Core\LinkRouter.Core.csproj" />
   </ItemGroup>
 
