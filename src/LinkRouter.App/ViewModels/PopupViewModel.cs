@@ -82,8 +82,16 @@ public sealed class PopupViewModel : INotifyPropertyChanged
             return false;
         }
 
+        // The user may have edited the URL bar: parse it again, so the domain
+        // recorded in the history matches the URL actually opened.
+        var linkToOpen = LinkParser.Parse(EditableUrl, _link.ClickedAtUtc);
+        if (linkToOpen is null)
+        {
+            WarningMessage = "That's not a valid http/https link.";
+            return false;
+        }
+
         var chosen = Browsers[SelectedIndex];
-        var linkToOpen = _link with { RawUrl = EditableUrl }; // the user may have edited the URL bar
         var launched = _recordChoice.Handle(linkToOpen, chosen.Id);
 
         if (!launched)

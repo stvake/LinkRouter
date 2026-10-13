@@ -4,7 +4,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using LinkRouter.App.ViewModels;
 using LinkRouter.App.Views;
-using LinkRouter.Core.Application.Dtos;
+using LinkRouter.Core.Application.UseCases;
 
 namespace LinkRouter.App;
 
@@ -16,10 +16,11 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var link = ArgvParser.ParseLinkFromArgs(desktop.Args ?? Array.Empty<string>());
+            // The OS passes the clicked link as the first argument.
+            var link = LinkParser.Parse(desktop.Args?.FirstOrDefault(), DateTimeOffset.UtcNow);
             if (link is null)
             {
-                // No valid URL: nothing to show, exit.
+                // No valid http/https URL: nothing to show, exit.
                 Dispatcher.UIThread.Post(() => desktop.Shutdown());
                 return;
             }
@@ -41,27 +42,5 @@ public partial class App : Application
         }
 
         base.OnFrameworkInitializationCompleted();
-    }
-}
-
-/// <summary>Turns the command-line arguments into the clicked link.</summary>
-internal static class ArgvParser
-{
-    /// <returns>The link from the first argument, or null if there is no valid absolute URL.</returns>
-    public static LinkDto? ParseLinkFromArgs(string[] args)
-    {
-        if (args.Length == 0 || string.IsNullOrWhiteSpace(args[0]))
-            return null;
-
-        var rawUrl = args[0];
-
-        if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out var uri))
-            return null;
-
-        var domain = uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase)
-            ? uri.Host[4..]
-            : uri.Host;
-
-        return new LinkDto(rawUrl, domain.ToLowerInvariant(), DateTimeOffset.UtcNow);
     }
 }

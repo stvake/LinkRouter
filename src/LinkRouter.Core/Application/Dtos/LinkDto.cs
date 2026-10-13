@@ -6,6 +6,6 @@ namespace LinkRouter.Core.Application.Dtos;
 /// </summary>
 public sealed record LinkDto(
     string RawUrl,
-    string Domain, // normalized: lowercase, without a leading "www."
+    string Domain, // derived from RawUrl by LinkParser: lowercase, without a leading "www."
     DateTimeOffset ClickedAtUtc
 );
