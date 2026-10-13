@@ -1,6 +1,6 @@
 using LinkRouter.Core.Application.Dtos;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application;
 
 /// <summary>
 /// Turns text (the clicked link, or the URL bar after editing) into a

@@ -1,4 +1,4 @@
-using LinkRouter.Core.Application.UseCases;
+using LinkRouter.Core.Application;
 using Xunit;
 
 namespace LinkRouter.Core.Tests;

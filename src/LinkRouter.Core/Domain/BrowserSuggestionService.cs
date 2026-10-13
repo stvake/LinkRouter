@@ -1,6 +1,4 @@
-using LinkRouter.Core.Domain;
-
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Domain;
 
 /// <summary>
 /// The functional core of the app: decides which browser to pre-select.

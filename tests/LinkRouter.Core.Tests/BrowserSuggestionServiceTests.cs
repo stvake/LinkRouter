@@ -1,4 +1,3 @@
-using LinkRouter.Core.Application.UseCases;
 using LinkRouter.Core.Domain;
 using Xunit;
 

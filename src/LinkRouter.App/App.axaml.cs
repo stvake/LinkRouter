@@ -4,7 +4,7 @@ using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using LinkRouter.App.ViewModels;
 using LinkRouter.App.Views;
-using LinkRouter.Core.Application.UseCases;
+using LinkRouter.Core.Application;
 
 namespace LinkRouter.App;
 

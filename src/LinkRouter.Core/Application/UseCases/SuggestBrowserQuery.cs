@@ -1,5 +1,6 @@
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.Ports;
+using LinkRouter.Core.Domain;
 
 namespace LinkRouter.Core.Application.UseCases;
 
