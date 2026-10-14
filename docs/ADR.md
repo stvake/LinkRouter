@@ -9,14 +9,15 @@
 | 0005 | Hexagonal architecture (Ports & Adapters) in three projects | Accepted |
 | 0006 | Short-lived process per link click, no resident background app | Accepted |
 | 0007 | DTOs between the app and the use cases | Accepted |
-| 0008 | Functional core: browser suggestion as a pure function | Accepted |
+| 0008 | Functional core: browser suggestion as a pure function | Accepted, amended by 0016 |
 | 0009 | Append-only history log as the source of truth for preferences | Accepted |
 | 0010 | Command/Query Separation for the use cases | Accepted |
 | 0011 | Unit tests on Core with hand-written fakes | Accepted |
-| 0012 | Local JSON files next to the executable | Accepted |
+| 0012 | Local JSON files next to the executable | Accepted, amended by 0014 |
 | 0013 | Manual wiring in a composition root, no DI container | Accepted |
 | 0014 | Browser icons extracted once, when a browser is added | Accepted |
 | 0015 | Damaged data and interrupted writes never stop links from opening | Accepted |
+| 0016 | Suggestion rule: a majority of the recent choices | Accepted |
 
 ---
 
@@ -190,7 +191,7 @@ The app has to receive every clicked http/https link. Two models:
 
 ## ADR-0008: Functional core: browser suggestion as a pure function
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0016 (the rule under Decision)
 - **Date:** 2026-10-11
 
 ### Context
@@ -291,7 +292,7 @@ The first only reads state; the second starts a process and writes history. Mixi
 
 ## ADR-0012: Local JSON files next to the executable
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0014 (icons are stored as PNG in data/icons/)
 - **Date:** 2026-10-12
 
 ### Context
@@ -345,7 +346,7 @@ The first only reads state; the second starts a process and writes history. Mixi
 
 ## ADR-0014: Browser icons extracted once, when a browser is added
 
-- **Status:** Accepted
+- **Status:** Accepted, amends ADR-0012
 - **Date:** 2026-10-13
 
 ### Context
@@ -398,3 +399,30 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (+) The read side stays free of side effects, consistent with ADR-0010.
 - (−) The damage isn't reported in the popup: an empty browser list is filled by auto-detection again, and a damaged exclude list means those domains get suggestions until it is fixed. The `.damaged` copy is the only trace.
 - (−) Only the latest damaged copy of each file is kept.
+
+---
+
+## ADR-0016: Suggestion rule: a majority of the recent choices
+
+- **Status:** Accepted, amends ADR-0008
+- **Date:** 2026-10-14
+
+### Context
+- ADR-0008 made the suggestion a pure function and started with a simple rule: the browser chosen most often for the domain, with ties going to the most recent choice.
+- That rule counts the whole history equally, so it adapts slowly. After 100 links from a site opened in one browser, 101 choices of another one are needed before the suggestion moves.
+- A pre-selection that is often wrong is worse than none: the user then has to notice it and correct it every time.
+
+### Decision
+- Look only at the **5 most recent choices** for the domain, among browsers that are still configured.
+- Suggest a browser only if it has a **strict majority** of them: 3 of 5, or, while there are fewer choices, a majority of those (1 of 1, 2 of 3).
+- When the recent choices are split (2 and 2, or 2, 2 and 1), there is **no suggestion**.
+- Unchanged from ADR-0008: excluded domains get no suggestion, and browsers no longer configured are ignored. They are skipped before the 5 are taken, so they don't occupy places among the recent choices.
+- The rule replaces the one listed in ADR-0008; the function, its signature and the functional-core decision stay as they are.
+
+### Consequences
+- (+) A changed habit is followed after 3 choices, however long the history is.
+- (+) A domain without a clear habit gets no pre-selection, so the user chooses deliberately instead of correcting a guess.
+- (+) Only the function and its tests changed; nothing that reads or writes data did (the payoff of ADR-0008).
+- (−) Older history no longer affects suggestions. It is still kept (ADR-0009) and could feed a different rule later.
+- (−) A single choice is already a majority, so one unusual choice of a browser for a new site pre-selects it next time. It is still only a pre-selection, never an automatic launch.
+- (−) The window of 5 is a judgement call, not a measured value.

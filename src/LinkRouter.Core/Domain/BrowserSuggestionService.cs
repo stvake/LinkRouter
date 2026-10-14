@@ -7,12 +7,16 @@ namespace LinkRouter.Core.Domain;
 /// </summary>
 public static class BrowserSuggestionService
 {
+    /// <summary>How many of the most recent choices for a domain are looked at.</summary>
+    public const int RecentChoicesConsidered = 5;
+
     /// <summary>
     /// Picks which configured browser (if any) should be pre-selected for a
-    /// domain, based only on the history it is given.
+    /// domain: the one with a strict majority of the domain's most recent
+    /// choices. If the recent choices are split, there is no suggestion.
     /// </summary>
     /// <param name="domain">Domain of the clicked link, already normalized (lowercase, no "www.").</param>
-    /// <param name="history">The full append-only history log.</param>
+    /// <param name="history">The full append-only history log, in any order.</param>
     /// <param name="excludedDomains">Domains the user never wants pre-selected.</param>
     /// <param name="knownBrowserIds">Ids of the browsers still configured; history for removed browsers is ignored.</param>
     /// <returns>The id of the browser to pre-select, or null if none should be.</returns>
@@ -25,21 +29,23 @@ public static class BrowserSuggestionService
         if (excludedDomains.Contains(domain))
             return null;
 
-        // The browser picked most often for this domain wins.
-        // On a tie, the one picked most recently wins.
-        var best = history
+        // The latest choices for this domain. Removed browsers are filtered out first.
+        var recent = history
             .Where(e => e.Domain == domain && knownBrowserIds.Contains(e.BrowserId))
-            .GroupBy(e => e.BrowserId)
-            .Select(g => new
-            {
-                BrowserId = g.Key,
-                Count = g.Count(),
-                LastUsedUtc = g.Max(e => e.OpenedAtUtc)
-            })
-            .OrderByDescending(x => x.Count)
-            .ThenByDescending(x => x.LastUsedUtc)
-            .FirstOrDefault();
+            .OrderByDescending(e => e.OpenedAtUtc)
+            .Take(RecentChoicesConsidered)
+            .ToList();
 
-        return best?.BrowserId;
+        if (recent.Count == 0)
+            return null;
+
+        var mostChosen = recent
+            .GroupBy(e => e.BrowserId)
+            .Select(g => new { BrowserId = g.Key, Count = g.Count() })
+            .OrderByDescending(x => x.Count)
+            .First();
+
+        // Strict majority: more than half of the choices looked at.
+        return mostChosen.Count * 2 > recent.Count ? mostChosen.BrowserId : null;
     }
 }
