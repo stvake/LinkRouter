@@ -52,6 +52,44 @@ public class AddBrowsersCommandTests
     }
 
     [Fact]
+    public void AddDetected_SameIdDetectedTwice_KeepsTheFirst()
+    {
+        // e.g. Chrome found in both Program Files folders.
+        var chrome64 = Chrome with { ExecutablePath = "/fake/program-files/chrome" };
+        var chrome32 = Chrome with { ExecutablePath = "/fake/program-files-x86/chrome" };
+        var browsers = new FakeBrowserRepository();
+        var detector = new FakeBrowserAutoDetector { Browsers = { chrome64, chrome32 } };
+        var extractor = new FakeIconExtractor();
+        var command = new AddBrowsersCommand(browsers, detector, extractor);
+
+        command.AddDetected();
+
+        var saved = Assert.Single(browsers.Browsers);
+        Assert.Equal("/fake/program-files/chrome", saved.ExecutablePath);
+        Assert.Equal(new[] { "chrome" }, extractor.RequestedIds); // no icon extracted for the skipped one
+    }
+
+    [Fact]
+    public void AddDetected_AlreadyConfiguredId_IsSkippedAndKept()
+    {
+        var configuredChrome = Chrome with { IconPath = "icons/chrome.png" };
+        var browsers = new FakeBrowserRepository();
+        browsers.Add(configuredChrome);
+        var detector = new FakeBrowserAutoDetector
+        {
+            Browsers = { Chrome with { ExecutablePath = "/fake/elsewhere/chrome" }, Firefox }
+        };
+        var extractor = new FakeIconExtractor();
+        var command = new AddBrowsersCommand(browsers, detector, extractor);
+
+        command.AddDetected();
+
+        // The configured Chrome is left exactly as it was; only Firefox is new.
+        Assert.Equal(new[] { configuredChrome, Firefox }, browsers.Browsers);
+        Assert.Equal(new[] { "firefox" }, extractor.RequestedIds);
+    }
+
+    [Fact]
     public void AddDetected_NothingDetected_SavesNothing()
     {
         var browsers = new FakeBrowserRepository();
