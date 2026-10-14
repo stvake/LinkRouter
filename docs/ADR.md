@@ -16,6 +16,7 @@
 | 0012 | Local JSON files next to the executable | Accepted |
 | 0013 | Manual wiring in a composition root, no DI container | Accepted |
 | 0014 | Browser icons extracted once, when a browser is added | Accepted |
+| 0015 | Damaged data and interrupted writes never stop links from opening | Accepted |
 
 ---
 
@@ -371,3 +372,29 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (−) A stored icon is a snapshot: if a browser update changes its icon, the old one stays until the browser is added again.
 - (−) One more dependency on Windows: `System.Drawing.Common`.
 - (−) Icons are 32 px. On a display scaled above 100% they are enlarged and may look soft; extracting a larger icon would then be a change to this one adapter.
+
+---
+
+## ADR-0015: Damaged data and interrupted writes never stop links from opening
+
+- **Status:** Accepted
+- **Date:** 2026-10-14
+
+### Context
+- The app is the system's link handler (ADR-0006): if it crashes at start-up, no link opens at all.
+- Its state is plain JSON files that a person can edit by hand (ADR-0012), so they can be damaged by a typo, or by the app being killed while writing.
+- The history log already survives this: it is only appended to, and a damaged line is skipped (ADR-0009, ADR-0012). The browser list and the exclude list are rewritten as a whole on every change, and reading a damaged one used to crash the app.
+
+### Decision
+- **Reading never fails on damaged data.** Unreadable JSON reads as an empty list; single entries that are unusable (a browser without an id, name or executable path, a blank excluded domain) are skipped.
+- **Reading never changes a file.** Reads are queries (ADR-0010), so a damaged file is left as it is when read.
+- **Nothing damaged is silently lost.** Before a damaged file is overwritten, the next write keeps a copy of it as `<name>.damaged`, so its contents can still be recovered by hand.
+- **Rewrites are atomic.** A whole-file rewrite goes to a temporary file in the same folder, which is flushed to disk and then moved over the original. An interrupted write leaves either the old file or the new one, never a mix.
+- The shared file handling lives in one helper in `Infrastructure/Storage/`; Core and its ports don't change.
+
+### Consequences
+- (+) A damaged browser list or exclude list can't stop a link from opening.
+- (+) A crash or power cut during a write can't damage the file being written.
+- (+) The read side stays free of side effects, consistent with ADR-0010.
+- (−) The damage isn't reported in the popup: an empty browser list is filled by auto-detection again, and a damaged exclude list means those domains get suggestions until it is fixed. The `.damaged` copy is the only trace.
+- (−) Only the latest damaged copy of each file is kept.

@@ -7,6 +7,9 @@ namespace LinkRouter.Infrastructure.Storage;
 /// <summary>
 /// Adapter for <see cref="IBrowserRepository"/>: the configured browser list
 /// as a JSON array in <c>browsers.json</c>.
+/// A damaged file never stops the app: reading returns the browsers that could
+/// be read (possibly none), and the next write keeps a copy of the damaged file
+/// as <c>browsers.json.damaged</c> before replacing it.
 /// </summary>
 public sealed class JsonBrowserRepository : IBrowserRepository
 {
@@ -19,28 +22,62 @@ public sealed class JsonBrowserRepository : IBrowserRepository
         _filePath = Path.Combine(dataDirectory, "browsers.json");
     }
 
-    public IReadOnlyList<Browser> GetAll()
-    {
-        if (!File.Exists(_filePath))
-            return Array.Empty<Browser>();
-
-        var json = File.ReadAllText(_filePath);
-        return JsonSerializer.Deserialize<List<Browser>>(json, JsonOptions) ?? new List<Browser>();
-    }
+    public IReadOnlyList<Browser> GetAll() => Read().Browsers;
 
     public void Add(Browser browser)
     {
-        var current = GetAll().ToList();
-        current.Add(browser);
-        Save(current);
+        var (browsers, damaged) = Read();
+        browsers.Add(browser);
+        Save(browsers, damaged);
     }
 
     public void Remove(string browserId)
     {
-        var current = GetAll().Where(b => b.Id != browserId).ToList();
-        Save(current);
+        var (browsers, damaged) = Read();
+        browsers.RemoveAll(b => b.Id == browserId);
+        Save(browsers, damaged);
     }
 
-    private void Save(List<Browser> browsers) =>
-        File.WriteAllText(_filePath, JsonSerializer.Serialize(browsers, JsonOptions));
+    /// <summary>
+    /// Reads the file without ever changing it (reads have no side effects,
+    /// ADR-0010). Unreadable JSON gives an empty list; entries missing an id,
+    /// name or executable path are skipped. Either way the file is reported as
+    /// damaged, so the next write backs it up first.
+    /// </summary>
+    private (List<Browser> Browsers, bool Damaged) Read()
+    {
+        if (!File.Exists(_filePath))
+            return (new List<Browser>(), false);
+
+        List<Browser?>? parsed;
+        try
+        {
+            parsed = JsonSerializer.Deserialize<List<Browser?>>(File.ReadAllText(_filePath), JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return (new List<Browser>(), true);
+        }
+
+        if (parsed is null) // the file contains just "null"
+            return (new List<Browser>(), true);
+
+        var valid = parsed
+            .Where(b => b is not null
+                        && !string.IsNullOrWhiteSpace(b.Id)
+                        && !string.IsNullOrWhiteSpace(b.Name)
+                        && !string.IsNullOrWhiteSpace(b.ExecutablePath))
+            .Select(b => b!)
+            .ToList();
+
+        return (valid, valid.Count != parsed.Count);
+    }
+
+    private void Save(List<Browser> browsers, bool replacingDamagedFile)
+    {
+        if (replacingDamagedFile)
+            SafeFile.BackUpDamaged(_filePath);
+
+        SafeFile.WriteAllTextAtomically(_filePath, JsonSerializer.Serialize(browsers, JsonOptions));
+    }
 }

@@ -8,6 +8,10 @@ namespace LinkRouter.Infrastructure.Storage;
 /// Adapter for <see cref="IPreferenceStore"/>: the history log in
 /// <c>history.jsonl</c> (JSON Lines: one entry per line, only ever appended to)
 /// and the exclude list in <c>excluded-domains.json</c> (a JSON array).
+/// Damaged data never stops the app: a damaged history line is skipped, and a
+/// damaged exclude list reads as the domains that could be read (possibly
+/// none); the next write keeps a copy of it as
+/// <c>excluded-domains.json.damaged</c> before replacing it.
 /// </summary>
 public sealed class JsonPreferenceStore : IPreferenceStore
 {
@@ -54,22 +58,45 @@ public sealed class JsonPreferenceStore : IPreferenceStore
         File.AppendAllText(_historyFilePath, JsonSerializer.Serialize(entry) + "\n");
     }
 
-    public IReadOnlySet<string> LoadExcludedDomains()
-    {
-        if (!File.Exists(_excludeFilePath))
-            return new HashSet<string>();
-
-        var json = File.ReadAllText(_excludeFilePath);
-        var list = JsonSerializer.Deserialize<List<string>>(json, JsonOptions) ?? new List<string>();
-        return list.ToHashSet();
-    }
+    public IReadOnlySet<string> LoadExcludedDomains() => ReadExcludedDomains().Domains;
 
     public void SetDomainExcluded(string domain, bool excluded)
     {
-        var current = LoadExcludedDomains().ToHashSet();
-        if (excluded) current.Add(domain);
-        else current.Remove(domain);
+        var (domains, damaged) = ReadExcludedDomains();
+        if (excluded) domains.Add(domain);
+        else domains.Remove(domain);
 
-        File.WriteAllText(_excludeFilePath, JsonSerializer.Serialize(current.ToList(), JsonOptions));
+        if (damaged)
+            SafeFile.BackUpDamaged(_excludeFilePath);
+
+        SafeFile.WriteAllTextAtomically(_excludeFilePath, JsonSerializer.Serialize(domains.ToList(), JsonOptions));
+    }
+
+    /// <summary>
+    /// Reads the exclude list without ever changing the file.
+    /// Unreadable JSON gives an empty set; blank entries are
+    /// skipped. Either way the file is reported as damaged,
+    /// so the next write backs it up first.
+    /// </summary>
+    private (HashSet<string> Domains, bool Damaged) ReadExcludedDomains()
+    {
+        if (!File.Exists(_excludeFilePath))
+            return (new HashSet<string>(), false);
+
+        List<string?>? parsed;
+        try
+        {
+            parsed = JsonSerializer.Deserialize<List<string?>>(File.ReadAllText(_excludeFilePath), JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return (new HashSet<string>(), true);
+        }
+
+        if (parsed is null) // the file contains just "null"
+            return (new HashSet<string>(), true);
+
+        var valid = parsed.Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d!).ToList();
+        return (valid.ToHashSet(), valid.Count != parsed.Count);
     }
 }
