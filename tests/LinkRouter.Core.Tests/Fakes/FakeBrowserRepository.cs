@@ -12,5 +12,12 @@ public sealed class FakeBrowserRepository : IBrowserRepository
 
     public void Add(Browser browser) => Browsers.Add(browser);
 
+    public void Replace(Browser browser)
+    {
+        var index = Browsers.FindIndex(b => b.Id == browser.Id);
+        if (index >= 0)
+            Browsers[index] = browser;
+    }
+
     public void Remove(string browserId) => Browsers.RemoveAll(b => b.Id == browserId);
 }

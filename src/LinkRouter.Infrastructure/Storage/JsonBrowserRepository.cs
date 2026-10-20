@@ -31,6 +31,17 @@ public sealed class JsonBrowserRepository : IBrowserRepository
         Save(browsers, damaged);
     }
 
+    public void Replace(Browser browser)
+    {
+        var (browsers, damaged) = Read();
+        var index = browsers.FindIndex(b => b.Id == browser.Id);
+        if (index < 0)
+            return;
+
+        browsers[index] = browser;
+        Save(browsers, damaged);
+    }
+
     public void Remove(string browserId)
     {
         var (browsers, damaged) = Read();

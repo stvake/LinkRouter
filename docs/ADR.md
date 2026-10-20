@@ -18,6 +18,7 @@
 | 0014 | Browser icons extracted once, when a browser is added | Accepted |
 | 0015 | Damaged data and interrupted writes never stop links from opening | Accepted |
 | 0016 | Suggestion rule: a majority of the recent choices | Accepted |
+| 0017 | Browser ids are given once; browsers are matched by path, then by executable name | Accepted |
 
 ---
 
@@ -426,3 +427,36 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (−) Older history no longer affects suggestions. It is still kept (ADR-0009) and could feed a different rule later.
 - (−) A single choice is already a majority, so one unusual choice of a browser for a new site pre-selects it next time. It is still only a pre-selection, never an automatic launch.
 - (−) The window of 5 is a judgement call, not a measured value.
+
+---
+
+## ADR-0017: Browser ids are given once; browsers are matched by path, then by executable name
+
+- **Status:** Accepted
+- **Date:** 2026-10-20
+
+### Context
+- The history and the popup refer to browsers by id (ADR-0009), so an id must be unique and must never change for the same browser.
+- Ids used to come from the Windows detector's list of known browsers (e.g. `edge` for `msedge.exe`). Browsers added by hand, which is planned, need ids too.
+- Adding a browser that is already configured (detecting again after a move or an update, or picking its executable by hand) should update the existing entry, not create a second one. That needs a way to tell whether an executable belongs to a configured browser.
+- Options considered for telling browsers apart:
+  - **The executable's file name:** simple, but different browsers can share one (Chrome and Chromium are both `chrome.exe`).
+  - **The full path:** unique, but a browser that moves or is reinstalled elsewhere would become a new browser and lose its history.
+  - **The executable's version information** (product name): separates Chrome from Chromium, but exists only on Windows and depends on each vendor filling it in.
+
+### Decision
+- The **id** and **matching** are separate, both pure functions in Core's domain (`BrowserIdentity`):
+  - **Id:** given once, when a browser is first added, and never changed. It is the executable's file name, lowercase, without the extension (`…\msedge.exe` → `msedge`), with the first free suffix if that is taken (`chrome`, then `chrome-2`).
+  - **Matching** an executable to a configured browser: first one with the **same full path**; otherwise one with the **same executable name**, which is taken to have moved.
+- Detecting again (`AddBrowsersCommand`):
+  - a matched browser gets the detected path and a fresh icon, and keeps its id, name and place in the list;
+  - if several browsers share the executable name and none has the path, the one with the detected name is updated; if that doesn't single one out, none is changed rather than possibly the wrong one;
+  - an unmatched browser is added with a new id.
+- The detector reports each browser at most once (a browser in both Program Files folders: the first found). Two results with the same executable name in one run are therefore two browsers, and each gets its own entry.
+
+### Consequences
+- (+) Any number of browsers can share an executable name; the full path tells them apart.
+- (+) Ids never change, so the history stays valid when a browser moves or is updated, and detecting again repairs moved browsers and refreshes icons.
+- (+) The rules are pure and unit-tested, with nothing OS-specific and nothing extra stored.
+- (−) A browser that moves while another browser with the same executable name is configured may not be recognised automatically; detection then leaves both alone, and adding it by hand asks the user.
+- (−) Ids say little about the browser (`chrome-2`, or `launcher` for Opera, whose entry point is `launcher.exe`); the name is what the user sees.

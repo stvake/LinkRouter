@@ -17,34 +17,36 @@ namespace LinkRouter.Infrastructure.Windows;
 [SupportedOSPlatform("windows")]
 public sealed class WindowsBrowserAutoDetector : IBrowserAutoDetector
 {
-    // (id, display name, path relative to a Program Files folder)
-    private static readonly (string Id, string Name, string RelativePath)[] KnownBrowsers =
+    // (display name, path relative to a Program Files folder). Ids are given
+    // when a browser is added (BrowserIdentity): msedge.exe → "msedge";
+    // Opera's entry point is launcher.exe, so its id is "launcher".
+    private static readonly (string Name, string RelativePath)[] KnownBrowsers =
     {
-        ("chrome",  "Google Chrome",   @"Google\Chrome\Application\chrome.exe"),
-        ("edge",    "Microsoft Edge",  @"Microsoft\Edge\Application\msedge.exe"),
-        ("firefox", "Mozilla Firefox", @"Mozilla Firefox\firefox.exe"),
-        ("brave",   "Brave",           @"BraveSoftware\Brave-Browser\Application\brave.exe"),
-        ("vivaldi", "Vivaldi",         @"Vivaldi\Application\vivaldi.exe"),
-        ("opera",   "Opera",           @"Opera\launcher.exe"),
+        ("Google Chrome",   @"Google\Chrome\Application\chrome.exe"),
+        ("Microsoft Edge",  @"Microsoft\Edge\Application\msedge.exe"),
+        ("Mozilla Firefox", @"Mozilla Firefox\firefox.exe"),
+        ("Brave",           @"BraveSoftware\Brave-Browser\Application\brave.exe"),
+        ("Vivaldi",         @"Vivaldi\Application\vivaldi.exe"),
+        ("Opera",           @"Opera\launcher.exe"),
     };
 
-    public IReadOnlyList<Browser> DetectInstalledBrowsers()
+    public IReadOnlyList<DetectedBrowser> DetectInstalledBrowsers()
     {
-        // Keyed by executable path (case-insensitive, as Windows paths are),
-        // so the same executable is never listed twice.
-        var found = new Dictionary<string, Browser>(StringComparer.OrdinalIgnoreCase);
+        var found = new List<DetectedBrowser>();
 
-        foreach (var (id, name, relativePath) in KnownBrowsers)
+        foreach (var (name, relativePath) in KnownBrowsers)
         {
-            foreach (var root in GetProgramFilesRoots())
-            {
-                var fullPath = Path.Combine(root, relativePath);
-                if (File.Exists(fullPath))
-                    found[fullPath] = new Browser(id, name, fullPath, IconPath: null);
-            }
+            // Each known browser at most once (the port's contract): if it is in
+            // both Program Files folders, the first one found (64-bit) is used.
+            var fullPath = GetProgramFilesRoots()
+                .Select(root => Path.Combine(root, relativePath))
+                .FirstOrDefault(File.Exists);
+
+            if (fullPath is not null)
+                found.Add(new DetectedBrowser(name, fullPath));
         }
 
-        return found.Values.ToArray();
+        return found;
     }
 
     /// <summary>"C:\Program Files" and, on 64-bit Windows, "C:\Program Files (x86)".</summary>

@@ -8,6 +8,11 @@ namespace LinkRouter.Core.Application.Ports;
 /// </summary>
 public interface IBrowserAutoDetector
 {
-    /// <returns>The browsers found. An empty list is a valid result, not an error.</returns>
-    IReadOnlyList<Browser> DetectInstalledBrowsers();
+    /// <returns>
+    /// The browsers found, each browser at most once (if it is installed in
+    /// several places, one of them). Two results with the same executable name
+    /// are therefore two different browsers. An empty list is a valid result,
+    /// not an error.
+    /// </returns>
+    IReadOnlyList<DetectedBrowser> DetectInstalledBrowsers();
 }

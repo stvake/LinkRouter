@@ -13,5 +13,11 @@ public interface IBrowserRepository
 
     void Add(Browser browser);
 
+    /// <summary>
+    /// Replaces the configured browser that has the same id, keeping its place
+    /// in the list. Does nothing if no browser has that id.
+    /// </summary>
+    void Replace(Browser browser);
+
     void Remove(string browserId);
 }

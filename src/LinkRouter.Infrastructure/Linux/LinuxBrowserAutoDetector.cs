@@ -15,8 +15,8 @@ namespace LinkRouter.Infrastructure.Linux;
 /// </summary>
 public sealed class LinuxBrowserAutoDetector : IBrowserAutoDetector
 {
-    public IReadOnlyList<Browser> DetectInstalledBrowsers()
+    public IReadOnlyList<DetectedBrowser> DetectInstalledBrowsers()
     {
-        return Array.Empty<Browser>();
+        return Array.Empty<DetectedBrowser>();
     }
 }
