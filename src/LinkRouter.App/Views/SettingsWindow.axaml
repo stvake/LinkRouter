@@ -57,6 +57,36 @@
       <Button Content="Detect browsers" Click="OnDetectClick" />
     </StackPanel>
 
+    <!-- Excluded sites: never get a pre-selected browser, whatever the history says. -->
+    <TextBlock Text="Excluded sites" FontWeight="SemiBold" Margin="0,8,0,0" />
+    <TextBlock Text="No browser is pre-selected for these sites."
+               Opacity="0.7"
+               TextWrapping="Wrap" />
+
+    <ListBox ItemsSource="{Binding ExcludedDomains}"
+             SelectedItem="{Binding SelectedExcludedDomain, Mode=TwoWay}"
+             MaxHeight="200"
+             IsVisible="{Binding !!ExcludedDomains.Count}" />
+
+    <!-- The box is a column that takes the remaining width; the buttons keep their size. -->
+    <Grid ColumnDefinitions="*,Auto,Auto">
+      <TextBox x:Name="ExcludeBox"
+               Grid.Column="0"
+               Text="{Binding NewExcludedDomain, Mode=TwoWay}"
+               PlaceholderText="Site to exclude, e.g. youtube.com" />
+      <Button Grid.Column="1" Margin="8,0,0,0" Content="Exclude" Click="OnExcludeClick" />
+      <Button Grid.Column="2"
+              Margin="8,0,0,0"
+              Content="Remove"
+              IsEnabled="{Binding CanRemoveExcludedDomain}"
+              Click="OnRemoveExcludedClick" />
+    </Grid>
+
+    <TextBlock Text="{Binding ExcludeWarning}"
+               IsVisible="{Binding ExcludeWarning, Converter={x:Static ObjectConverters.IsNotNull}}"
+               Foreground="OrangeRed"
+               TextWrapping="Wrap" />
+
     <Button Content="Close"
             HorizontalAlignment="Right"
             IsCancel="True"

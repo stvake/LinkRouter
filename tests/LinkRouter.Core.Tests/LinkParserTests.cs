@@ -67,4 +67,29 @@ public class LinkParserTests
     {
         Assert.Null(LinkParser.Parse(text, Now));
     }
+
+    // ---- ParseDomain (a site the user typed, e.g. for the exclude list) ----
+
+    [Theory]
+    [InlineData("youtube.com", "youtube.com")]
+    [InlineData("www.YouTube.com", "youtube.com")]                    // normalized like a clicked link
+    [InlineData("  m.youtube.com  ", "m.youtube.com")]                // sub-domains are kept
+    [InlineData("youtube.com/watch?v=1", "youtube.com")]              // a path is ignored
+    [InlineData("https://www.youtube.com/watch?v=1", "youtube.com")]  // a whole link works too
+    public void ParseDomain_AcceptsADomainOrALink(string text, string expectedDomain)
+    {
+        Assert.Equal(expectedDomain, LinkParser.ParseDomain(text));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("not a site")]           // spaces
+    [InlineData("ftp://example.com")]    // another scheme
+    [InlineData("www.")]                 // nothing left after dropping "www."
+    public void ParseDomain_NotASite_ReturnsNull(string? text)
+    {
+        Assert.Null(LinkParser.ParseDomain(text));
+    }
 }

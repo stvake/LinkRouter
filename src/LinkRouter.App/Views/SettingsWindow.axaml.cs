@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using LinkRouter.App.ViewModels;
@@ -14,6 +15,14 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
+        // Enter in the "exclude a site" box excludes it, like the button.
+        ExcludeBox.KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Enter)
+                return;
+            ViewModel?.ExcludeNewDomain();
+            e.Handled = true;
+        };
     }
 
     private SettingsViewModel? ViewModel => DataContext as SettingsViewModel;
@@ -23,6 +32,10 @@ public partial class SettingsWindow : Window
     private void OnDetectClick(object? sender, RoutedEventArgs e) => ViewModel?.DetectBrowsers();
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
+
+    private void OnExcludeClick(object? sender, RoutedEventArgs e) => ViewModel?.ExcludeNewDomain();
+
+    private void OnRemoveExcludedClick(object? sender, RoutedEventArgs e) => ViewModel?.RemoveSelectedExcludedDomain();
 
     /// <summary>
     /// Pick an executable, show what adding it would do, and add (or update)

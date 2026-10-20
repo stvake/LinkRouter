@@ -27,6 +27,8 @@ internal sealed class CompositionRoot
     public required ListBrowsersQuery ListBrowsersQuery { get; init; }
     public required PreviewManualAddQuery PreviewManualAddQuery { get; init; }
     public required RemoveBrowserCommand RemoveBrowserCommand { get; init; }
+    public required ListExcludedDomainsQuery ListExcludedDomainsQuery { get; init; }
+    public required SetDomainExcludedCommand SetDomainExcludedCommand { get; init; }
 
     public static CompositionRoot Build()
     {
@@ -59,7 +61,9 @@ internal sealed class CompositionRoot
             AddBrowsersCommand = new AddBrowsersCommand(browserRepository, autoDetector, iconExtractor, fileSystem),
             ListBrowsersQuery = new ListBrowsersQuery(browserRepository),
             PreviewManualAddQuery = new PreviewManualAddQuery(browserRepository, autoDetector),
-            RemoveBrowserCommand = new RemoveBrowserCommand(browserRepository)
+            RemoveBrowserCommand = new RemoveBrowserCommand(browserRepository),
+            ListExcludedDomainsQuery = new ListExcludedDomainsQuery(preferenceStore),
+            SetDomainExcludedCommand = new SetDomainExcludedCommand(preferenceStore)
         };
     }
 }

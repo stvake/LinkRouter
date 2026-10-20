@@ -38,6 +38,29 @@ public static class LinkParser
         return new LinkDto(rawUrl, NormalizeDomain(uri.Host), clickedAtUtc);
     }
 
+    /// <summary>
+    /// The domain of a site the user typed, e.g. for the exclude list. Accepts a
+    /// bare domain (<c>youtube.com</c>, <c>www.YouTube.com</c>), optionally with
+    /// a path, or a whole http/https link. The domain is normalized exactly as
+    /// a clicked link's is, so the two always compare equal.
+    /// </summary>
+    /// <returns>The normalized domain, or null if the text isn't a site.</returns>
+    public static string? ParseDomain(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+
+        var trimmed = text.Trim();
+
+        // A whole link; otherwise a bare domain, which gets a scheme so that it
+        // parses as a link too. Text with another scheme ("ftp://...") is rejected.
+        var link = Parse(trimmed, DateTimeOffset.MinValue)
+                   ?? (trimmed.Contains("://") ? null : Parse("http://" + trimmed, DateTimeOffset.MinValue));
+
+        // "www." alone normalizes to nothing.
+        return link is null || link.Domain.Length == 0 ? null : link.Domain;
+    }
+
     /// <summary>Lowercase, without a leading "www." (sub-domains are otherwise kept).</summary>
     private static string NormalizeDomain(string host)
     {

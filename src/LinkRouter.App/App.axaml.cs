@@ -41,7 +41,9 @@ public partial class App : Application
                     root.ListBrowsersQuery,
                     root.PreviewManualAddQuery,
                     root.AddBrowsersCommand,
-                    root.RemoveBrowserCommand));
+                    root.RemoveBrowserCommand,
+                    root.ListExcludedDomainsQuery,
+                    root.SetDomainExcludedCommand));
             desktop.MainWindow = new PopupWindow { DataContext = vm };
         }
 
