@@ -1,0 +1,22 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LinkRouter.App.Views.FirstRunDialog"
+        Title="Welcome to Link Router"
+        Width="420"
+        SizeToContent="Height"
+        CanResize="False"
+        Topmost="True"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource SystemAltHighColor}">
+
+  <!-- Static text and two choices: no view model needed. -->
+  <StackPanel Margin="16" Spacing="12">
+    <TextBlock Text="Which browsers should Link Router offer?" FontWeight="SemiBold" />
+    <TextBlock TextWrapping="Wrap"
+               Text="It can find the browsers installed on this computer now, or you can choose them yourself in the settings. Both can be changed later in Settings." />
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button x:Name="DetectButton" Content="Find browsers" Click="OnDetectClick" />
+      <Button Content="Set up myself" Click="OnSetUpClick" />
+    </StackPanel>
+  </StackPanel>
+</Window>

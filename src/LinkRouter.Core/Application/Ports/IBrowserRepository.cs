@@ -11,6 +11,12 @@ public interface IBrowserRepository
 {
     IReadOnlyList<Browser> GetAll();
 
+    /// <summary>
+    /// Whether a browser list has ever been saved. False on a fresh install;
+    /// true once anything was added, even if every browser was removed again.
+    /// </summary>
+    bool HasStoredList();
+
     void Add(Browser browser);
 
     /// <summary>

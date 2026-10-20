@@ -17,6 +17,8 @@ namespace LinkRouter.App.Views;
 /// A click on a browser tile launches it, like Enter.
 /// The Settings button opens the settings window; when it closes, the browser
 /// row is loaded again, since browsers may have been added or removed.
+/// On the first run (no browser list saved yet), the first-run prompt is shown
+/// over the popup as soon as it opens.
 /// </summary>
 public partial class PopupWindow : Window
 {
@@ -28,7 +30,7 @@ public partial class PopupWindow : Window
         // handledEventsToo: the click also selects the tile, and the list may
         // mark the event as handled while doing that; we still want to see it.
         BrowserList.AddHandler(TappedEvent, OnBrowserListTapped, handledEventsToo: true);
-        Opened += (_, _) => FocusBrowserList();
+        Opened += OnOpened;
     }
 
     private bool IsUrlBoxFocused => UrlBox.IsKeyboardFocusWithin;
@@ -94,11 +96,35 @@ public partial class PopupWindow : Window
         e.Handled = true;
     }
 
-    private async void OnSettingsClick(object? sender, RoutedEventArgs e)
+    private async void OnOpened(object? sender, EventArgs e)
     {
-        if (DataContext is not PopupViewModel vm)
+        FocusBrowserList();
+
+        if (DataContext is not PopupViewModel { IsFirstRun: true } vm)
             return;
 
+        // Closing the prompt without choosing does neither; it is asked again next time.
+        var choice = await new FirstRunDialog().ShowDialog<FirstRunChoice?>(this);
+        if (choice == FirstRunChoice.DetectBrowsers)
+        {
+            vm.DetectBrowsers();
+            FocusBrowserList();
+        }
+        else if (choice == FirstRunChoice.SetUpManually)
+        {
+            await OpenSettingsAsync(vm);
+        }
+    }
+
+    private async void OnSettingsClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is PopupViewModel vm)
+            await OpenSettingsAsync(vm);
+    }
+
+    /// <summary>Shared by the Settings button and the first-run prompt.</summary>
+    private async Task OpenSettingsAsync(PopupViewModel vm)
+    {
         // ShowDialog: the popup is blocked until the settings window closes.
         await new SettingsWindow { DataContext = vm.CreateSettings() }.ShowDialog(this);
 

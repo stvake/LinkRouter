@@ -13,11 +13,12 @@ namespace LinkRouter.App.ViewModels;
 /// </summary>
 public sealed class PopupViewModel : ViewModelBase
 {
-    private const string NoBrowsersMessage = "No browsers configured.";
+    private const string NoBrowsersMessage = "No browsers configured. Add them in Settings.";
 
     private readonly LinkDto _link;
     private readonly SuggestBrowserQuery _suggestBrowser;
     private readonly RecordChoiceCommand _recordChoice;
+    private readonly AddBrowsersCommand _addBrowsers;
     private readonly Func<SettingsViewModel> _createSettings;
 
     private string _editableUrl;
@@ -29,16 +30,23 @@ public sealed class PopupViewModel : ViewModelBase
         LinkDto link,
         SuggestBrowserQuery suggestBrowser,
         RecordChoiceCommand recordChoice,
+        AddBrowsersCommand addBrowsers,
+        IsFirstRunQuery isFirstRun,
         Func<SettingsViewModel> createSettings)
     {
         _link = link;
         _suggestBrowser = suggestBrowser;
         _recordChoice = recordChoice;
+        _addBrowsers = addBrowsers;
         _createSettings = createSettings;
         _editableUrl = link.RawUrl;
+        IsFirstRun = isFirstRun.Handle();
 
         ReloadBrowsers();
     }
+
+    /// <summary>No browser list saved yet: the window asks how to set browsers up.</summary>
+    public bool IsFirstRun { get; }
 
     public ObservableCollection<BrowserDto> Browsers { get; } = new();
 
@@ -72,6 +80,13 @@ public sealed class PopupViewModel : ViewModelBase
     public void MoveSelectionRight() => SelectedIndex++;
 
     public SettingsViewModel CreateSettings() => _createSettings();
+
+    /// <summary>Runs auto-detection (the first-run choice) and shows what was found.</summary>
+    public void DetectBrowsers()
+    {
+        _addBrowsers.AddDetected();
+        ReloadBrowsers();
+    }
 
     /// <summary>
     /// Loads the browser row (again, e.g. after the settings window was

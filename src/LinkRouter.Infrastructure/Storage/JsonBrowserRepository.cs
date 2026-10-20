@@ -24,6 +24,10 @@ public sealed class JsonBrowserRepository : IBrowserRepository
 
     public IReadOnlyList<Browser> GetAll() => Read().Browsers;
 
+    // The file is written by the first Add, and every later write keeps it
+    // (even as an empty list), so its existence says whether one was ever saved.
+    public bool HasStoredList() => File.Exists(_filePath);
+
     public void Add(Browser browser)
     {
         var (browsers, damaged) = Read();

@@ -27,16 +27,12 @@ public partial class App : Application
 
             var root = CompositionRoot.Build();
 
-            // TEMPORARY: there is no first-run prompt yet, so an empty browser
-            // list is filled by auto-detection.
-            // TODO: Replace with a first-run prompt.
-            if (root.ListBrowsersQuery.Handle().Count == 0)
-                root.AddBrowsersCommand.AddDetected();
-
             var vm = new PopupViewModel(
                 link,
                 root.SuggestBrowserQuery,
                 root.RecordChoiceCommand,
+                root.AddBrowsersCommand,
+                root.IsFirstRunQuery,
                 createSettings: () => new SettingsViewModel(
                     root.ListBrowsersQuery,
                     root.PreviewManualAddQuery,
