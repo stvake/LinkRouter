@@ -1,0 +1,66 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LinkRouter.App.ViewModels"
+        xmlns:dtos="using:LinkRouter.Core.Application.Dtos"
+        xmlns:conv="using:LinkRouter.App.Converters"
+        x:Class="LinkRouter.App.Views.SettingsWindow"
+        x:DataType="vm:SettingsViewModel"
+        Title="Link Router settings"
+        Width="520"
+        SizeToContent="Height"
+        CanResize="False"
+        Topmost="True"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource SystemAltHighColor}">
+
+  <StackPanel Margin="12" Spacing="10">
+
+    <TextBlock Text="Browsers" FontWeight="SemiBold" />
+
+    <!-- One row per configured browser: icon, name, and its executable path. -->
+    <ListBox ItemsSource="{Binding Browsers}"
+             SelectedItem="{Binding SelectedBrowser, Mode=TwoWay}"
+             MaxHeight="300">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="dtos:ConfiguredBrowserDto">
+          <Grid ColumnDefinitions="Auto,*">
+            <!-- Keeps its 24 px even without an icon, so the names line up. -->
+            <Image Grid.Column="0"
+                   Width="24"
+                   Height="24"
+                   Margin="0,0,10,0"
+                   VerticalAlignment="Center"
+                   Source="{Binding IconPath, Converter={x:Static conv:IconPathToBitmapConverter.Instance}}"
+                   RenderOptions.BitmapInterpolationMode="HighQuality" />
+            <StackPanel Grid.Column="1">
+              <TextBlock Text="{Binding Name}" />
+              <TextBlock Text="{Binding ExecutablePath}"
+                         ToolTip.Tip="{Binding ExecutablePath}"
+                         FontSize="11"
+                         Opacity="0.7"
+                         TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+
+    <!-- "!" turns the count into "is it zero": shown only when the list is empty. -->
+    <TextBlock Text="No browsers configured. Detect them, or add one by choosing its program."
+               IsVisible="{Binding !Browsers.Count}"
+               Opacity="0.7"
+               TextWrapping="Wrap" />
+
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <Button Content="Add" Click="OnAddClick" />
+      <Button Content="Remove" IsEnabled="{Binding CanRemove}" Click="OnRemoveClick" />
+      <Button Content="Detect browsers" Click="OnDetectClick" />
+    </StackPanel>
+
+    <Button Content="Close"
+            HorizontalAlignment="Right"
+            IsCancel="True"
+            Click="OnCloseClick" />
+
+  </StackPanel>
+</Window>

@@ -26,18 +26,22 @@ public partial class App : Application
             }
 
             var root = CompositionRoot.Build();
-            var browsers = root.SuggestBrowserQuery.Handle(link);
 
-            // TEMPORARY: there is no first-run prompt or browser management UI
-            // yet, so an empty browser list is filled by auto-detection.
-            // TODO: Replace with a first-run prompt and add UI.
-            if (browsers.Count == 0)
-            {
+            // TEMPORARY: there is no first-run prompt yet, so an empty browser
+            // list is filled by auto-detection.
+            // TODO: Replace with a first-run prompt.
+            if (root.ListBrowsersQuery.Handle().Count == 0)
                 root.AddBrowsersCommand.AddDetected();
-                browsers = root.SuggestBrowserQuery.Handle(link);
-            }
 
-            var vm = new PopupViewModel(link, browsers, root.RecordChoiceCommand);
+            var vm = new PopupViewModel(
+                link,
+                root.SuggestBrowserQuery,
+                root.RecordChoiceCommand,
+                createSettings: () => new SettingsViewModel(
+                    root.ListBrowsersQuery,
+                    root.PreviewManualAddQuery,
+                    root.AddBrowsersCommand,
+                    root.RemoveBrowserCommand));
             desktop.MainWindow = new PopupWindow { DataContext = vm };
         }
 

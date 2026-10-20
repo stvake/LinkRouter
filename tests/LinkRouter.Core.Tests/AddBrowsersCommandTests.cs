@@ -14,7 +14,12 @@ public class AddBrowsersCommandTests
     private static readonly DetectedBrowser DetectedChromium = new("Chromium", "/fake/chromium/chrome.exe");
     private static readonly DetectedBrowser DetectedFirefox = new("Mozilla Firefox", "/fake/mozilla/firefox.exe");
 
-    private static (FakeBrowserRepository Browsers, FakeIconExtractor Extractor, AddBrowsersCommand Command)
+    /// <summary>
+    /// The command with fakes. No file "exists" unless a test adds it to
+    /// FileSystem.ExistingFiles, so a configured browser whose path isn't
+    /// detected again counts as moved.
+    /// </summary>
+    private static (FakeBrowserRepository Browsers, FakeIconExtractor Extractor, FakeFileSystem FileSystem, AddBrowsersCommand Command)
         Setup(IEnumerable<Browser> configured, params DetectedBrowser[] detected)
     {
         var browsers = new FakeBrowserRepository();
@@ -22,13 +27,14 @@ public class AddBrowsersCommandTests
         var detector = new FakeBrowserAutoDetector();
         detector.Browsers.AddRange(detected);
         var extractor = new FakeIconExtractor();
-        return (browsers, extractor, new AddBrowsersCommand(browsers, detector, extractor));
+        var fileSystem = new FakeFileSystem();
+        return (browsers, extractor, fileSystem, new AddBrowsersCommand(browsers, detector, extractor, fileSystem));
     }
 
     [Fact]
     public void NewBrowsers_AreAddedWithIdsFromExecutableNamesAndIcons()
     {
-        var (browsers, extractor, command) = Setup(Array.Empty<Browser>(), DetectedChrome, DetectedFirefox);
+        var (browsers, extractor, _, command) = Setup(Array.Empty<Browser>(), DetectedChrome, DetectedFirefox);
         extractor.IconPathsById["chrome"] = "icons/chrome.png";
         extractor.IconPathsById["firefox"] = "icons/firefox.png";
 
@@ -47,7 +53,7 @@ public class AddBrowsersCommandTests
     [Fact]
     public void WhenIconExtractionFails_BrowserIsSavedWithoutIcon()
     {
-        var (browsers, _, command) = Setup(Array.Empty<Browser>(), DetectedFirefox);
+        var (browsers, _, _, command) = Setup(Array.Empty<Browser>(), DetectedFirefox);
 
         command.AddDetected();
 
@@ -57,7 +63,7 @@ public class AddBrowsersCommandTests
     [Fact]
     public void NothingDetected_SavesNothing()
     {
-        var (browsers, extractor, command) = Setup(Array.Empty<Browser>());
+        var (browsers, extractor, _, command) = Setup(Array.Empty<Browser>());
 
         command.AddDetected();
 
@@ -68,7 +74,7 @@ public class AddBrowsersCommandTests
     [Fact]
     public void TwoBrowsersWithTheSameExecutableName_InOneRun_GetTheirOwnIds()
     {
-        var (browsers, _, command) = Setup(Array.Empty<Browser>(), DetectedChrome, DetectedChromium);
+        var (browsers, _, _, command) = Setup(Array.Empty<Browser>(), DetectedChrome, DetectedChromium);
 
         command.AddDetected();
 
@@ -83,7 +89,7 @@ public class AddBrowsersCommandTests
             new Browser("chrome", "Work browser", "/fake/google/chrome.exe", "icons/old.png"),
             new Browser("firefox", "Mozilla Firefox", "/fake/mozilla/firefox.exe", null),
         };
-        var (browsers, extractor, command) = Setup(configured, DetectedChrome);
+        var (browsers, extractor, _, command) = Setup(configured, DetectedChrome);
         extractor.IconPathsById["chrome"] = "icons/chrome.png";
 
         command.AddDetected();
@@ -101,7 +107,7 @@ public class AddBrowsersCommandTests
             new Browser("chrome", "Work browser", "/fake/old/chrome.exe", "icons/old.png"),
             new Browser("firefox", "Mozilla Firefox", "/fake/mozilla/firefox.exe", null),
         };
-        var (browsers, extractor, command) = Setup(configured, DetectedChrome);
+        var (browsers, extractor, _, command) = Setup(configured, DetectedChrome);
         extractor.IconPathsById["chrome"] = "icons/chrome.png";
 
         command.AddDetected();
@@ -123,7 +129,7 @@ public class AddBrowsersCommandTests
             new Browser("chrome", "Google Chrome", "/fake/google/chrome.exe", null),
             new Browser("chrome-2", "Chromium", "/fake/chromium/chrome.exe", null),
         };
-        var (browsers, extractor, command) = Setup(configured, DetectedChromium);
+        var (browsers, extractor, _, command) = Setup(configured, DetectedChromium);
 
         command.AddDetected();
 
@@ -139,7 +145,7 @@ public class AddBrowsersCommandTests
             new Browser("chrome", "Google Chrome", "/fake/old/google/chrome.exe", null),
             new Browser("chrome-2", "Chromium", "/fake/chromium/chrome.exe", null),
         };
-        var (browsers, _, command) = Setup(configured, DetectedChrome); // Chrome has moved
+        var (browsers, _, _, command) = Setup(configured, DetectedChrome); // Chrome has moved
 
         command.AddDetected();
 
@@ -149,18 +155,110 @@ public class AddBrowsersCommandTests
     }
 
     [Fact]
-    public void SeveralWithTheSameExecutableName_NothingSinglesOneOut_NothingChanges()
+    public void SameExecutableName_ButItsExecutableStillExists_IsADifferentBrowser_SoANewOneIsAdded()
+    {
+        // Tor Browser was added by hand; its executable is also firefox.exe.
+        var tor = new Browser("firefox-2", "Tor Browser", "/fake/tor/firefox.exe", "icons/firefox-2.png");
+        var (browsers, extractor, fileSystem, command) = Setup(new[] { tor }, DetectedFirefox);
+        fileSystem.ExistingFiles.Add("/fake/tor/firefox.exe"); // Tor is still installed: it hasn't moved
+
+        command.AddDetected();
+
+        // Tor is left exactly as it was; Firefox becomes its own entry.
+        Assert.Equal(
+            new[] { tor, new Browser("firefox", "Mozilla Firefox", "/fake/mozilla/firefox.exe", null) },
+            browsers.Browsers);
+        Assert.Equal(new[] { "firefox" }, extractor.RequestedIds);
+    }
+
+    [Fact]
+    public void SeveralWithTheSameExecutableName_OnlyTheMovedOneCounts()
+    {
+        var configured = new[]
+        {
+            new Browser("chrome", "Work", "/fake/old/chrome.exe", null),              // gone: moved
+            new Browser("chrome-2", "Chromium", "/fake/chromium/chrome.exe", null),   // still there
+        };
+        var (browsers, _, fileSystem, command) = Setup(configured, DetectedChrome);
+        fileSystem.ExistingFiles.Add("/fake/chromium/chrome.exe");
+
+        command.AddDetected();
+
+        // The moved one is updated even though its name ("Work") differs.
+        Assert.Equal(
+            new[] { configured[0] with { ExecutablePath = "/fake/google/chrome.exe" }, configured[1] },
+            browsers.Browsers);
+    }
+
+    [Fact]
+    public void SeveralMovedWithTheSameExecutableName_NothingSinglesOneOut_NothingChanges()
     {
         var configured = new[]
         {
             new Browser("chrome", "Work", "/fake/a/chrome.exe", null),
             new Browser("chrome-2", "Play", "/fake/b/chrome.exe", null),
         };
-        var (browsers, extractor, command) = Setup(configured, DetectedChrome); // neither path nor name matches
+        var (browsers, extractor, _, command) = Setup(configured, DetectedChrome); // both gone; neither path nor name matches
 
         command.AddDetected();
 
         Assert.Equal(configured, browsers.Browsers); // not updated, and not added a third time
         Assert.Empty(extractor.RequestedIds);
+    }
+
+    // ---- AddManually ----
+
+    [Fact]
+    public void AddManually_NewExecutable_IsAddedWithANewIdAndIcon()
+    {
+        var (browsers, extractor, _, command) = Setup(Array.Empty<Browser>());
+        extractor.IconPathsById["vivaldi"] = "icons/vivaldi.png";
+
+        command.AddManually("/fake/vivaldi/vivaldi.exe", "Vivaldi", browserIdToUpdate: null);
+
+        Assert.Equal(
+            new Browser("vivaldi", "Vivaldi", "/fake/vivaldi/vivaldi.exe", "icons/vivaldi.png"),
+            Assert.Single(browsers.Browsers));
+    }
+
+    [Fact]
+    public void AddManually_AsASeparateBrowser_GetsASuffixedId()
+    {
+        var chrome = new Browser("chrome", "Google Chrome", "/fake/google/chrome.exe", null);
+        var (browsers, _, _, command) = Setup(new[] { chrome });
+
+        command.AddManually("/fake/chromium/chrome.exe", "Chromium", browserIdToUpdate: null);
+
+        Assert.Equal(
+            new[] { chrome, new Browser("chrome-2", "Chromium", "/fake/chromium/chrome.exe", null) },
+            browsers.Browsers);
+    }
+
+    [Fact]
+    public void AddManually_UpdatingAChosenBrowser_ChangesPathNameAndIcon_KeepsIdAndPlace()
+    {
+        var configured = new[]
+        {
+            new Browser("chrome", "Google Chrome", "/fake/old/chrome.exe", "icons/old.png"),
+            new Browser("firefox", "Mozilla Firefox", "/fake/mozilla/firefox.exe", null),
+        };
+        var (browsers, extractor, _, command) = Setup(configured);
+        extractor.IconPathsById["chrome"] = "icons/chrome.png";
+
+        command.AddManually("/fake/new/chrome.exe", "  Work  ", browserIdToUpdate: "chrome");
+
+        Assert.Equal(
+            new[] { new Browser("chrome", "Work", "/fake/new/chrome.exe", "icons/chrome.png"), configured[1] },
+            browsers.Browsers);
+    }
+
+    [Fact]
+    public void AddManually_BlankName_FallsBackToTheFileName()
+    {
+        var (browsers, _, _, command) = Setup(Array.Empty<Browser>());
+
+        command.AddManually("/fake/thorium/thorium.exe", "   ", browserIdToUpdate: null);
+
+        Assert.Equal("thorium", Assert.Single(browsers.Browsers).Name);
     }
 }

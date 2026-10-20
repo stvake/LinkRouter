@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
 using LinkRouter.Core.Application;
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.UseCases;
@@ -10,36 +8,39 @@ namespace LinkRouter.App.ViewModels;
 /// <summary>
 /// View model for the popup: the state the window binds to (URL text, browser
 /// list, selected index) and the actions it triggers. It holds no OS or file
-/// logic of its own; launching and recording go through
-/// <see cref="RecordChoiceCommand"/>.
+/// logic of its own; loading goes through <see cref="SuggestBrowserQuery"/>,
+/// launching and recording through <see cref="RecordChoiceCommand"/>.
 /// </summary>
-public sealed class PopupViewModel : INotifyPropertyChanged
+public sealed class PopupViewModel : ViewModelBase
 {
+    private const string NoBrowsersMessage = "No browsers configured.";
+
     private readonly LinkDto _link;
+    private readonly SuggestBrowserQuery _suggestBrowser;
     private readonly RecordChoiceCommand _recordChoice;
+    private readonly Func<SettingsViewModel> _createSettings;
 
     private string _editableUrl;
-    private int _selectedIndex;
+    private int _selectedIndex = -1;
     private string? _warningMessage;
 
-    public PopupViewModel(LinkDto link, IReadOnlyList<BrowserDto> browsers, RecordChoiceCommand recordChoice)
+    /// <param name="createSettings">Makes the view model for a settings window, each time one is opened.</param>
+    public PopupViewModel(
+        LinkDto link,
+        SuggestBrowserQuery suggestBrowser,
+        RecordChoiceCommand recordChoice,
+        Func<SettingsViewModel> createSettings)
     {
         _link = link;
+        _suggestBrowser = suggestBrowser;
         _recordChoice = recordChoice;
+        _createSettings = createSettings;
         _editableUrl = link.RawUrl;
 
-        Browsers = new ObservableCollection<BrowserDto>(browsers);
-
-        // Start on the suggested browser; otherwise on the first one, so the
-        // arrow keys always have a starting point. -1 = empty list.
-        var suggestedIndex = browsers.ToList().FindIndex(b => b.IsSuggested);
-        _selectedIndex = suggestedIndex >= 0 ? suggestedIndex : (browsers.Count > 0 ? 0 : -1);
-
-        if (browsers.Count == 0)
-            _warningMessage = "No browsers configured.";
+        ReloadBrowsers();
     }
 
-    public ObservableCollection<BrowserDto> Browsers { get; }
+    public ObservableCollection<BrowserDto> Browsers { get; } = new();
 
     public string EditableUrl
     {
@@ -70,6 +71,29 @@ public sealed class PopupViewModel : INotifyPropertyChanged
     public void MoveSelectionLeft() => SelectedIndex--;
     public void MoveSelectionRight() => SelectedIndex++;
 
+    public SettingsViewModel CreateSettings() => _createSettings();
+
+    /// <summary>
+    /// Loads the browser row (again, e.g. after the settings window was
+    /// closed) and selects the suggested browser, or the first one, so the
+    /// arrow keys always have a starting point.
+    /// </summary>
+    public void ReloadBrowsers()
+    {
+        var browsers = _suggestBrowser.Handle(_link);
+
+        Browsers.Clear();
+        foreach (var browser in browsers)
+            Browsers.Add(browser);
+
+        var suggestedIndex = browsers.ToList().FindIndex(b => b.IsSuggested);
+        _selectedIndex = suggestedIndex >= 0 ? suggestedIndex : (browsers.Count > 0 ? 0 : -1);
+        // Announced even if the number is unchanged: the list itself was replaced.
+        OnPropertyChanged(nameof(SelectedIndex));
+
+        WarningMessage = browsers.Count == 0 ? NoBrowsersMessage : null;
+    }
+
     /// <summary>Launches the selected browser with the (possibly edited) URL. Called on Enter.</summary>
     /// <returns>
     /// False if nothing was launched; <see cref="WarningMessage"/> then says why,
@@ -79,7 +103,7 @@ public sealed class PopupViewModel : INotifyPropertyChanged
     {
         if (SelectedIndex < 0)
         {
-            WarningMessage = "No browsers configured.";
+            WarningMessage = NoBrowsersMessage;
             return false;
         }
 
@@ -99,16 +123,5 @@ public sealed class PopupViewModel : INotifyPropertyChanged
             WarningMessage = $"Couldn't launch {chosen.Name}. Is it still installed at its configured path?";
 
         return launched;
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    /// <returns>True if the value actually changed.</returns>
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value)) return false;
-        field = value;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        return true;
     }
 }

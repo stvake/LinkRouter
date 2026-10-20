@@ -15,4 +15,12 @@ public interface IBrowserAutoDetector
     /// not an error.
     /// </returns>
     IReadOnlyList<DetectedBrowser> DetectInstalledBrowsers();
+
+    /// <summary>
+    /// The display name of a well-known browser (e.g. "Google Chrome") if this
+    /// executable is one, so a browser added by hand gets a proper name
+    /// pre-filled. Uses the same knowledge as detection.
+    /// </summary>
+    /// <returns>Null if the executable isn't a known browser.</returns>
+    string? KnownName(string executablePath);
 }

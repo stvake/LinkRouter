@@ -18,7 +18,8 @@
 | 0014 | Browser icons extracted once, when a browser is added | Accepted |
 | 0015 | Damaged data and interrupted writes never stop links from opening | Accepted |
 | 0016 | Suggestion rule: a majority of the recent choices | Accepted |
-| 0017 | Browser ids are given once; browsers are matched by path, then by executable name | Accepted |
+| 0017 | Browser ids are given once; browsers are matched by path, then by executable name | Accepted, amended by 0018 |
+| 0018 | Re-detection treats a browser as moved only if its executable is gone | Accepted |
 
 ---
 
@@ -432,7 +433,7 @@ The first only reads state; the second starts a process and writes history. Mixi
 
 ## ADR-0017: Browser ids are given once; browsers are matched by path, then by executable name
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0018 (when re-detection treats a browser as moved)
 - **Date:** 2026-10-20
 
 ### Context
@@ -460,3 +461,27 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (+) The rules are pure and unit-tested, with nothing OS-specific and nothing extra stored.
 - (−) A browser that moves while another browser with the same executable name is configured may not be recognised automatically; detection then leaves both alone, and adding it by hand asks the user.
 - (−) Ids say little about the browser (`chrome-2`, or `launcher` for Opera, whose entry point is `launcher.exe`); the name is what the user sees.
+
+---
+
+## ADR-0018: Re-detection treats a browser as moved only if its executable is gone
+
+- **Status:** Accepted, amends ADR-0017
+- **Date:** 2026-10-20
+
+### Context
+- ADR-0017 matches a detected browser to a configured one by the same path, or otherwise by the same executable name, taking the second case to mean the browser has moved.
+- Different browsers can share an executable name and both be installed: for example, Tor Browser and Firefox are both `firefox.exe`. With only Tor Browser configured, detecting again found Firefox, matched it to Tor Browser by name, and overwrote Tor Browser's path and icon with Firefox's.
+- A browser that has really moved leaves a clear trace: its configured executable no longer exists.
+
+### Decision
+- When detecting again, a configured browser with the same executable name counts as the same, moved browser **only if its configured executable no longer exists**. If it still exists, the detected browser is a different one and is added with a new id.
+- The rest of ADR-0017 is unchanged: the same path always matches; among several moved candidates the one with the detected name is chosen, and if none is singled out nothing is changed.
+- Checking whether a file exists is I/O, so Core asks through a new port, `IFileSystem`, with one method, `FileExists`. It earns its place under ADR-0005: the tests need a fake to say which files "exist".
+- Adding a browser by hand is unchanged: it still warns about every configured browser with the same executable name, and the user decides.
+
+### Consequences
+- (+) Detection can no longer overwrite one browser with another that shares its executable name.
+- (+) Moved browsers are still repaired, now only when they have provably moved.
+- (−) One more port and adapter, for a single method.
+- (−) A browser whose old executable is still on disk (e.g. an old copy left behind after moving it) is not recognised as moved; detection adds the new location as a separate browser, and the old entry has to be removed by hand.

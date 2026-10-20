@@ -5,8 +5,8 @@ namespace LinkRouter.Core.Application.UseCases;
 
 /// <summary>
 /// Command (CQS): adds browsers to the configured list. The single entry point
-/// for adding browsers, so every way of adding one (auto-detection now, the
-/// user later) gets its icon and its id the same way. The icon is extracted
+/// for adding browsers, so every way of adding one (auto-detection, or the
+/// user picking an executable) gets its icon and its id the same way. The icon is extracted
 /// here, once, so a click never pays for it.
 /// A browser that is already configured is updated instead of added a second
 /// time; which one that is, and the id of a new one, follow
@@ -17,15 +17,18 @@ public sealed class AddBrowsersCommand
     private readonly IBrowserRepository _browsers;
     private readonly IBrowserAutoDetector _autoDetector;
     private readonly IIconExtractor _iconExtractor;
+    private readonly IFileSystem _fileSystem;
 
     public AddBrowsersCommand(
         IBrowserRepository browsers,
         IBrowserAutoDetector autoDetector,
-        IIconExtractor iconExtractor)
+        IIconExtractor iconExtractor,
+        IFileSystem fileSystem)
     {
         _browsers = browsers;
         _autoDetector = autoDetector;
         _iconExtractor = iconExtractor;
+        _fileSystem = fileSystem;
     }
 
     /// <summary>
@@ -33,11 +36,15 @@ public sealed class AddBrowsersCommand
     /// one found:
     /// <list type="bullet">
     ///   <item>a configured browser with the same path is updated (fresh icon);</item>
-    ///   <item>otherwise, a configured browser with the same executable name is
-    ///   updated (it has moved: new path, fresh icon). If there are several, the
-    ///   one with the same name is updated; if that doesn't single one out, none
-    ///   is touched, rather than updating the wrong one;</item>
-    ///   <item>otherwise it is added with a new id.</item>
+    ///   <item>otherwise, a configured browser with the same executable name
+    ///   whose executable no longer exists is updated: it has moved (new path,
+    ///   fresh icon). If there are several, the one with the same name is
+    ///   updated; if that doesn't single one out, none is touched, rather than
+    ///   updating the wrong one;</item>
+    ///   <item>otherwise it is added with a new id. That includes a browser
+    ///   with the same executable name as a configured one whose executable
+    ///   still exists: that is a different browser (Tor Browser and Firefox
+    ///   are both firefox.exe), ADR-0018.</item>
     /// </list>
     /// Updated browsers keep their id, name and place in the list.
     /// </summary>
@@ -58,7 +65,14 @@ public sealed class AddBrowsersCommand
             var matches = BrowserIdentity.FindMatches(
                 current.Where(b => !handledIds.Contains(b.Id)), detected.ExecutablePath);
 
-            var existing = matches.SamePath ?? PickByName(matches.SameExecutableName, detected.Name);
+            // Same executable name only means "the same browser, moved" if that
+            // browser's executable is gone. If it is still there, it's another
+            // browser that happens to use the same file name.
+            var moved = matches.SameExecutableName
+                .Where(b => !_fileSystem.FileExists(b.ExecutablePath))
+                .ToList();
+
+            var existing = matches.SamePath ?? PickByName(moved, detected.Name);
 
             if (existing is not null)
             {
@@ -66,28 +80,62 @@ public sealed class AddBrowsersCommand
                 current[current.FindIndex(b => b.Id == updated.Id)] = updated;
                 handledIds.Add(updated.Id);
             }
-            else if (matches.SameExecutableName.Count == 0)
+            else if (moved.Count == 0)
             {
                 var id = BrowserIdentity.NewId(detected.ExecutablePath, current.Select(b => b.Id));
                 var added = Add(new Browser(id, detected.Name, detected.ExecutablePath, IconPath: null));
                 current.Add(added);
                 handledIds.Add(added.Id);
             }
-            // else: several browsers with this executable name and none clearly
-            // this one; all of them are left as they are.
+            // else: several moved browsers with this executable name and none
+            // clearly this one; all of them are left as they are.
         }
     }
 
     /// <summary>
-    /// Which of the browsers with the same executable name to update: the only
-    /// one, or the only one with the same name; otherwise none.
+    /// Adds an executable the user picked, under the name they confirmed
+    /// (after <see cref="PreviewManualAddQuery"/>). If they chose to update one
+    /// of the matches, <paramref name="browserIdToUpdate"/> names it, and that
+    /// browser gets the new path, the name and a fresh icon, keeping its id and
+    /// place in the list. Otherwise (null, or an id that is no longer
+    /// configured) it is added as a new browser with a new id.
     /// </summary>
-    private static Browser? PickByName(IReadOnlyList<Browser> sameExecutableName, string detectedName)
+    /// <param name="executablePath">Full path of the executable the user picked.</param>
+    /// <param name="name">The name the user confirmed. A blank name falls back to the executable's file name.</param>
+    /// <param name="browserIdToUpdate">Id of the configured browser to update, one of the matches from
+    /// <see cref="PreviewManualAddQuery"/>; null to add a new browser.</param>
+    public void AddManually(string executablePath, string name, string? browserIdToUpdate)
     {
-        if (sameExecutableName.Count == 1)
-            return sameExecutableName[0];
+        var configured = _browsers.GetAll();
+        var trimmedName = string.IsNullOrWhiteSpace(name)
+            ? Path.GetFileNameWithoutExtension(executablePath)
+            : name.Trim();
 
-        var sameName = sameExecutableName
+        var existing = browserIdToUpdate is null
+            ? null
+            : configured.FirstOrDefault(b => b.Id == browserIdToUpdate);
+
+        if (existing is not null)
+        {
+            Update(existing with { ExecutablePath = executablePath, Name = trimmedName });
+        }
+        else
+        {
+            var id = BrowserIdentity.NewId(executablePath, configured.Select(b => b.Id));
+            Add(new Browser(id, trimmedName, executablePath, IconPath: null));
+        }
+    }
+
+    /// <summary>
+    /// Which of the moved browsers with the same executable name to update:
+    /// the only one, or the only one with the same name; otherwise none.
+    /// </summary>
+    private static Browser? PickByName(IReadOnlyList<Browser> moved, string detectedName)
+    {
+        if (moved.Count == 1)
+            return moved[0];
+
+        var sameName = moved
             .Where(b => string.Equals(b.Name, detectedName, StringComparison.OrdinalIgnoreCase))
             .ToList();
         return sameName.Count == 1 ? sameName[0] : null;

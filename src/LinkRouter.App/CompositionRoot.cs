@@ -1,5 +1,6 @@
 using LinkRouter.Core.Application.Ports;
 using LinkRouter.Core.Application.UseCases;
+using LinkRouter.Infrastructure.FileSystem;
 using LinkRouter.Infrastructure.Launching;
 using LinkRouter.Infrastructure.Linux;
 using LinkRouter.Infrastructure.Storage;
@@ -23,6 +24,9 @@ internal sealed class CompositionRoot
     public required SuggestBrowserQuery SuggestBrowserQuery { get; init; }
     public required RecordChoiceCommand RecordChoiceCommand { get; init; }
     public required AddBrowsersCommand AddBrowsersCommand { get; init; }
+    public required ListBrowsersQuery ListBrowsersQuery { get; init; }
+    public required PreviewManualAddQuery PreviewManualAddQuery { get; init; }
+    public required RemoveBrowserCommand RemoveBrowserCommand { get; init; }
 
     public static CompositionRoot Build()
     {
@@ -46,12 +50,16 @@ internal sealed class CompositionRoot
         var browserRepository = new JsonBrowserRepository(DataDirectory);
         var preferenceStore = new JsonPreferenceStore(DataDirectory);
         var launcher = new ProcessBrowserLauncher(); // the same on both OSes
+        var fileSystem = new LocalFileSystem();       // the same on both OSes
 
         return new CompositionRoot
         {
             SuggestBrowserQuery = new SuggestBrowserQuery(browserRepository, preferenceStore),
             RecordChoiceCommand = new RecordChoiceCommand(browserRepository, preferenceStore, launcher),
-            AddBrowsersCommand = new AddBrowsersCommand(browserRepository, autoDetector, iconExtractor)
+            AddBrowsersCommand = new AddBrowsersCommand(browserRepository, autoDetector, iconExtractor, fileSystem),
+            ListBrowsersQuery = new ListBrowsersQuery(browserRepository),
+            PreviewManualAddQuery = new PreviewManualAddQuery(browserRepository, autoDetector),
+            RemoveBrowserCommand = new RemoveBrowserCommand(browserRepository)
         };
     }
 }

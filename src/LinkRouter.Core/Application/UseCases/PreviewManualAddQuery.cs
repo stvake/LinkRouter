@@ -1,0 +1,43 @@
+using LinkRouter.Core.Application.Dtos;
+using LinkRouter.Core.Application.Ports;
+using LinkRouter.Core.Domain;
+
+namespace LinkRouter.Core.Application.UseCases;
+
+/// <summary>
+/// Query (CQS): before an executable picked by the user is added, says which
+/// configured browsers it may already be (<see cref="BrowserIdentity"/>) and
+/// which name to pre-fill. Changes nothing; the user then confirms through
+/// <see cref="AddBrowsersCommand.AddManually"/>.
+/// </summary>
+public sealed class PreviewManualAddQuery
+{
+    private readonly IBrowserRepository _browsers;
+    private readonly IBrowserAutoDetector _autoDetector;
+
+    public PreviewManualAddQuery(IBrowserRepository browsers, IBrowserAutoDetector autoDetector)
+    {
+        _browsers = browsers;
+        _autoDetector = autoDetector;
+    }
+
+    /// <returns>
+    /// The matches: the browser with the same path if there is one, otherwise
+    /// every browser with the same executable name. The suggested name is the
+    /// first match's name (the user most likely wants to update it), otherwise
+    /// the known name of a well-known browser, otherwise the file name.
+    /// </returns>
+    public ManualAddPreviewDto Handle(string executablePath)
+    {
+        var matches = BrowserIdentity.FindMatches(_browsers.GetAll(), executablePath);
+        var matched = matches.SamePath is not null ? new[] { matches.SamePath } : matches.SameExecutableName;
+
+        var suggestedName = matched.Count > 0
+            ? matched[0].Name
+            : _autoDetector.KnownName(executablePath) ?? Path.GetFileNameWithoutExtension(executablePath);
+
+        return new ManualAddPreviewDto(
+            suggestedName,
+            matched.Select(b => new ConfiguredBrowserDto(b.Id, b.Name, b.ExecutablePath, b.IconPath)).ToList());
+    }
+}

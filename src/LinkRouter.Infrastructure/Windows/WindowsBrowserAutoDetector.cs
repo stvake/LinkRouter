@@ -49,6 +49,22 @@ public sealed class WindowsBrowserAutoDetector : IBrowserAutoDetector
         return found;
     }
 
+    /// <summary>
+    /// A known browser is recognised by the end of its path (e.g.
+    /// <c>Google\Chrome\Application\chrome.exe</c>), so it is found wherever
+    /// that folder lives, e.g. a per-user install under %LOCALAPPDATA%. Only the
+    /// file name wouldn't do: Chromium is also chrome.exe.
+    /// </summary>
+    public string? KnownName(string executablePath)
+    {
+        foreach (var (name, relativePath) in KnownBrowsers)
+        {
+            if (executablePath.EndsWith(Path.DirectorySeparatorChar + relativePath, StringComparison.OrdinalIgnoreCase))
+                return name;
+        }
+        return null;
+    }
+
     /// <summary>"C:\Program Files" and, on 64-bit Windows, "C:\Program Files (x86)".</summary>
     private static IEnumerable<string> GetProgramFilesRoots()
     {

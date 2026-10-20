@@ -15,6 +15,8 @@ namespace LinkRouter.App.Views;
 ///   - Esc in the URL box returns focus to the browser list; Esc elsewhere closes.
 ///   - Enter confirms from anywhere.
 /// A click on a browser tile launches it, like Enter.
+/// The Settings button opens the settings window; when it closes, the browser
+/// row is loaded again, since browsers may have been added or removed.
 /// </summary>
 public partial class PopupWindow : Window
 {
@@ -90,6 +92,18 @@ public partial class PopupWindow : Window
         vm.SelectedIndex = BrowserList.IndexFromContainer(tile);
         LaunchSelected(vm);
         e.Handled = true;
+    }
+
+    private async void OnSettingsClick(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not PopupViewModel vm)
+            return;
+
+        // ShowDialog: the popup is blocked until the settings window closes.
+        await new SettingsWindow { DataContext = vm.CreateSettings() }.ShowDialog(this);
+
+        vm.ReloadBrowsers();
+        FocusBrowserList();
     }
 
     /// <summary>Shared by Enter and a click on a tile.</summary>

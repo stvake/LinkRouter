@@ -19,4 +19,9 @@ public sealed class LinuxBrowserAutoDetector : IBrowserAutoDetector
     {
         return Array.Empty<DetectedBrowser>();
     }
+
+    public string? KnownName(string executablePath)
+    {
+        return null;
+    }
 }

@@ -28,6 +28,16 @@
 
   <StackPanel Margin="12" Spacing="10">
 
+    <!-- Opens the settings window. TEMPORARY placement, to be judged once seen.
+         Not focusable, so the keyboard rules (arrows, Enter, Esc) stay as they
+         are: it's reached by mouse only for now. -->
+    <Button Content="Settings"
+            HorizontalAlignment="Center"
+            Padding="8,2"
+            FontSize="12"
+            Focusable="False"
+            Click="OnSettingsClick" />
+
     <!-- URL bar: editable. While focused, Left/Right move the caret;
          Esc returns focus to the browser list. -->
     <TextBox x:Name="UrlBox"
