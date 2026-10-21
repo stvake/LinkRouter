@@ -15,7 +15,7 @@ public sealed class PopupViewModel : ViewModelBase
 {
     private const string NoBrowsersMessage = "No browsers configured. Add them in Settings.";
 
-    private readonly LinkDto _link;
+    private readonly LinkDto? _link; // null = started directly, without a link
     private readonly SuggestBrowserQuery _suggestBrowser;
     private readonly RecordChoiceCommand _recordChoice;
     private readonly AddBrowsersCommand _addBrowsers;
@@ -27,7 +27,7 @@ public sealed class PopupViewModel : ViewModelBase
 
     /// <param name="createSettings">Makes the view model for a settings window, each time one is opened.</param>
     public PopupViewModel(
-        LinkDto link,
+        LinkDto? link,
         SuggestBrowserQuery suggestBrowser,
         RecordChoiceCommand recordChoice,
         AddBrowsersCommand addBrowsers,
@@ -39,7 +39,7 @@ public sealed class PopupViewModel : ViewModelBase
         _recordChoice = recordChoice;
         _addBrowsers = addBrowsers;
         _createSettings = createSettings;
-        _editableUrl = link.RawUrl;
+        _editableUrl = link?.RawUrl ?? "";
         IsFirstRun = isFirstRun.Handle();
 
         ReloadBrowsers();
@@ -122,9 +122,16 @@ public sealed class PopupViewModel : ViewModelBase
             return false;
         }
 
-        // The user may have edited the URL bar: parse it again, so the domain
-        // recorded in the history matches the URL actually opened.
-        var linkToOpen = LinkParser.Parse(EditableUrl, _link.ClickedAtUtc);
+        if (string.IsNullOrWhiteSpace(EditableUrl))
+        {
+            WarningMessage = "No link entered.";
+            return false;
+        }
+
+        // The user may have edited the URL bar (or typed a link, if the app was
+        // started without one): parse it again, so the domain recorded in the
+        // history matches the URL actually opened.
+        var linkToOpen = LinkParser.Parse(EditableUrl, _link?.ClickedAtUtc ?? DateTimeOffset.UtcNow);
         if (linkToOpen is null)
         {
             WarningMessage = "That's not a valid http/https link.";

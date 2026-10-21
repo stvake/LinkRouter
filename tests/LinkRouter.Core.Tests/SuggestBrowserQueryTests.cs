@@ -65,4 +65,15 @@ public class SuggestBrowserQueryTests
 
         Assert.All(result, b => Assert.False(b.IsSuggested));
     }
+
+    [Fact]
+    public void NoLink_AllBrowsersReturned_NothingMarkedSuggested()
+    {
+        var query = new SuggestBrowserQuery(ChromeAndFirefox(), new FakePreferenceStore());
+
+        var result = query.Handle(link: null); // the app was started without a link
+
+        Assert.Equal(new[] { "chrome", "firefox" }, result.Select(b => b.Id));
+        Assert.All(result, b => Assert.False(b.IsSuggested));
+    }
 }

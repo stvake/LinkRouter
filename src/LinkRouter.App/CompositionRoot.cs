@@ -24,8 +24,11 @@ internal static class CompositionRoot
     /// </summary>
     public static string DataDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "data");
 
-    /// <summary>Builds the popup's view model for a clicked link, with everything it needs.</summary>
-    public static PopupViewModel Build(LinkDto link)
+    /// <summary>
+    /// Builds the popup's view model for a clicked link (null when the app was
+    /// started directly), with everything it needs.
+    /// </summary>
+    public static PopupViewModel Build(LinkDto? link)
     {
         // ---- Adapters ----
         IBrowserAutoDetector autoDetector;

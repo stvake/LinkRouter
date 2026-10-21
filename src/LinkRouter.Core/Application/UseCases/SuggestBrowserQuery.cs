@@ -21,16 +21,19 @@ public sealed class SuggestBrowserQuery
         _preferences = preferences;
     }
 
+    /// <param name="link">The clicked link; null when the app was started without one.</param>
     /// <returns>All configured browsers, in configured order; at most one has IsSuggested = true.</returns>
-    public IReadOnlyList<BrowserDto> Handle(LinkDto link)
+    public IReadOnlyList<BrowserDto> Handle(LinkDto? link)
     {
         var configured = _browsers.GetAll();
-        var history = _preferences.LoadHistory();
-        var excluded = _preferences.LoadExcludedDomains();
-        var knownIds = configured.Select(b => b.Id).ToHashSet();
 
-        var suggestedId = BrowserSuggestionService.SuggestBrowserId(
-            link.Domain, history, excluded, knownIds);
+        var suggestedId = link is null
+            ? null // no link, so no domain to suggest a browser for
+            : BrowserSuggestionService.SuggestBrowserId(
+                link.Domain,
+                _preferences.LoadHistory(),
+                _preferences.LoadExcludedDomains(),
+                configured.Select(b => b.Id).ToHashSet());
 
         return configured
             .Select(b => new BrowserDto(b.Id, b.Name, b.IconPath, IsSuggested: b.Id == suggestedId))

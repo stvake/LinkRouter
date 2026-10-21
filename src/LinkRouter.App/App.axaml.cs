@@ -15,11 +15,13 @@ public partial class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            // The OS passes the clicked link as the first argument.
-            var link = LinkParser.Parse(desktop.Args?.FirstOrDefault(), DateTimeOffset.UtcNow);
-            if (link is null)
+            // The OS passes the clicked link as the first argument. Started
+            // directly (no argument), the popup opens with an empty URL bar.
+            var argument = desktop.Args?.FirstOrDefault();
+            var link = LinkParser.Parse(argument, DateTimeOffset.UtcNow);
+            if (argument is not null && link is null)
             {
-                // No valid http/https URL: nothing to show, exit.
+                // An argument that isn't a valid http/https URL: nothing to show, exit.
                 Dispatcher.UIThread.Post(() => desktop.Shutdown());
                 return;
             }
