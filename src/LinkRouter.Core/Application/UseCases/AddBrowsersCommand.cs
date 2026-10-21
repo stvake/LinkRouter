@@ -77,7 +77,6 @@ public sealed class AddBrowsersCommand
             if (existing is not null)
             {
                 var updated = Update(existing with { ExecutablePath = detected.ExecutablePath });
-                current[current.FindIndex(b => b.Id == updated.Id)] = updated;
                 handledIds.Add(updated.Id);
             }
             else if (moved.Count == 0)
