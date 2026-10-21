@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
-using LinkRouter.App.ViewModels;
 using LinkRouter.App.Views;
 using LinkRouter.Core.Application;
 
@@ -25,22 +24,7 @@ public partial class App : Application
                 return;
             }
 
-            var root = CompositionRoot.Build();
-
-            var vm = new PopupViewModel(
-                link,
-                root.SuggestBrowserQuery,
-                root.RecordChoiceCommand,
-                root.AddBrowsersCommand,
-                root.IsFirstRunQuery,
-                createSettings: () => new SettingsViewModel(
-                    root.ListBrowsersQuery,
-                    root.PreviewManualAddQuery,
-                    root.AddBrowsersCommand,
-                    root.RemoveBrowserCommand,
-                    root.ListExcludedDomainsQuery,
-                    root.SetDomainExcludedCommand));
-            desktop.MainWindow = new PopupWindow { DataContext = vm };
+            desktop.MainWindow = new PopupWindow { DataContext = CompositionRoot.Build(link) };
         }
 
         base.OnFrameworkInitializationCompleted();

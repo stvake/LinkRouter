@@ -14,7 +14,7 @@ namespace LinkRouter.Infrastructure.Storage;
 public sealed class JsonBrowserRepository : IBrowserRepository
 {
     private readonly string _filePath;
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
     public JsonBrowserRepository(string dataDirectory)
     {
@@ -67,7 +67,7 @@ public sealed class JsonBrowserRepository : IBrowserRepository
         List<Browser?>? parsed;
         try
         {
-            parsed = JsonSerializer.Deserialize<List<Browser?>>(File.ReadAllText(_filePath), JsonOptions);
+            parsed = JsonSerializer.Deserialize<List<Browser?>>(File.ReadAllText(_filePath));
         }
         catch (JsonException)
         {
@@ -93,6 +93,6 @@ public sealed class JsonBrowserRepository : IBrowserRepository
         if (replacingDamagedFile)
             SafeFile.BackUpDamaged(_filePath);
 
-        SafeFile.WriteAllTextAtomically(_filePath, JsonSerializer.Serialize(browsers, JsonOptions));
+        SafeFile.WriteAllTextAtomically(_filePath, JsonSerializer.Serialize(browsers, WriteOptions));
     }
 }

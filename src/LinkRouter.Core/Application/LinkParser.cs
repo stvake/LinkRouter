@@ -24,18 +24,9 @@ public static class LinkParser
             return null;
 
         var rawUrl = text.Trim();
+        var uri = ParseHttpUri(rawUrl);
 
-        if (!Uri.TryCreate(rawUrl, UriKind.Absolute, out var uri))
-            return null;
-
-        // Uri.Scheme is always lowercase, so "HTTPS://..." passes too.
-        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
-            return null;
-
-        if (string.IsNullOrEmpty(uri.Host))
-            return null;
-
-        return new LinkDto(rawUrl, NormalizeDomain(uri.Host), clickedAtUtc);
+        return uri is null ? null : new LinkDto(rawUrl, NormalizeDomain(uri.Host), clickedAtUtc);
     }
 
     /// <summary>
@@ -54,11 +45,30 @@ public static class LinkParser
 
         // A whole link; otherwise a bare domain, which gets a scheme so that it
         // parses as a link too. Text with another scheme ("ftp://...") is rejected.
-        var link = Parse(trimmed, DateTimeOffset.MinValue)
-                   ?? (trimmed.Contains("://") ? null : Parse("http://" + trimmed, DateTimeOffset.MinValue));
+        var uri = ParseHttpUri(trimmed)
+                  ?? (trimmed.Contains("://") ? null : ParseHttpUri("http://" + trimmed));
+        if (uri is null)
+            return null;
 
         // "www." alone normalizes to nothing.
-        return link is null || link.Domain.Length == 0 ? null : link.Domain;
+        var domain = NormalizeDomain(uri.Host);
+        return domain.Length == 0 ? null : domain;
+    }
+
+    /// <summary>
+    /// The text as an absolute <c>http</c>/<c>https</c> URI with a host, or
+    /// null if it isn't one. Expects text that is already trimmed.
+    /// </summary>
+    private static Uri? ParseHttpUri(string text)
+    {
+        if (!Uri.TryCreate(text, UriKind.Absolute, out var uri))
+            return null;
+
+        // Uri.Scheme is always lowercase, so "HTTPS://..." passes too.
+        if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps)
+            return null;
+
+        return string.IsNullOrEmpty(uri.Host) ? null : uri;
     }
 
     /// <summary>Lowercase, without a leading "www." (sub-domains are otherwise kept).</summary>

@@ -17,7 +17,7 @@ public sealed class JsonPreferenceStore : IPreferenceStore
 {
     private readonly string _historyFilePath;
     private readonly string _excludeFilePath;
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
     public JsonPreferenceStore(string dataDirectory)
     {
@@ -69,7 +69,7 @@ public sealed class JsonPreferenceStore : IPreferenceStore
         if (damaged)
             SafeFile.BackUpDamaged(_excludeFilePath);
 
-        SafeFile.WriteAllTextAtomically(_excludeFilePath, JsonSerializer.Serialize(domains.ToList(), JsonOptions));
+        SafeFile.WriteAllTextAtomically(_excludeFilePath, JsonSerializer.Serialize(domains.ToList(), WriteOptions));
     }
 
     /// <summary>
@@ -86,7 +86,7 @@ public sealed class JsonPreferenceStore : IPreferenceStore
         List<string?>? parsed;
         try
         {
-            parsed = JsonSerializer.Deserialize<List<string?>>(File.ReadAllText(_excludeFilePath), JsonOptions);
+            parsed = JsonSerializer.Deserialize<List<string?>>(File.ReadAllText(_excludeFilePath));
         }
         catch (JsonException)
         {

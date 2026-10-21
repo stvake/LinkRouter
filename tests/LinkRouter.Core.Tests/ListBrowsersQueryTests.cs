@@ -6,7 +6,7 @@ using Xunit;
 namespace LinkRouter.Core.Tests;
 
 /// <summary>
-/// Tests the settings window’s browser list query through fakes.
+/// Tests the settings window's browser list query through fakes.
 /// </summary>
 public class ListBrowsersQueryTests
 {
