@@ -261,4 +261,15 @@ public class AddBrowsersCommandTests
 
         Assert.Equal("thorium", Assert.Single(browsers.Browsers).Name);
     }
+
+    [Fact]
+    public void AddManually_AlreadyConfiguredPath_UpdatesThatBrowserInsteadOfAddingIt()
+    {
+        var chrome = new Browser("chrome", "Google Chrome", "/fake/google/chrome.exe", null);
+        var (browsers, _, _, command) = Setup(new[] { chrome });
+
+        command.AddManually("/fake/google/chrome.exe", "Work", browserIdToUpdate: null);
+
+        Assert.Equal(chrome with { Name = "Work" }, Assert.Single(browsers.Browsers)); // not configured twice
+    }
 }

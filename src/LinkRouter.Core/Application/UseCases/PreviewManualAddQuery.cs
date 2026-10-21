@@ -22,8 +22,9 @@ public sealed class PreviewManualAddQuery
     }
 
     /// <returns>
-    /// The matches: the browser with the same path if there is one, otherwise
-    /// every browser with the same executable name. The suggested name is the
+    /// The matches: the browser with the same path if there is one (then
+    /// IsSamePath is true: it is already configured), otherwise every browser
+    /// with the same executable name. The suggested name is the
     /// first match's name (the user most likely wants to update it), otherwise
     /// the known name of a well-known browser, otherwise the file name.
     /// </returns>
@@ -38,6 +39,7 @@ public sealed class PreviewManualAddQuery
 
         return new ManualAddPreviewDto(
             suggestedName,
-            matched.Select(b => new ConfiguredBrowserDto(b.Id, b.Name, b.ExecutablePath, b.IconPath)).ToList());
+            matched.Select(b => new ConfiguredBrowserDto(b.Id, b.Name, b.ExecutablePath, b.IconPath)).ToList(),
+            IsSamePath: matches.SamePath is not null);
     }
 }

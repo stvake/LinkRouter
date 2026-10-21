@@ -20,8 +20,15 @@
     <TextBlock Text="Name" FontWeight="SemiBold" />
     <TextBox x:Name="NameBox" Text="{Binding Name, Mode=TwoWay}" />
 
-    <!-- Only when the program matches browsers that are already configured. -->
-    <StackPanel Spacing="6" IsVisible="{Binding HasMatches}">
+    <!-- The program is already configured (same path): it can only be updated. -->
+    <TextBlock Foreground="OrangeRed"
+               TextWrapping="Wrap"
+               IsVisible="{Binding IsSamePath}"
+               Text="{Binding AlreadyConfiguredMessage}" />
+
+    <!-- The program shares its file name with configured browsers:
+         update one of them, or add it as a separate browser. -->
+    <StackPanel Spacing="6" IsVisible="{Binding IsSameExecutableName}">
       <TextBlock Foreground="OrangeRed"
                  TextWrapping="Wrap"
                  Text="This program looks like a browser that is already configured. Update it, or add the program as a separate browser?" />
@@ -45,6 +52,7 @@
               IsEnabled="{Binding CanConfirm}"
               Click="OnUpdateClick" />
       <Button Content="{Binding AddButtonText}"
+              IsVisible="{Binding !IsSamePath}"
               IsEnabled="{Binding CanConfirm}"
               Click="OnAddClick" />
       <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" />

@@ -93,16 +93,19 @@ public sealed class AddBrowsersCommand
 
     /// <summary>
     /// Adds an executable the user picked, under the name they confirmed
-    /// (after <see cref="PreviewManualAddQuery"/>). If they chose to update one
-    /// of the matches, <paramref name="browserIdToUpdate"/> names it, and that
-    /// browser gets the new path, the name and a fresh icon, keeping its id and
-    /// place in the list. Otherwise (null, or an id that is no longer
-    /// configured) it is added as a new browser with a new id.
+    /// (after <see cref="PreviewManualAddQuery"/>). The same executable is never
+    /// configured twice: if a configured browser already has this path, that
+    /// browser is updated, whatever <paramref name="browserIdToUpdate"/> says.
+    /// Otherwise, if they chose to update one of the matches,
+    /// <paramref name="browserIdToUpdate"/> names it. An updated browser gets the
+    /// new path, the name and a fresh icon, keeping its id and place in the list.
+    /// Otherwise (null, or an id that is no longer configured) it is added as a
+    /// new browser with a new id.
     /// </summary>
     /// <param name="executablePath">Full path of the executable the user picked.</param>
     /// <param name="name">The name the user confirmed. A blank name falls back to the executable's file name.</param>
     /// <param name="browserIdToUpdate">Id of the configured browser to update, one of the matches from
-    /// <see cref="PreviewManualAddQuery"/>; null to add a new browser.</param>
+    /// <see cref="PreviewManualAddQuery"/>; null to add a new browser (unless the path is already configured).</param>
     public void AddManually(string executablePath, string name, string? browserIdToUpdate)
     {
         var configured = _browsers.GetAll();
@@ -110,9 +113,9 @@ public sealed class AddBrowsersCommand
             ? Path.GetFileNameWithoutExtension(executablePath)
             : name.Trim();
 
-        var existing = browserIdToUpdate is null
-            ? null
-            : configured.FirstOrDefault(b => b.Id == browserIdToUpdate);
+        // The same path always wins, so the dialog can't create a duplicate.
+        var existing = BrowserIdentity.FindMatches(configured, executablePath).SamePath
+                       ?? (browserIdToUpdate is null ? null : configured.FirstOrDefault(b => b.Id == browserIdToUpdate));
 
         if (existing is not null)
         {

@@ -47,6 +47,7 @@ public class PreviewManualAddQueryTests
 
         Assert.Equal("Chromium", preview.SuggestedName);
         Assert.Equal(new[] { "chrome-2" }, preview.Matches.Select(m => m.Id));
+        Assert.True(preview.IsSamePath); // already configured: can't be added separately
     }
 
     [Fact]
@@ -56,5 +57,6 @@ public class PreviewManualAddQueryTests
 
         Assert.Equal(new[] { "chrome", "chrome-2" }, preview.Matches.Select(m => m.Id));
         Assert.Equal("Google Chrome", preview.SuggestedName); // the first match's name
+        Assert.False(preview.IsSamePath); // only the file name matches: can be added separately
     }
 }
