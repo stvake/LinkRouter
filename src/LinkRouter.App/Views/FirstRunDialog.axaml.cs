@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 
 namespace LinkRouter.App.Views;
@@ -12,8 +13,9 @@ public enum FirstRunChoice
 
 /// <summary>
 /// Asked when no browser list has been saved yet (IsFirstRunQuery). Closes
-/// with the user's <see cref="FirstRunChoice"/>, or with null if the window
-/// was closed without choosing; the question is then asked again next time.
+/// with the user's <see cref="FirstRunChoice"/>, or with null if it was closed
+/// without choosing (Esc; it has no title bar, so no X button); the question
+/// is then asked again next time.
 /// </summary>
 public partial class FirstRunDialog : Window
 {
@@ -21,6 +23,13 @@ public partial class FirstRunDialog : Window
     {
         InitializeComponent();
         Opened += (_, _) => DetectButton.Focus(); // Enter or Space picks the usual choice
+        KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape)
+                return;
+            Close(); // no result: ShowDialog gives null
+            e.Handled = true;
+        };
     }
 
     private void OnDetectClick(object? sender, RoutedEventArgs e) => Close(FirstRunChoice.DetectBrowsers);

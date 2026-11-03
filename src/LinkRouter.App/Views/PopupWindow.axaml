@@ -10,9 +10,19 @@
         SizeToContent="Height"
         CanResize="False"
         WindowDecorations="BorderOnly"
+        CanMinimize="False"
+        Win32Properties.WindowCornerPreference="Round"
         Topmost="True"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource SystemAltHighColor}">
+
+  <!-- Window frame, the same on every window of the app: no title bar and no
+       window buttons (Esc or a button closes it, and a window waiting for a
+       choice can't be minimized out of sight). The OS draws the rest:
+       Windows 11 rounds the corners on request (the corner preference is a
+       hint, ignored on Windows 10 and Linux, which keep their own look).
+       Colours come from the Fluent theme, which follows the system's light or
+       dark mode. -->
 
   <Window.Styles>
     <!-- Transparent border on every tile so the selected one doesn't shift layout. -->

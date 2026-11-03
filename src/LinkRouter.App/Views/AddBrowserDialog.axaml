@@ -8,6 +8,9 @@
         Width="480"
         SizeToContent="Height"
         CanResize="False"
+        WindowDecorations="BorderOnly"
+        CanMinimize="False"
+        Win32Properties.WindowCornerPreference="Round"
         Topmost="True"
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource SystemAltHighColor}">
