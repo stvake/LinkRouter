@@ -20,6 +20,7 @@
 | 0016 | Suggestion rule: a majority of the recent choices | Accepted |
 | 0017 | Browser ids are given once; browsers are matched by path, then by executable name | Accepted, amended by 0018 |
 | 0018 | Re-detection treats a browser as moved only if its executable is gone | Accepted |
+| 0019 | A first run is when no browser list has been saved yet | Accepted |
 
 ---
 
@@ -485,3 +486,30 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (+) Moved browsers are still repaired, now only when they have provably moved.
 - (−) One more port and adapter, for a single method.
 - (−) A browser whose old executable is still on disk (e.g. an old copy left behind after moving it) is not recognised as moved; detection adds the new location as a separate browser, and the old entry has to be removed by hand.
+
+---
+
+## ADR-0019: A first run is when no browser list has been saved yet
+
+- **Status:** Accepted
+- **Date:** 2026-11-03
+
+### Context
+- A fresh install has no configured browsers. Instead of guessing, the popup should ask how to set them up: find installed browsers automatically, or set them up by hand in the settings window.
+- Before the settings window existed, an empty browser list was filled by auto-detection at start-up without asking (the behaviour ADR-0015's consequences describe). With browsers removable in the settings window, that would undo a list the user emptied on purpose.
+- Options considered for recognising a first run:
+  - **The browser list is empty:** simple, but can't tell a fresh install from a list emptied on purpose or one that reads as empty because it is damaged; after removing every browser, the question would return on every start.
+  - **A separate marker** (e.g. a flag in its own file): explicit, but one more stored state that can disagree with the browser list.
+  - **No browser list saved yet:** no extra state. `browsers.json` is written by the first change to the list and kept by every later write, even when the list is empty.
+
+### Decision
+- A first run is when **no browser list has been saved yet**. The port `IBrowserRepository` answers this with `HasStoredList()` (the JSON adapter: `browsers.json` exists), and the app asks through the query `IsFirstRunQuery`.
+- On a first run, the popup asks as it opens: find installed browsers now, or set them up in the settings window. Closing the question does neither and saves nothing, so it is asked again on the next start.
+- A saved list that is empty is not a first run: the popup says that no browsers are configured, and they are added in the settings window.
+- Browsers are detected or added only when the user asks for it.
+
+### Consequences
+- (+) A fresh install gets a choice instead of silent detection, and a list emptied on purpose stays empty.
+- (+) No state is stored beyond the browser list itself; deleting `browsers.json` (or the whole `data/` folder) gives a fresh start.
+- (−) A damaged `browsers.json` reads as empty (ADR-0015) but still exists, so it is not a first run: there is no question and no automatic detection, and the popup says that no browsers are configured without naming the damage. Detecting or adding browsers in the settings window writes the list again, keeping the damaged file as `browsers.json.damaged` first. This replaces the refill by auto-detection mentioned in ADR-0015's consequences; ADR-0015's decision is unchanged.
+- (−) Where auto-detection finds nothing (on Linux, until it is implemented), choosing to find browsers saves no list, so the question returns on every start until a browser is added by hand.
