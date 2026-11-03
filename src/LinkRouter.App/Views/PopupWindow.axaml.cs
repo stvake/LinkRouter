@@ -14,6 +14,9 @@ namespace LinkRouter.App.Views;
 ///   - While the URL box has focus, Left/Right move the text cursor.
 ///   - Esc in the URL box returns focus to the browser list; Esc elsewhere closes.
 ///   - Enter confirms from anywhere.
+///   - Outside the URL box (and without Ctrl/Alt/Shift), U focuses the URL box
+///     with its text selected and S opens the settings window; inside it, they
+///     are typed as usual.
 /// A click on a browser tile launches it, like Enter.
 /// The Settings button opens the settings window; when it closes, the browser
 /// row is loaded again, since browsers may have been added or removed.
@@ -74,6 +77,20 @@ public partial class PopupWindow : Window
                 Close();
                 e.Handled = true;
                 break;
+
+            // Handling the key also stops its letter from being typed: Avalonia
+            // drops the text input of a handled key press, so the URL box,
+            // focused just now, doesn't get a "u".
+            case Key.U when !IsUrlBoxFocused && e.KeyModifiers == KeyModifiers.None:
+                UrlBox.Focus();
+                UrlBox.SelectAll(); // typing replaces the link; an arrow key starts editing it
+                e.Handled = true;
+                break;
+
+            case Key.S when !IsUrlBoxFocused && e.KeyModifiers == KeyModifiers.None:
+                OpenSettings(vm);
+                e.Handled = true;
+                break;
         }
     }
 
@@ -112,18 +129,22 @@ public partial class PopupWindow : Window
         }
         else if (choice == FirstRunChoice.SetUpManually)
         {
-            await OpenSettingsAsync(vm);
+            OpenSettings(vm);
         }
     }
 
-    private async void OnSettingsClick(object? sender, RoutedEventArgs e)
+    private void OnSettingsClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is PopupViewModel vm)
-            await OpenSettingsAsync(vm);
+            OpenSettings(vm);
     }
 
-    /// <summary>Shared by the Settings button and the first-run prompt.</summary>
-    private async Task OpenSettingsAsync(PopupViewModel vm)
+    /// <summary>
+    /// Shared by the Settings button, the S key and the first-run prompt.
+    /// "async void": it returns to its caller as soon as the window is shown,
+    /// and nobody waits for it; the rest runs once the window has closed.
+    /// </summary>
+    private async void OpenSettings(PopupViewModel vm)
     {
         // ShowDialog: the popup is blocked until the settings window closes.
         await new SettingsWindow { DataContext = vm.CreateSettings() }.ShowDialog(this);

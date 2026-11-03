@@ -40,7 +40,7 @@
 
     <!-- Opens the settings window. TEMPORARY placement, to be judged once seen.
          Not focusable, so the keyboard rules (arrows, Enter, Esc) stay as they
-         are: it's reached by mouse only for now. -->
+         are; from the keyboard, S opens the settings window instead. -->
     <Button Content="Settings"
             HorizontalAlignment="Center"
             Padding="8,2"
