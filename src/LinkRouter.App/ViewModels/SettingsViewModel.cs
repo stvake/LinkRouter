@@ -7,9 +7,10 @@ namespace LinkRouter.App.ViewModels;
 
 /// <summary>
 /// View model for the settings window: the configured browsers and the
-/// excluded sites, and the actions on them. Every change goes through a Core
-/// use case and is saved at once, after which the list is loaded again, so it
-/// always shows what is stored.
+/// excluded sites, and the actions on them; on Windows also the link-handler
+/// registration, in its own view model (<see cref="LinkHandler"/>).
+/// Every change goes through a Core use case and is saved at once, after which
+/// the list is loaded again, so it always shows what is stored.
 /// </summary>
 public sealed class SettingsViewModel : ViewModelBase
 {
@@ -31,7 +32,8 @@ public sealed class SettingsViewModel : ViewModelBase
         AddBrowsersCommand addBrowsers,
         RemoveBrowserCommand removeBrowser,
         ListExcludedDomainsQuery listExcludedDomains,
-        SetDomainExcludedCommand setDomainExcluded)
+        SetDomainExcludedCommand setDomainExcluded,
+        LinkHandlerViewModel? linkHandler)
     {
         _listBrowsers = listBrowsers;
         _previewManualAdd = previewManualAdd;
@@ -39,10 +41,17 @@ public sealed class SettingsViewModel : ViewModelBase
         _removeBrowser = removeBrowser;
         _listExcludedDomains = listExcludedDomains;
         _setDomainExcluded = setDomainExcluded;
+        LinkHandler = linkHandler;
 
         Reload();
         ReloadExcludedDomains();
     }
+
+    /// <summary>
+    /// The "Link handling" section; null where the OS has no registration
+    /// adapter (Linux for now), and the section is then hidden.
+    /// </summary>
+    public LinkHandlerViewModel? LinkHandler { get; }
 
     // ---- Browsers ----
 

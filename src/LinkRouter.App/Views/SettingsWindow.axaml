@@ -90,6 +90,35 @@
                Foreground="OrangeRed"
                TextWrapping="Wrap" />
 
+    <!-- Link handling: registering this copy of the app with Windows for http/https
+         links. Hidden where the OS has no registration adapter (LinkHandler is
+         null there). Register and "Open Windows default apps" open Windows Settings
+         and then close the app; Unregister doesn't. -->
+    <StackPanel Spacing="10"
+                IsVisible="{Binding LinkHandler, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TextBlock Text="Link handling" FontWeight="SemiBold" Margin="0,8,0,0" />
+      <TextBlock Text="{Binding LinkHandler.StatusText}" TextWrapping="Wrap" />
+
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button Content="Register this copy" Click="OnRegisterClick" />
+        <Button Content="Unregister"
+                IsEnabled="{Binding LinkHandler.IsRegistered}"
+                Click="OnUnregisterClick" />
+        <Button Content="Open Windows default apps"
+                IsEnabled="{Binding LinkHandler.IsRegistered}"
+                Click="OnOpenDefaultAppsClick" />
+      </StackPanel>
+
+      <TextBlock Text="Registering opens Windows Settings, where Link Router is made the default app for links, and closes Link Router. Before unregistering, make another browser the default there."
+                 Opacity="0.7"
+                 TextWrapping="Wrap" />
+
+      <TextBlock Text="{Binding LinkHandler.Warning}"
+                 IsVisible="{Binding LinkHandler.Warning, Converter={x:Static ObjectConverters.IsNotNull}}"
+                 Foreground="OrangeRed"
+                 TextWrapping="Wrap" />
+    </StackPanel>
+
     <Button Content="Close"
             HorizontalAlignment="Right"
             IsCancel="True"

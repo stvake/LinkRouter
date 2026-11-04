@@ -9,6 +9,9 @@ namespace LinkRouter.App.Views;
 /// <summary>
 /// Code-behind stays thin: it routes button clicks to the view model and owns
 /// the two things only a window can do, the file picker and the add dialog.
+/// Closes with true when Windows Settings was opened for the link-handler
+/// registration: the popup then closes the app, whose windows are topmost and
+/// would cover Windows Settings. Otherwise (Close, Esc) it closes with false.
 /// </summary>
 public partial class SettingsWindow : Window
 {
@@ -36,6 +39,20 @@ public partial class SettingsWindow : Window
     private void OnExcludeClick(object? sender, RoutedEventArgs e) => ViewModel?.ExcludeNewDomain();
 
     private void OnRemoveExcludedClick(object? sender, RoutedEventArgs e) => ViewModel?.RemoveSelectedExcludedDomain();
+
+    private void OnRegisterClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.LinkHandler?.Register() == true)
+            Close(true);
+    }
+
+    private void OnUnregisterClick(object? sender, RoutedEventArgs e) => ViewModel?.LinkHandler?.Unregister();
+
+    private void OnOpenDefaultAppsClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.LinkHandler?.OpenDefaultAppsSettings() == true)
+            Close(true);
+    }
 
     /// <summary>
     /// Pick an executable, show what adding it would do, and add (or update)

@@ -33,15 +33,18 @@ internal static class CompositionRoot
         // ---- Adapters ----
         IBrowserAutoDetector autoDetector;
         IIconExtractor iconExtractor;
+        ILinkHandlerRegistration? linkHandlerRegistration;
         if (OperatingSystem.IsWindows())
         {
             autoDetector = new WindowsBrowserAutoDetector();
             iconExtractor = new WindowsIconExtractor(DataDirectory);
+            linkHandlerRegistration = new WindowsLinkHandlerRegistration();
         }
         else if (OperatingSystem.IsLinux())
         {
             autoDetector = new LinuxBrowserAutoDetector();
             iconExtractor = new LinuxIconExtractor();
+            linkHandlerRegistration = null; // no Linux adapter yet: the settings window hides the section
         }
         else
         {
@@ -64,6 +67,21 @@ internal static class CompositionRoot
         var listExcludedDomains = new ListExcludedDomainsQuery(preferenceStore);
         var setDomainExcluded = new SetDomainExcludedCommand(preferenceStore);
 
+        // Link-handler registration, for the running executable ("this copy").
+        // Without an adapter (or, rarely, without a known executable path) the
+        // settings window gets no LinkHandlerViewModel and hides the section.
+        Func<LinkHandlerViewModel>? createLinkHandler = null;
+        var executablePath = Environment.ProcessPath;
+        if (linkHandlerRegistration is not null && executablePath is not null)
+        {
+            var getLinkHandlerStatus = new GetLinkHandlerStatusQuery(linkHandlerRegistration, executablePath);
+            var registerLinkHandler = new RegisterLinkHandlerCommand(linkHandlerRegistration, executablePath);
+            var unregisterLinkHandler = new UnregisterLinkHandlerCommand(linkHandlerRegistration);
+            var openDefaultApps = new OpenDefaultAppsSettingsCommand(linkHandlerRegistration);
+            createLinkHandler = () => new LinkHandlerViewModel(
+                getLinkHandlerStatus, registerLinkHandler, unregisterLinkHandler, openDefaultApps);
+        }
+
         // ---- View models ----
         return new PopupViewModel(
             link,
@@ -77,6 +95,7 @@ internal static class CompositionRoot
                 addBrowsers,
                 removeBrowser,
                 listExcludedDomains,
-                setDomainExcluded));
+                setDomainExcluded,
+                createLinkHandler?.Invoke()));
     }
 }

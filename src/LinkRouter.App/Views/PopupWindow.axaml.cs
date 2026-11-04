@@ -19,7 +19,8 @@ namespace LinkRouter.App.Views;
 ///     are typed as usual.
 /// A click on a browser tile launches it, like Enter.
 /// The Settings button opens the settings window; when it closes, the browser
-/// row is loaded again, since browsers may have been added or removed.
+/// row is loaded again, since browsers may have been added or removed. If it
+/// opened Windows Settings (link-handler registration), the app closes instead.
 /// On the first run (no browser list saved yet), the first-run prompt is shown
 /// over the popup as soon as it opens.
 /// </summary>
@@ -147,7 +148,14 @@ public partial class PopupWindow : Window
     private async void OpenSettings(PopupViewModel vm)
     {
         // ShowDialog: the popup is blocked until the settings window closes.
-        await new SettingsWindow { DataContext = vm.CreateSettings() }.ShowDialog(this);
+        // True: it opened Windows Settings; closing the popup ends the app, whose
+        // topmost windows would otherwise cover Windows Settings.
+        var closeApp = await new SettingsWindow { DataContext = vm.CreateSettings() }.ShowDialog<bool>(this);
+        if (closeApp)
+        {
+            Close();
+            return;
+        }
 
         vm.ReloadBrowsers();
         FocusBrowserList();

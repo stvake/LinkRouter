@@ -21,6 +21,7 @@
 | 0017 | Browser ids are given once; browsers are matched by path, then by executable name | Accepted, amended by 0018 |
 | 0018 | Re-detection treats a browser as moved only if its executable is gone | Accepted |
 | 0019 | A first run is when no browser list has been saved yet | Accepted |
+| 0020 | Per-user registration as the link handler on Windows | Accepted |
 
 ---
 
@@ -513,3 +514,44 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (+) No state is stored beyond the browser list itself; deleting `browsers.json` (or the whole `data/` folder) gives a fresh start.
 - (−) A damaged `browsers.json` reads as empty (ADR-0015) but still exists, so it is not a first run: there is no question and no automatic detection, and the popup says that no browsers are configured without naming the damage. Detecting or adding browsers in the settings window writes the list again, keeping the damaged file as `browsers.json.damaged` first. This replaces the refill by auto-detection mentioned in ADR-0015's consequences; ADR-0015's decision is unchanged.
 - (−) Where auto-detection finds nothing (on Linux, until it is implemented), choosing to find browsers saves no list, so the question returns on every start until a browser is added by hand.
+
+---
+
+## ADR-0020: Per-user registration as the link handler on Windows
+
+- **Status:** Accepted
+- **Date:** 2026-11-04
+
+### Context
+- The app only does its job once the OS sends it the clicked links: each click starts a fresh process with the link as its argument (ADR-0006).
+- Windows offers as the default app for `http`/`https` only applications registered as link handlers in the registry; an arbitrary executable can't be chosen.
+- Windows doesn't let an application make itself the default: the user's choice is stored in a protected form and reset if an application writes it. An application can only register itself and open the settings where the user chooses.
+- The registration stores the path of the executable. The app lives in a folder the user chooses (ADR-0012) and may be moved, and more than one copy can exist (a development build and an installed one), so a stored path can go stale.
+- Options considered:
+  - **Machine-wide registration** (`HKEY_LOCAL_MACHINE`): needs administrator rights, for an app that otherwise needs none and lives in a user's folder.
+  - **Per-user registration** (`HKEY_CURRENT_USER`): no administrator rights; it affects only the user who registers.
+  - **Repairing a stale path automatically** on every start: a moved copy that isn't started can't repair anything, and merely running another copy (e.g. a development build) would silently take the links over.
+  - **Showing the registration's state and re-registering on request:** predictable; the user acts once after moving the app.
+
+### Decision
+- The app is registered **per user**, under `HKEY_CURRENT_USER\Software`, and only when the user asks for it in the settings window ("Register this copy"):
+  - `Classes\LinkRouter.Url`: a ProgId whose open command is the executable with the link as its argument, and its icon;
+  - `LinkRouter\Capabilities`: the name and description Windows shows, and `URLAssociations` mapping `http` and `https` to that ProgId;
+  - `RegisteredApplications`: the value "Link Router" pointing to the capabilities, which makes Windows list the app among the default apps.
+- Nothing is written under `Clients\StartMenuInternet`: that would make the app a browser, both for Windows and for browser detection, which could then offer the app as one of its own browsers.
+- After registering, the app opens Windows' default-apps settings (its own page there, where Windows supports it), where the user makes it the default, and closes, since its windows are always on top and would cover the settings.
+- The settings window shows whether this copy, another copy (with its path), or no copy is registered. There is one registration per user; registering again overwrites it, so the last copy registered receives the links.
+- Unregistering deletes the three entries; the settings window stays open. Another browser is expected to be made the default first, in Windows' settings, which the settings window can open while the app is registered.
+- The registration is behind a new port, `ILinkHandlerRegistration`; it earns its place under ADR-0005 by being OS-specific. Comparing the registered path with the running executable is a Core query, tested with a fake. Only a Windows adapter exists; on other systems the settings window doesn't show the registration. Linux (a desktop entry and `xdg-settings`, which can set the default directly) is decided when it is built.
+- Nothing is read or written when a link is opened; only the settings window reads the registration.
+
+### Consequences
+- (+) No administrator rights; the registration affects only the current user.
+- (+) Updating the app in place needs no action: the path stays the same.
+- (+) A moved or second copy is visible in the settings window and is fixed with one button.
+- (+) The app's start-up time is unaffected.
+- (−) After the app is moved, links fail until a copy is registered again; Windows reports that the program can't be found.
+- (−) Deleting the app without unregistering leaves stale entries; unregistering from any copy removes them.
+- (−) Unregistering while the app is still the default leaves Windows without a handler for links; it asks which app to use on the next click.
+- (−) One Win32 function (`SHChangeNotify`) is called directly, so that Windows' settings show a change at once.
+- (−) Linux has no registration yet.
