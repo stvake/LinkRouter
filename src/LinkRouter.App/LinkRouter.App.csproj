@@ -7,7 +7,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The .exe's icon: Explorer, and Windows' default-apps settings (the registration points to it). -->
+    <ApplicationIcon>Assets\link-router.ico</ApplicationIcon>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Embedded for the windows' icon (App.axaml). The SVG next to it is the source the .ico was made from. -->
+    <AvaloniaResource Include="Assets\link-router.ico" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.1.3" />

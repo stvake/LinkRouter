@@ -6,5 +6,12 @@
 
     <Application.Styles>
         <FluentTheme />
+
+        <!-- The app's icon on every window (taskbar, Alt+Tab). ":is(Window)" also
+             matches subclasses such as PopupWindow; a plain "Window" selector
+             matches only the Window type itself. -->
+        <Style Selector=":is(Window)">
+            <Setter Property="Icon" Value="/Assets/link-router.ico" />
+        </Style>
     </Application.Styles>
 </Application>
