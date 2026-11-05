@@ -36,6 +36,9 @@ public partial class SettingsWindow : Window
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
+    // Static text, so no view model; closing it returns to the settings window.
+    private async void OnHelpClick(object? sender, RoutedEventArgs e) => await new HelpWindow().ShowDialog(this);
+
     private void OnExcludeClick(object? sender, RoutedEventArgs e) => ViewModel?.ExcludeNewDomain();
 
     private void OnRemoveExcludedClick(object? sender, RoutedEventArgs e) => ViewModel?.RemoveSelectedExcludedDomain();

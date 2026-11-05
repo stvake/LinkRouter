@@ -4,6 +4,35 @@
              RequestedThemeVariant="Default">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
+    <Application.Resources>
+        <!-- A titled frame around a section: a thin half-transparent border 
+             with the title on its top line. The title's background is the 
+             window's, so it hides the line behind it.
+             Used as <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="...">. -->
+        <ControlTheme x:Key="SectionFrame" TargetType="HeaderedContentControl">
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Panel>
+                        <Border Margin="0,9,0,0"
+                                Padding="12,18,12,12"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                BorderBrush="{DynamicResource SystemControlForegroundBaseMediumLowBrush}">
+                            <ContentPresenter Content="{TemplateBinding Content}" />
+                        </Border>
+                        <ContentPresenter Content="{TemplateBinding Header}"
+                                          Margin="10,0,0,0"
+                                          Padding="4,0"
+                                          HorizontalAlignment="Left"
+                                          VerticalAlignment="Top"
+                                          FontWeight="SemiBold"
+                                          Background="{DynamicResource SystemAltHighColor}" />
+                    </Panel>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Application.Resources>
+
     <Application.Styles>
         <FluentTheme />
 

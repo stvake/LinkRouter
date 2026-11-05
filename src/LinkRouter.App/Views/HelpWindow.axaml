@@ -1,0 +1,85 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LinkRouter.App.Views.HelpWindow"
+        Title="Link Router help"
+        Width="520"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowDecorations="BorderOnly"
+        CanMinimize="False"
+        Win32Properties.WindowCornerPreference="Round"
+        Topmost="True"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource SystemAltHighColor}">
+
+  <Window.Styles>
+    <Style Selector="TextBlock">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </Window.Styles>
+
+  <!-- Static text: no view model. Sections are framed like the settings window's.
+       The text scrolls if it is taller than the limit; Close stays below it. -->
+  <StackPanel Margin="12" Spacing="10">
+    <ScrollViewer MaxHeight="560">
+      <StackPanel Spacing="10" Margin="0,0,4,0">
+
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Opening a link">
+          <StackPanel Spacing="6">
+            <TextBlock Text="When Link Router is the default app for links, every http/https link you click in another app opens this small window instead of a browser. Choose a browser and the link opens there; Link Router then closes." />
+            <TextBlock Text="The link can be edited in the URL bar before it is opened." />
+          </StackPanel>
+        </HeaderedContentControl>
+
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Keys and mouse">
+          <StackPanel Spacing="4">
+            <TextBlock><Run Text="Left / Right" FontWeight="SemiBold" /><Run Text=": select a browser" /></TextBlock>
+            <TextBlock><Run Text="Enter" FontWeight="SemiBold" /><Run Text=": open the link in the selected browser" /></TextBlock>
+            <TextBlock><Run Text="Click a browser" FontWeight="SemiBold" /><Run Text=": open the link in it" /></TextBlock>
+            <TextBlock><Run Text="U" FontWeight="SemiBold" /><Run Text=": edit the link in the URL bar" /></TextBlock>
+            <TextBlock><Run Text="Esc" FontWeight="SemiBold" /><Run Text=": in the URL bar, back to the browsers; elsewhere, close without opening anything" /></TextBlock>
+            <TextBlock><Run Text="S" FontWeight="SemiBold" /><Run Text=": open the settings" /></TextBlock>
+          </StackPanel>
+        </HeaderedContentControl>
+
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Suggested browser">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Link Router remembers which browser you choose for each site. When most of your last five choices for a site were the same browser, that browser is selected in advance. It is never opened on its own." />
+            <TextBlock Text="A site is the link's address without &quot;www.&quot;, so m.youtube.com and youtube.com count as different sites. Sites on the excluded list never get a browser selected in advance." />
+          </StackPanel>
+        </HeaderedContentControl>
+
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Browsers">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Detect browsers finds commonly installed browsers. Running it again updates browsers that were moved and adds new ones." />
+            <TextBlock Text="Add lets you choose a browser's program yourself, for example a portable browser. A program that is already in the list is updated instead of added twice." />
+            <TextBlock Text="Remove takes a browser off the list. Its past choices are kept but no longer count." />
+          </StackPanel>
+        </HeaderedContentControl>
+
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Excluded sites">
+          <TextBlock Text="Type a site, like youtube.com, or paste a link to it. No browser is selected in advance for these sites." />
+        </HeaderedContentControl>
+
+        <HeaderedContentControl x:Name="LinkHandlingSection"
+                                Theme="{StaticResource SectionFrame}"
+                                Header="Using Link Router for links">
+          <StackPanel Spacing="6">
+            <TextBlock Text="In the settings, press Register this copy. Windows Settings then opens: make Link Router the default app for HTTP and HTTPS there." />
+            <TextBlock Text="After moving Link Router to another folder, register it again from there. To stop using it, first make another browser the default in Windows Settings, then press Unregister." />
+          </StackPanel>
+        </HeaderedContentControl>
+
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Your data">
+          <TextBlock Text="Browsers, excluded sites and past choices are stored in the data folder next to Link Router's program and never leave this computer. Keep Link Router in a folder you can write to." />
+        </HeaderedContentControl>
+
+      </StackPanel>
+    </ScrollViewer>
+
+    <Button Content="Close"
+            HorizontalAlignment="Right"
+            IsCancel="True"
+            Click="OnCloseClick" />
+  </StackPanel>
+</Window>
