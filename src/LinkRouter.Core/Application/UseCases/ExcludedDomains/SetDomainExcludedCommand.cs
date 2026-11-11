@@ -1,6 +1,6 @@
 using LinkRouter.Core.Application.Ports;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application.UseCases.ExcludedDomains;
 
 /// <summary>
 /// Command (CQS): adds a domain to the exclude list, or removes it. The domain

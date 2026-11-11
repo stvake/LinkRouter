@@ -1,7 +1,7 @@
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.Ports;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application.UseCases.Browsers;
 
 /// <summary>
 /// Query (CQS): the configured browsers, in configured order, as the settings

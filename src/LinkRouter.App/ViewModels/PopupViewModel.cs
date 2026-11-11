@@ -1,7 +1,8 @@
 using System.Collections.ObjectModel;
 using LinkRouter.Core.Application;
 using LinkRouter.Core.Application.Dtos;
-using LinkRouter.Core.Application.UseCases;
+using LinkRouter.Core.Application.UseCases.Browsers;
+using LinkRouter.Core.Application.UseCases.Suggestion;
 
 namespace LinkRouter.App.ViewModels;
 

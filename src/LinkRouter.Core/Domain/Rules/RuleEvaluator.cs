@@ -1,3 +1,6 @@
+using LinkRouter.Core.Domain.Browsers;
+using LinkRouter.Core.Domain.Suggestion;
+
 namespace LinkRouter.Core.Domain.Rules;
 
 /// <summary>

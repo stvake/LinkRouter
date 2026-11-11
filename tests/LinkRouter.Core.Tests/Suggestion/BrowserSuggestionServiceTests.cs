@@ -1,7 +1,7 @@
-using LinkRouter.Core.Domain;
+using LinkRouter.Core.Domain.Suggestion;
 using Xunit;
 
-namespace LinkRouter.Core.Tests;
+namespace LinkRouter.Core.Tests.Suggestion;
 
 /// <summary>
 /// Tests for the pure suggestion function.

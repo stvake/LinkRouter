@@ -1,4 +1,4 @@
-namespace LinkRouter.Core.Domain;
+namespace LinkRouter.Core.Domain.Suggestion;
 
 /// <summary>
 /// The functional core of the app: decides which browser to pre-select.

@@ -1,9 +1,9 @@
 using LinkRouter.Core.Application.Dtos;
-using LinkRouter.Core.Application.UseCases;
+using LinkRouter.Core.Application.UseCases.LinkHandling;
 using LinkRouter.Core.Tests.Fakes;
 using Xunit;
 
-namespace LinkRouter.Core.Tests;
+namespace LinkRouter.Core.Tests.LinkHandling;
 
 /// <summary>
 /// Tests which copy of the app the link-handler registration is reported for.

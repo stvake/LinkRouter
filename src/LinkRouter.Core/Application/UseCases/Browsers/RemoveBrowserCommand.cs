@@ -1,6 +1,6 @@
 using LinkRouter.Core.Application.Ports;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application.UseCases.Browsers;
 
 /// <summary>
 /// Command (CQS): removes a browser from the configured list. Its history is

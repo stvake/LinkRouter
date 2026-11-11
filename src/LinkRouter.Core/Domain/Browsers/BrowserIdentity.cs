@@ -1,4 +1,4 @@
-namespace LinkRouter.Core.Domain;
+namespace LinkRouter.Core.Domain.Browsers;
 
 /// <summary>
 /// How browsers are identified (ADR-0017). Two separate questions:

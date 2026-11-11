@@ -1,9 +1,9 @@
-using LinkRouter.Core.Application.UseCases;
-using LinkRouter.Core.Domain;
+using LinkRouter.Core.Application.UseCases.Browsers;
+using LinkRouter.Core.Domain.Browsers;
 using LinkRouter.Core.Tests.Fakes;
 using Xunit;
 
-namespace LinkRouter.Core.Tests;
+namespace LinkRouter.Core.Tests.Browsers;
 
 /// <summary>
 /// Tests the command through fakes.

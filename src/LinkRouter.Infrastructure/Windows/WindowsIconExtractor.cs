@@ -2,7 +2,7 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.Runtime.Versioning;
 using LinkRouter.Core.Application.Ports;
-using LinkRouter.Core.Domain;
+using LinkRouter.Core.Domain.Browsers;
 
 namespace LinkRouter.Infrastructure.Windows;
 

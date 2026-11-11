@@ -1,6 +1,6 @@
 using LinkRouter.Core.Application.Ports;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application.UseCases.LinkHandling;
 
 /// <summary>
 /// Command (CQS): registers the running executable as the link handler,

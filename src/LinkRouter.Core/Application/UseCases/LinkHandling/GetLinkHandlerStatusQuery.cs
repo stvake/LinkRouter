@@ -1,7 +1,7 @@
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.Ports;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application.UseCases.LinkHandling;
 
 /// <summary>
 /// Query (CQS): is the app registered as the link handler, and for this copy

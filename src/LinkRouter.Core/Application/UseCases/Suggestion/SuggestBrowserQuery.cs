@@ -1,9 +1,10 @@
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.Ports;
-using LinkRouter.Core.Domain;
+using LinkRouter.Core.Domain.Browsers;
 using LinkRouter.Core.Domain.Rules;
+using LinkRouter.Core.Domain.Suggestion;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application.UseCases.Suggestion;
 
 /// <summary>
 /// Query (CQS): reads state and returns data, with no side effects.

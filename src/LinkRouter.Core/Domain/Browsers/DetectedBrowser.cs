@@ -1,4 +1,4 @@
-namespace LinkRouter.Core.Domain;
+namespace LinkRouter.Core.Domain.Browsers;
 
 /// <summary>
 /// A browser found on the machine, before it is added to the configured list.

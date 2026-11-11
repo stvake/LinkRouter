@@ -1,10 +1,11 @@
 using LinkRouter.Core.Application.Dtos;
-using LinkRouter.Core.Application.UseCases;
-using LinkRouter.Core.Domain;
+using LinkRouter.Core.Application.UseCases.Suggestion;
+using LinkRouter.Core.Domain.Browsers;
+using LinkRouter.Core.Domain.Suggestion;
 using LinkRouter.Core.Tests.Fakes;
 using Xunit;
 
-namespace LinkRouter.Core.Tests;
+namespace LinkRouter.Core.Tests.Suggestion;
 
 /// <summary>
 /// Tests that the query loads its inputs through the ports and marks the

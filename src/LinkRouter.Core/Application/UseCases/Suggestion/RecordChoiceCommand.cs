@@ -1,8 +1,8 @@
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.Ports;
-using LinkRouter.Core.Domain;
+using LinkRouter.Core.Domain.Suggestion;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application.UseCases.Suggestion;
 
 /// <summary>
 /// Command (CQS): performs the user's choice. Launches the chosen browser and,

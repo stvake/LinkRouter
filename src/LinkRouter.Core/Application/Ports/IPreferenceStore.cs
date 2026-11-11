@@ -1,4 +1,4 @@
-using LinkRouter.Core.Domain;
+using LinkRouter.Core.Domain.Suggestion;
 
 namespace LinkRouter.Core.Application.Ports;
 

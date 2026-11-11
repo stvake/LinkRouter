@@ -1,6 +1,6 @@
 using LinkRouter.Core.Application.Ports;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application.UseCases.ExcludedDomains;
 
 /// <summary>
 /// Query (CQS): the excluded domains (never pre-selected), sorted

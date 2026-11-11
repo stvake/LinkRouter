@@ -1,7 +1,7 @@
 using LinkRouter.Core.Application.Ports;
-using LinkRouter.Core.Domain;
+using LinkRouter.Core.Domain.Browsers;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application.UseCases.Browsers;
 
 /// <summary>
 /// Command (CQS): adds browsers to the configured list. The single entry point

@@ -1,6 +1,6 @@
 using LinkRouter.Core.Application.Ports;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application.UseCases.Browsers;
 
 /// <summary>
 /// Query (CQS): is this the first run, i.e. has no browser list been saved

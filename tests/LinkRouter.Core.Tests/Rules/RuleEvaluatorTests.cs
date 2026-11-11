@@ -1,4 +1,4 @@
-using LinkRouter.Core.Domain;
+using LinkRouter.Core.Domain.Browsers;
 using LinkRouter.Core.Domain.Rules;
 using Xunit;
 

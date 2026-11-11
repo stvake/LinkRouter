@@ -1,4 +1,4 @@
-namespace LinkRouter.Core.Domain;
+namespace LinkRouter.Core.Domain.Browsers;
 
 /// <summary>
 /// A browser the user has configured (auto-detected or added manually).

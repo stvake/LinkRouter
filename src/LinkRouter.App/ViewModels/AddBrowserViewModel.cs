@@ -1,5 +1,5 @@
 using LinkRouter.Core.Application.Dtos;
-using LinkRouter.Core.Application.UseCases;
+using LinkRouter.Core.Application.UseCases.Browsers;
 
 namespace LinkRouter.App.ViewModels;
 

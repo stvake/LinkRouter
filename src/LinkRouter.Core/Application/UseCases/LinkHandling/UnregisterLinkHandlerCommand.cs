@@ -1,6 +1,6 @@
 using LinkRouter.Core.Application.Ports;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application.UseCases.LinkHandling;
 
 /// <summary>
 /// Command (CQS): removes the link-handler registration, whichever copy it

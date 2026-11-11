@@ -1,7 +1,7 @@
-using LinkRouter.Core.Domain;
+using LinkRouter.Core.Domain.Browsers;
 using Xunit;
 
-namespace LinkRouter.Core.Tests;
+namespace LinkRouter.Core.Tests.Browsers;
 
 /// <summary>
 /// Tests for the browser id and matching rules.

@@ -1,8 +1,8 @@
-using LinkRouter.Core.Application.UseCases;
+using LinkRouter.Core.Application.UseCases.ExcludedDomains;
 using LinkRouter.Core.Tests.Fakes;
 using Xunit;
 
-namespace LinkRouter.Core.Tests;
+namespace LinkRouter.Core.Tests.ExcludedDomains;
 
 /// <summary>
 /// Tests the settings window's exclude-list query through fakes.

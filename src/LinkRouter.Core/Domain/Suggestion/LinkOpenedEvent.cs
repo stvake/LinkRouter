@@ -1,4 +1,4 @@
-namespace LinkRouter.Core.Domain;
+namespace LinkRouter.Core.Domain.Suggestion;
 
 /// <summary>
 /// One entry in the append-only history log: a link from <see cref="Domain"/>

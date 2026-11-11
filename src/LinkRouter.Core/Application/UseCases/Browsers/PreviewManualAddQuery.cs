@@ -1,8 +1,8 @@
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.Ports;
-using LinkRouter.Core.Domain;
+using LinkRouter.Core.Domain.Browsers;
 
-namespace LinkRouter.Core.Application.UseCases;
+namespace LinkRouter.Core.Application.UseCases.Browsers;
 
 /// <summary>
 /// Query (CQS): before an executable picked by the user is added, says which
