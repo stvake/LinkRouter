@@ -5,8 +5,8 @@ namespace LinkRouter.Core.Application;
 /// <summary>
 /// Turns text (the clicked link, or the URL bar after editing) into a
 /// <see cref="LinkDto"/>. Pure.
-/// The one place a <see cref="LinkDto"/> is created, so its domain always
-/// matches its URL.
+/// The one place a <see cref="LinkDto"/> is created, so its domain and path
+/// always match its URL.
 /// </summary>
 public static class LinkParser
 {
@@ -26,7 +26,7 @@ public static class LinkParser
         var rawUrl = text.Trim();
         var uri = ParseHttpUri(rawUrl);
 
-        return uri is null ? null : new LinkDto(rawUrl, NormalizeDomain(uri.Host), clickedAtUtc);
+        return uri is null ? null : new LinkDto(rawUrl, NormalizeDomain(uri.Host), DecodedPath(uri), clickedAtUtc);
     }
 
     /// <summary>
@@ -70,6 +70,13 @@ public static class LinkParser
 
         return string.IsNullOrEmpty(uri.Host) ? null : uri;
     }
+
+    /// <summary>
+    /// The path without the query or fragment, with %-escapes decoded, so that
+    /// rules can be written as the path reads ("/wiki/Київ", not
+    /// "/wiki/%D0%9A..."). A link without a path has "/".
+    /// </summary>
+    private static string DecodedPath(Uri uri) => Uri.UnescapeDataString(uri.AbsolutePath);
 
     /// <summary>Lowercase, without a leading "www." (sub-domains are otherwise kept).</summary>
     private static string NormalizeDomain(string host)

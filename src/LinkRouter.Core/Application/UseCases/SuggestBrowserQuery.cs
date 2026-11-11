@@ -1,24 +1,28 @@
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.Ports;
 using LinkRouter.Core.Domain;
+using LinkRouter.Core.Domain.Rules;
 
 namespace LinkRouter.Core.Application.UseCases;
 
 /// <summary>
 /// Query (CQS): reads state and returns data, with no side effects.
-/// Loads the inputs through the ports, lets the pure
-/// <see cref="BrowserSuggestionService"/> decide, and returns the configured
-/// browsers as DTOs with the suggested one marked.
+/// Loads the inputs through the ports and decides in two pure steps: the
+/// user's rules first (<see cref="RuleEvaluator"/>, ADR-0021); only if no rule
+/// decides, the learned preference (<see cref="BrowserSuggestionService"/>).
+/// Returns the configured browsers as DTOs with the suggested one marked.
 /// </summary>
 public sealed class SuggestBrowserQuery
 {
     private readonly IBrowserRepository _browsers;
     private readonly IPreferenceStore _preferences;
+    private readonly IRuleStore _rules;
 
-    public SuggestBrowserQuery(IBrowserRepository browsers, IPreferenceStore preferences)
+    public SuggestBrowserQuery(IBrowserRepository browsers, IPreferenceStore preferences, IRuleStore rules)
     {
         _browsers = browsers;
         _preferences = preferences;
+        _rules = rules;
     }
 
     /// <param name="link">The clicked link; null when the app was started without one.</param>
@@ -29,14 +33,27 @@ public sealed class SuggestBrowserQuery
 
         var suggestedId = link is null
             ? null // no link, so no domain to suggest a browser for
-            : BrowserSuggestionService.SuggestBrowserId(
-                link.Domain,
-                _preferences.LoadHistory(),
-                _preferences.LoadExcludedDomains(),
-                configured.Select(b => b.Id).ToHashSet());
+            : SuggestedBrowserId(link, configured);
 
         return configured
             .Select(b => new BrowserDto(b.Id, b.Name, b.IconPath, IsSuggested: b.Id == suggestedId))
             .ToList();
+    }
+
+    private string? SuggestedBrowserId(LinkDto link, IReadOnlyList<Browser> configured)
+    {
+        // 1. The user's rules, from the top. Lines that don't parse are skipped.
+        var rules = RuleParser.ParseRules(_rules.LoadRulesText());
+        var match = RuleEvaluator.FindMatch(rules, link.Domain, link.Path, configured);
+        if (match is not null)
+            return match.BrowserId; // null for "-> exclude": no pre-selection, the history isn't asked
+
+        // 2. No rule decided: the learned preference, unchanged (ADR-0016).
+        return BrowserSuggestionService.SuggestBrowserId(
+            link.Domain,
+            _preferences.LoadHistory(),
+            _preferences.LoadExcludedDomains(),
+            configured.Select(b => b.Id).ToHashSet()
+            );
     }
 }

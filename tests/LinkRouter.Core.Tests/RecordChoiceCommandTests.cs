@@ -13,7 +13,7 @@ public class RecordChoiceCommandTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
     private static readonly Browser Chrome = new("chrome", "Chrome", "/fake/chrome", null);
-    private static readonly LinkDto Link = new("https://github.com/foo", "github.com", Now);
+    private static readonly LinkDto Link = new("https://github.com/foo", "github.com", "/foo", Now);
 
     [Fact]
     public void SuccessfulLaunch_LaunchesUrlAndAppendsHistoryEntry()

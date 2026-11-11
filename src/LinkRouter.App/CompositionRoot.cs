@@ -53,11 +53,12 @@ internal static class CompositionRoot
 
         var browserRepository = new JsonBrowserRepository(DataDirectory);
         var preferenceStore = new JsonPreferenceStore(DataDirectory);
+        var ruleStore = new TextRuleStore(DataDirectory);
         var launcher = new ProcessBrowserLauncher(); // the same on both OSes
         var fileSystem = new LocalFileSystem();       // the same on both OSes
 
         // ---- Use cases ----
-        var suggestBrowser = new SuggestBrowserQuery(browserRepository, preferenceStore);
+        var suggestBrowser = new SuggestBrowserQuery(browserRepository, preferenceStore, ruleStore);
         var recordChoice = new RecordChoiceCommand(browserRepository, preferenceStore, launcher);
         var addBrowsers = new AddBrowsersCommand(browserRepository, autoDetector, iconExtractor, fileSystem);
         var isFirstRun = new IsFirstRunQuery(browserRepository);

@@ -42,6 +42,18 @@ public class LinkParserTests
         Assert.Equal(expectedDomain, link?.Domain);
     }
 
+    [Theory]
+    [InlineData("https://github.com/My-Org/repo?tab=1#top", "/My-Org/repo")]           // no query or fragment; case kept
+    [InlineData("https://github.com", "/")]                                             // no path
+    [InlineData("https://uk.wikipedia.org/wiki/%D0%9A%D0%B8%D1%97%D0%B2", "/wiki/Київ")] // %-escapes decoded
+    [InlineData("https://example.com/a%20b/", "/a b/")]
+    public void Path_IsTheDecodedPath_WithoutQueryOrFragment(string url, string expectedPath)
+    {
+        var link = LinkParser.Parse(url, Now);
+
+        Assert.Equal(expectedPath, link?.Path);
+    }
+
     [Fact]
     public void SurroundingWhitespace_IsIgnored()
     {
