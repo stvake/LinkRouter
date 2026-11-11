@@ -22,6 +22,7 @@
 | 0018 | Re-detection treats a browser as moved only if its executable is gone | Accepted |
 | 0019 | A first run is when no browser list has been saved yet | Accepted |
 | 0020 | Per-user registration as the link handler on Windows | Accepted |
+| 0021 | A rule language for pre-selection, checked before the learned preference | Accepted |
 
 ---
 
@@ -555,3 +556,38 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (−) Unregistering while the app is still the default leaves Windows without a handler for links; it asks which app to use on the next click.
 - (−) One Win32 function (`SHChangeNotify`) is called directly, so that Windows' settings show a change at once.
 - (−) Linux has no registration yet.
+
+---
+
+## ADR-0021: A rule language for pre-selection, checked before the learned preference
+
+- **Status:** Accepted
+- **Date:** 2026-11-10
+
+### Context
+- The learned preference (ADR-0016) works per exact domain. It can't express a choice that depends on the path (one organisation's repositories in one browser, the rest of the site in another), nor one decision for a family of hosts (`youtube.com`, `m.youtube.com`, `youtu.be`), which the exclude list needs one entry per host for.
+- Such choices are the user's explicit wishes, so they should come before what was learned, and stay readable and editable.
+- Options considered:
+  - **A table in the settings window** (host, path, browser per row): nothing to learn, but conditions can't be combined, and every new kind of condition needs more interface.
+  - **Regular expressions:** powerful, but hard to read and write for hosts full of dots.
+  - **A small rule language with simple patterns:** one line per rule, conditions that combine, parsed into a syntax tree and evaluated by a pure function.
+
+### Decision
+- Rules are lines of text in a small language:
+  - the conditions `host(pattern)` and `path(pattern)`, combined with `and`, `or`, `not` and parentheses; `not` binds tightest, then `and`, then `or`;
+  - `-> "Browser name"` pre-selects that browser; `-> exclude` pre-selects nothing;
+  - `#` starts a comment, blank lines are ignored, and keywords, patterns and browser names ignore case.
+- Patterns are globs: `*` stands for any characters, dots and `/` included, or none, and the whole host or path must match. The host is the normalized one the learned preference uses (lowercase, no leading `www.`); a leading `www.` in a host pattern is dropped to match it. The path doesn't include the query or the fragment.
+- Rules name browsers by their display name, which the user sees, rather than by id (`launcher` for Opera, `firefox-2`). A rule whose name no configured browser has, or several share, is skipped.
+- The rules are checked from the top, before the learned preference; the first rule that matches and can be applied decides. Only if none does are the history and the exclude list consulted, unchanged (ADR-0016). Like a suggestion, a rule only pre-selects a browser, never opens one.
+- A line that can't be parsed is skipped: the other rules still apply, and links still open (as in ADR-0015).
+- The language is pure code in Core's domain: a syntax tree of records, a tokenizer and recursive-descent parser, a glob matcher and an evaluator, all unit-tested. The rules are stored as text in `data/rules.txt` (ADR-0012), which keeps their comments and order.
+
+### Consequences
+- (+) Path-dependent choices and families of hosts take one line each.
+- (+) The learned preference and its tests don't change; the rules are one more pure step before it (ADR-0008).
+- (+) Parsing and evaluation are pure and fully unit-tested.
+- (−) A pattern can match more hosts than intended (`*youtu*be*` also matches `youtubetomp3.example`); the cost is only a different pre-selection.
+- (−) Renaming a browser silently disables the rules that use its old name, until they are edited.
+- (−) Sites can be excluded in two ways: the exclude list for exact domains, `-> exclude` rules for patterns.
+- (−) The syntax has to be learned; the help window documents it.
