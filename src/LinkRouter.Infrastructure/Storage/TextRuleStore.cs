@@ -5,15 +5,16 @@ namespace LinkRouter.Infrastructure.Storage;
 /// <summary>
 /// Adapter for <see cref="IRuleStore"/>: the rules as plain text in
 /// <c>rules.txt</c>, one rule per line, exactly as the user wrote them
-/// (ADR-0021). For now the file is edited by hand; the settings window will
-/// edit it later.
+/// (ADR-0021). Edited in the settings window, or by hand.
 /// </summary>
 public sealed class TextRuleStore : IRuleStore
 {
+    private readonly string _dataDirectory;
     private readonly string _filePath;
 
     public TextRuleStore(string dataDirectory)
     {
+        _dataDirectory = dataDirectory;
         _filePath = Path.Combine(dataDirectory, "rules.txt");
     }
 
@@ -29,5 +30,11 @@ public sealed class TextRuleStore : IRuleStore
         {
             return "";
         }
+    }
+
+    public void SaveRulesText(string text)
+    {
+        Directory.CreateDirectory(_dataDirectory);
+        SafeFile.WriteAllTextAtomically(_filePath, text); // never left half-written (ADR-0015)
     }
 }

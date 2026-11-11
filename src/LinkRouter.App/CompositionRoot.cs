@@ -2,6 +2,7 @@ using LinkRouter.App.ViewModels;
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.Ports;
 using LinkRouter.Core.Application.UseCases;
+using LinkRouter.Core.Application.UseCases.Rules;
 using LinkRouter.Infrastructure.FileSystem;
 using LinkRouter.Infrastructure.Launching;
 using LinkRouter.Infrastructure.Linux;
@@ -67,6 +68,8 @@ internal static class CompositionRoot
         var removeBrowser = new RemoveBrowserCommand(browserRepository);
         var listExcludedDomains = new ListExcludedDomainsQuery(preferenceStore);
         var setDomainExcluded = new SetDomainExcludedCommand(preferenceStore);
+        var getRules = new GetRulesQuery(ruleStore);
+        var saveRules = new SaveRulesCommand(ruleStore);
 
         // Link-handler registration, for the running executable ("this copy").
         // Without an adapter (or, rarely, without a known executable path) the
@@ -97,6 +100,8 @@ internal static class CompositionRoot
                 removeBrowser,
                 listExcludedDomains,
                 setDomainExcluded,
+                getRules,
+                saveRules,
                 createLinkHandler?.Invoke()));
     }
 }

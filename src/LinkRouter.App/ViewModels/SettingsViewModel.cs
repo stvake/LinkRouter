@@ -2,15 +2,17 @@ using System.Collections.ObjectModel;
 using LinkRouter.Core.Application;
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.UseCases;
+using LinkRouter.Core.Application.UseCases.Rules;
 
 namespace LinkRouter.App.ViewModels;
 
 /// <summary>
-/// View model for the settings window: the configured browsers and the
-/// excluded sites, and the actions on them; on Windows also the link-handler
-/// registration, in its own view model (<see cref="LinkHandler"/>).
+/// View model for the settings window: the configured browsers, the excluded
+/// sites and the rules, and the actions on them; on Windows also the
+/// link-handler registration, in its own view model (<see cref="LinkHandler"/>).
 /// Every change goes through a Core use case and is saved at once, after which
-/// the list is loaded again, so it always shows what is stored.
+/// the list is loaded again, so it always shows what is stored. The rules are
+/// the exception: they are edited as text and saved with a button.
 /// </summary>
 public sealed class SettingsViewModel : ViewModelBase
 {
@@ -20,11 +22,15 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly RemoveBrowserCommand _removeBrowser;
     private readonly ListExcludedDomainsQuery _listExcludedDomains;
     private readonly SetDomainExcludedCommand _setDomainExcluded;
+    private readonly GetRulesQuery _getRules;
+    private readonly SaveRulesCommand _saveRules;
 
     private ConfiguredBrowserDto? _selectedBrowser;
     private string? _selectedExcludedDomain;
     private string _newExcludedDomain = "";
     private string? _excludeWarning;
+    private string _rulesText = "";
+    private string _savedRulesText = "";
 
     public SettingsViewModel(
         ListBrowsersQuery listBrowsers,
@@ -33,6 +39,8 @@ public sealed class SettingsViewModel : ViewModelBase
         RemoveBrowserCommand removeBrowser,
         ListExcludedDomainsQuery listExcludedDomains,
         SetDomainExcludedCommand setDomainExcluded,
+        GetRulesQuery getRules,
+        SaveRulesCommand saveRules,
         LinkHandlerViewModel? linkHandler)
     {
         _listBrowsers = listBrowsers;
@@ -41,10 +49,13 @@ public sealed class SettingsViewModel : ViewModelBase
         _removeBrowser = removeBrowser;
         _listExcludedDomains = listExcludedDomains;
         _setDomainExcluded = setDomainExcluded;
+        _getRules = getRules;
+        _saveRules = saveRules;
         LinkHandler = linkHandler;
 
-        Reload();
+        ReloadBrowsers();
         ReloadExcludedDomains();
+        ReloadRules();
     }
 
     /// <summary>
@@ -75,14 +86,14 @@ public sealed class SettingsViewModel : ViewModelBase
             return;
 
         _removeBrowser.Handle(SelectedBrowser.Id);
-        Reload();
+        ReloadBrowsers();
     }
 
     /// <summary>Runs auto-detection again: adds new browsers, updates moved ones.</summary>
     public void DetectBrowsers()
     {
         _addBrowsers.AddDetected();
-        Reload();
+        ReloadBrowsers();
     }
 
     /// <summary>
@@ -94,7 +105,7 @@ public sealed class SettingsViewModel : ViewModelBase
         new(executablePath, _previewManualAdd.Handle(executablePath), _addBrowsers);
 
     /// <summary>Loads the list again, e.g. after the add-browser dialog saved something.</summary>
-    public void Reload()
+    public void ReloadBrowsers()
     {
         Browsers.Clear();
         foreach (var browser in _listBrowsers.Handle())
@@ -168,5 +179,35 @@ public sealed class SettingsViewModel : ViewModelBase
             ExcludedDomains.Add(domain);
 
         SelectedExcludedDomain = null;
+    }
+
+    // ---- Rules ----
+
+    /// <summary>The rules as they are being edited; stored only by <see cref="SaveRules"/>.</summary>
+    public string RulesText
+    {
+        get => _rulesText;
+        set
+        {
+            if (SetField(ref _rulesText, value))
+                OnPropertyChanged(nameof(HasUnsavedRules));
+        }
+    }
+
+    /// <summary>The text differs from what is stored; only then can it be saved.</summary>
+    public bool HasUnsavedRules => RulesText != _savedRulesText;
+
+    /// <summary>Saves the rules as written; lines that aren't valid rules are kept but ignored.</summary>
+    public void SaveRules()
+    {
+        _saveRules.Handle(RulesText);
+        ReloadRules();
+    }
+
+    private void ReloadRules()
+    {
+        _savedRulesText = _getRules.Handle();
+        RulesText = _savedRulesText;
+        OnPropertyChanged(nameof(HasUnsavedRules)); // also when the text itself didn't change
     }
 }

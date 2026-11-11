@@ -43,6 +43,8 @@ public partial class SettingsWindow : Window
 
     private void OnRemoveExcludedClick(object? sender, RoutedEventArgs e) => ViewModel?.RemoveSelectedExcludedDomain();
 
+    private void OnSaveRulesClick(object? sender, RoutedEventArgs e) => ViewModel?.SaveRules();
+
     private void OnRegisterClick(object? sender, RoutedEventArgs e)
     {
         if (ViewModel?.LinkHandler?.Register() == true)
@@ -75,7 +77,7 @@ public partial class SettingsWindow : Window
         var saved = await dialog.ShowDialog<bool>(this);
 
         if (saved)
-            viewModel.Reload();
+            viewModel.ReloadBrowsers();
     }
 
     /// <returns>The chosen file's path, or null if nothing was chosen.</returns>

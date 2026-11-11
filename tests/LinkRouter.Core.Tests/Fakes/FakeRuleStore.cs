@@ -8,4 +8,6 @@ public sealed class FakeRuleStore : IRuleStore
     public string Text { get; set; } = "";
 
     public string LoadRulesText() => Text;
+
+    public void SaveRulesText(string text) => Text = text;
 }

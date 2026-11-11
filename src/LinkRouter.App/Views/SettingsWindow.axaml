@@ -18,114 +18,147 @@
 
   <StackPanel Margin="12" Spacing="10">
 
-    <!-- Each section is framed, with its title on the top line (SectionFrame, App.axaml). -->
-    <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Browsers">
-      <StackPanel Spacing="10">
-        <!-- One row per configured browser: icon, name, and its executable path. -->
-        <ListBox ItemsSource="{Binding Browsers}"
-                 SelectedItem="{Binding SelectedBrowser, Mode=TwoWay}"
-                 MaxHeight="300">
-          <ListBox.ItemTemplate>
-            <DataTemplate x:DataType="dtos:ConfiguredBrowserDto">
-              <Grid ColumnDefinitions="Auto,*">
-                <!-- Keeps its 24 px even without an icon, so the names line up. -->
-                <Image Grid.Column="0"
-                       Width="24"
-                       Height="24"
-                       Margin="0,0,10,0"
-                       VerticalAlignment="Center"
-                       Source="{Binding IconPath, Converter={x:Static conv:IconPathToBitmapConverter.Instance}}"
-                       RenderOptions.BitmapInterpolationMode="HighQuality" />
-                <StackPanel Grid.Column="1">
-                  <TextBlock Text="{Binding Name}" />
-                  <TextBlock Text="{Binding ExecutablePath}"
-                             ToolTip.Tip="{Binding ExecutablePath}"
-                             FontSize="11"
-                             Opacity="0.7"
-                             TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-              </Grid>
-            </DataTemplate>
-          </ListBox.ItemTemplate>
-        </ListBox>
+    <!-- The sections scroll when they are taller than the limit; Help and Close stay below them. -->
+    <ScrollViewer MaxHeight="560">
+      <StackPanel Spacing="10" Margin="0,0,4,0">
 
-        <!-- "!" turns the count into "is it zero": shown only when the list is empty. -->
-        <TextBlock Text="No browsers configured. Detect them, or add one by choosing its program."
-                   IsVisible="{Binding !Browsers.Count}"
-                   Opacity="0.7"
-                   TextWrapping="Wrap" />
+        <!-- Each section is framed, with its title on the top line (SectionFrame, App.axaml). -->
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Browsers">
+          <StackPanel Spacing="10">
+            <!-- One row per configured browser: icon, name, and its executable path. -->
+            <ListBox ItemsSource="{Binding Browsers}"
+                     SelectedItem="{Binding SelectedBrowser, Mode=TwoWay}"
+                     MaxHeight="300">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="dtos:ConfiguredBrowserDto">
+                  <Grid ColumnDefinitions="Auto,*">
+                    <!-- Keeps its 24 px even without an icon, so the names line up. -->
+                    <Image Grid.Column="0"
+                           Width="24"
+                           Height="24"
+                           Margin="0,0,10,0"
+                           VerticalAlignment="Center"
+                           Source="{Binding IconPath, Converter={x:Static conv:IconPathToBitmapConverter.Instance}}"
+                           RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="{Binding Name}" />
+                      <TextBlock Text="{Binding ExecutablePath}"
+                                 ToolTip.Tip="{Binding ExecutablePath}"
+                                 FontSize="11"
+                                 Opacity="0.7"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
 
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Content="Add" Click="OnAddClick" />
-          <Button Content="Remove" IsEnabled="{Binding CanRemove}" Click="OnRemoveClick" />
-          <Button Content="Detect browsers" Click="OnDetectClick" />
-        </StackPanel>
+            <!-- "!" turns the count into "is it zero": shown only when the list is empty. -->
+            <TextBlock Text="No browsers configured. Detect them, or add one by choosing its program."
+                       IsVisible="{Binding !Browsers.Count}"
+                       Opacity="0.7"
+                       TextWrapping="Wrap" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="Add" Click="OnAddClick" />
+              <Button Content="Remove" IsEnabled="{Binding CanRemove}" Click="OnRemoveClick" />
+              <Button Content="Detect browsers" Click="OnDetectClick" />
+            </StackPanel>
+          </StackPanel>
+        </HeaderedContentControl>
+
+        <!-- Rules: checked before the learned preference. Unlike the other
+             sections, edited as text and saved with the button; unsaved edits are lost
+             when the window closes. -->
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Rules">
+          <StackPanel Spacing="10">
+            <TextBlock Text="One rule per line, checked from the top: the first rule that matches a link decides which browser is selected in advance, before what Link Router has learned. See Help for how to write them."
+                       Opacity="0.7"
+                       TextWrapping="Wrap" />
+
+            <!-- Monospace and not wrapped, so each rule stays on one line; long lines scroll sideways. -->
+            <TextBox Text="{Binding RulesText, Mode=TwoWay}"
+                     AcceptsReturn="True"
+                     TextWrapping="NoWrap"
+                     Height="110"
+                     FontFamily="Consolas, Cascadia Mono, DejaVu Sans Mono, Liberation Mono"
+                     FontSize="13"
+                     PlaceholderText="host(*youtu*be*) -> exclude"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto" />
+
+            <Button Content="Save rules"
+                    IsEnabled="{Binding HasUnsavedRules}"
+                    Click="OnSaveRulesClick" />
+          </StackPanel>
+        </HeaderedContentControl>
+
+        <!-- Excluded sites: never get a pre-selected browser, whatever the history says. -->
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Excluded sites">
+          <StackPanel Spacing="10">
+            <TextBlock Text="No browser is pre-selected for these sites."
+                       Opacity="0.7"
+                       TextWrapping="Wrap" />
+
+            <ListBox ItemsSource="{Binding ExcludedDomains}"
+                     SelectedItem="{Binding SelectedExcludedDomain, Mode=TwoWay}"
+                     MaxHeight="200"
+                     IsVisible="{Binding !!ExcludedDomains.Count}" />
+
+            <!-- The box is a column that takes the remaining width; the buttons keep their size. -->
+            <Grid ColumnDefinitions="*,Auto,Auto">
+              <TextBox x:Name="ExcludeBox"
+                       Grid.Column="0"
+                       Text="{Binding NewExcludedDomain, Mode=TwoWay}"
+                       PlaceholderText="Site to exclude, e.g. youtube.com" />
+              <Button Grid.Column="1" Margin="8,0,0,0" Content="Exclude" Click="OnExcludeClick" />
+              <Button Grid.Column="2"
+                      Margin="8,0,0,0"
+                      Content="Remove"
+                      IsEnabled="{Binding CanRemoveExcludedDomain}"
+                      Click="OnRemoveExcludedClick" />
+            </Grid>
+
+            <TextBlock Text="{Binding ExcludeWarning}"
+                       IsVisible="{Binding ExcludeWarning, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       Foreground="OrangeRed"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </HeaderedContentControl>
+
+        <!-- Link handling: registering this copy of the app with Windows for http/https
+             links. Hidden where the OS has no registration adapter (LinkHandler is
+             null there). Register and "Open Windows default apps" open Windows Settings
+             and then close the app; Unregister doesn't. -->
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}"
+                                Header="Link handling"
+                                IsVisible="{Binding LinkHandler, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <StackPanel Spacing="10">
+            <TextBlock Text="{Binding LinkHandler.StatusText}" TextWrapping="Wrap" />
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button Content="Register this copy" Click="OnRegisterClick" />
+              <Button Content="Unregister"
+                      IsEnabled="{Binding LinkHandler.IsRegistered}"
+                      Click="OnUnregisterClick" />
+              <Button Content="Open Windows default apps"
+                      IsEnabled="{Binding LinkHandler.IsRegistered}"
+                      Click="OnOpenDefaultAppsClick" />
+            </StackPanel>
+
+            <TextBlock Text="Registering opens Windows Settings, where Link Router is made the default app for links, and closes Link Router. Before unregistering, make another browser the default there."
+                       Opacity="0.7"
+                       TextWrapping="Wrap" />
+
+            <TextBlock Text="{Binding LinkHandler.Warning}"
+                       IsVisible="{Binding LinkHandler.Warning, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       Foreground="OrangeRed"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </HeaderedContentControl>
+
       </StackPanel>
-    </HeaderedContentControl>
-
-    <!-- Excluded sites: never get a pre-selected browser, whatever the history says. -->
-    <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Excluded sites">
-      <StackPanel Spacing="10">
-        <TextBlock Text="No browser is pre-selected for these sites."
-                   Opacity="0.7"
-                   TextWrapping="Wrap" />
-
-        <ListBox ItemsSource="{Binding ExcludedDomains}"
-                 SelectedItem="{Binding SelectedExcludedDomain, Mode=TwoWay}"
-                 MaxHeight="200"
-                 IsVisible="{Binding !!ExcludedDomains.Count}" />
-
-        <!-- The box is a column that takes the remaining width; the buttons keep their size. -->
-        <Grid ColumnDefinitions="*,Auto,Auto">
-          <TextBox x:Name="ExcludeBox"
-                   Grid.Column="0"
-                   Text="{Binding NewExcludedDomain, Mode=TwoWay}"
-                   PlaceholderText="Site to exclude, e.g. youtube.com" />
-          <Button Grid.Column="1" Margin="8,0,0,0" Content="Exclude" Click="OnExcludeClick" />
-          <Button Grid.Column="2"
-                  Margin="8,0,0,0"
-                  Content="Remove"
-                  IsEnabled="{Binding CanRemoveExcludedDomain}"
-                  Click="OnRemoveExcludedClick" />
-        </Grid>
-
-        <TextBlock Text="{Binding ExcludeWarning}"
-                   IsVisible="{Binding ExcludeWarning, Converter={x:Static ObjectConverters.IsNotNull}}"
-                   Foreground="OrangeRed"
-                   TextWrapping="Wrap" />
-      </StackPanel>
-    </HeaderedContentControl>
-
-    <!-- Link handling: registering this copy of the app with Windows for http/https
-         links. Hidden where the OS has no registration adapter (LinkHandler is
-         null there). Register and "Open Windows default apps" open Windows Settings
-         and then close the app; Unregister doesn't. -->
-    <HeaderedContentControl Theme="{StaticResource SectionFrame}"
-                            Header="Link handling"
-                            IsVisible="{Binding LinkHandler, Converter={x:Static ObjectConverters.IsNotNull}}">
-      <StackPanel Spacing="10">
-        <TextBlock Text="{Binding LinkHandler.StatusText}" TextWrapping="Wrap" />
-
-        <StackPanel Orientation="Horizontal" Spacing="8">
-          <Button Content="Register this copy" Click="OnRegisterClick" />
-          <Button Content="Unregister"
-                  IsEnabled="{Binding LinkHandler.IsRegistered}"
-                  Click="OnUnregisterClick" />
-          <Button Content="Open Windows default apps"
-                  IsEnabled="{Binding LinkHandler.IsRegistered}"
-                  Click="OnOpenDefaultAppsClick" />
-        </StackPanel>
-
-        <TextBlock Text="Registering opens Windows Settings, where Link Router is made the default app for links, and closes Link Router. Before unregistering, make another browser the default there."
-                   Opacity="0.7"
-                   TextWrapping="Wrap" />
-
-        <TextBlock Text="{Binding LinkHandler.Warning}"
-                   IsVisible="{Binding LinkHandler.Warning, Converter={x:Static ObjectConverters.IsNotNull}}"
-                   Foreground="OrangeRed"
-                   TextWrapping="Wrap" />
-      </StackPanel>
-    </HeaderedContentControl>
+    </ScrollViewer>
 
     <!-- Help on the left, Close on the right. -->
     <Grid ColumnDefinitions="Auto,*,Auto">

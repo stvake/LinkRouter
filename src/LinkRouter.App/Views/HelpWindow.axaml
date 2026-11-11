@@ -46,6 +46,7 @@
           <StackPanel Spacing="6">
             <TextBlock Text="Link Router remembers which browser you choose for each site. When most of your last five choices for a site were the same browser, that browser is selected in advance. It is never opened on its own." />
             <TextBlock Text="A site is the link's address without &quot;www.&quot;, so m.youtube.com and youtube.com count as different sites. Sites on the excluded list never get a browser selected in advance." />
+            <TextBlock Text="Rules, if you write any, are checked before all of this (see Rules)." />
           </StackPanel>
         </HeaderedContentControl>
 
@@ -54,6 +55,25 @@
             <TextBlock Text="Detect browsers finds commonly installed browsers. Running it again updates browsers that were moved and adds new ones." />
             <TextBlock Text="Add lets you choose a browser's program yourself, for example a portable browser. A program that is already in the list is updated instead of added twice." />
             <TextBlock Text="Remove takes a browser off the list. Its past choices are kept but no longer count." />
+          </StackPanel>
+        </HeaderedContentControl>
+
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Rules">
+          <StackPanel Spacing="6">
+            <TextBlock Text="Rules choose the browser selected in advance, before Link Router's learning does. Write them in the settings, one per line. They are checked from the top, and the first rule that matches a link decides. A rule only selects a browser; it never opens one." />
+            <!-- Like a code block in Markdown: a lightly shaded box (10% black, or 10% white
+                 in dark mode, from the theme) behind the monospace example. -->
+            <Border Background="{DynamicResource SystemControlBackgroundListLowBrush}"
+                    CornerRadius="4"
+                    Padding="8,6">
+              <TextBlock FontFamily="Consolas, Cascadia Mono, DejaVu Sans Mono, Liberation Mono"
+                         FontSize="12"
+                         TextWrapping="NoWrap"
+                         Text="# a comment&#10;host(github.com) and path(/my-org/*) -&gt; &quot;Google Chrome&quot;&#10;host(*youtu*be*) -&gt; exclude&#10;host(*reddit.com) and not path(/r/programming/*) -&gt; &quot;Firefox&quot;" />
+            </Border>
+            <TextBlock Text="host(…) is the site, without &quot;www.&quot;. path(…) is what follows it, without anything from ? or #. In both, * stands for any characters, or none, and the whole site or path has to match." />
+            <TextBlock Text="Combine them with and, or, not and parentheses. -&gt; &quot;Name&quot; selects the browser with that name in the list; -&gt; exclude selects none. # starts a comment, and upper or lower case doesn't matter." />
+            <TextBlock Text="A line that isn't a valid rule, or that names a browser not in the list, is ignored." />
           </StackPanel>
         </HeaderedContentControl>
 
