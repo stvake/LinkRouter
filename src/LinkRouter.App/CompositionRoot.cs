@@ -47,7 +47,7 @@ internal static class CompositionRoot
         else if (OperatingSystem.IsLinux())
         {
             autoDetector = new LinuxBrowserAutoDetector(ownExecutablePath: Environment.ProcessPath);
-            iconExtractor = new LinuxIconExtractor();
+            iconExtractor = new LinuxIconExtractor(DataDirectory);
             linkHandlerRegistration = null; // no Linux adapter yet: the settings window hides the section
         }
         else

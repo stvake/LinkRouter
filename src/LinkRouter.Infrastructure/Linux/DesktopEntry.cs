@@ -11,6 +11,7 @@ namespace LinkRouter.Infrastructure.Linux;
 /// their own Exec lines. Only the keys Link Router needs.
 /// </summary>
 /// <param name="FilePath">The .desktop file.</param>
+/// <param name="Icon">The <c>Icon=</c> value: an icon name (looked up in the icon theme) or an absolute path.</param>
 /// <param name="Categories">The <c>Categories=</c> list, e.g. Network, WebBrowser.</param>
 /// <param name="Hidden"><c>Hidden=true</c>: the entry counts as deleted.</param>
 internal sealed record DesktopEntry(
@@ -18,6 +19,7 @@ internal sealed record DesktopEntry(
     string? Name,
     string? Exec,
     string? TryExec,
+    string? Icon,
     IReadOnlyList<string> Categories,
     bool Hidden)
 {
@@ -66,8 +68,11 @@ internal sealed record DesktopEntry(
         return entries;
     }
 
-    /// <summary>XDG_DATA_HOME (default ~/.local/share), then XDG_DATA_DIRS (default /usr/local/share:/usr/share).</summary>
-    private static IEnumerable<string> DataDirectories()
+    /// <summary>
+    /// XDG_DATA_HOME (default ~/.local/share), then XDG_DATA_DIRS (default
+    /// /usr/local/share:/usr/share). Also where the icon themes are (<see cref="IconTheme"/>).
+    /// </summary>
+    internal static IEnumerable<string> DataDirectories()
     {
         var dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
         yield return string.IsNullOrEmpty(dataHome)
@@ -128,6 +133,7 @@ internal sealed record DesktopEntry(
             values.GetValueOrDefault("Name"),
             values.GetValueOrDefault("Exec"),
             values.GetValueOrDefault("TryExec"),
+            values.GetValueOrDefault("Icon"),
             values.GetValueOrDefault("Categories", "").Split(';', StringSplitOptions.RemoveEmptyEntries),
             values.GetValueOrDefault("Hidden") == "true");
     }

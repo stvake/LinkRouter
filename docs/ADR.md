@@ -15,7 +15,7 @@
 | 0011 | Unit tests on Core with hand-written fakes | Accepted |
 | 0012 | Local JSON files next to the executable | Accepted, amended by 0014 |
 | 0013 | Manual wiring in a composition root, no DI container | Accepted |
-| 0014 | Browser icons extracted once, when a browser is added | Accepted |
+| 0014 | Browser icons extracted once, when a browser is added | Accepted, amended by 0023 |
 | 0015 | Damaged data and interrupted writes never stop links from opening | Accepted |
 | 0016 | Suggestion rule: a majority of the recent choices | Accepted |
 | 0017 | Browser ids are given once; browsers are matched by path, then by executable name | Accepted, amended by 0018, 0022 |
@@ -24,6 +24,7 @@
 | 0020 | Per-user registration as the link handler on Windows | Accepted |
 | 0021 | A rule language for pre-selection, checked before the learned preference | Accepted |
 | 0022 | Browsers on Linux are detected from desktop entries | Accepted |
+| 0023 | Browser icons on Linux come from the hicolor icon theme | Accepted |
 
 ---
 
@@ -352,7 +353,7 @@ The first only reads state; the second starts a process and writes history. Mixi
 
 ## ADR-0014: Browser icons extracted once, when a browser is added
 
-- **Status:** Accepted, amends ADR-0012
+- **Status:** Accepted, amends ADR-0012; amended by ADR-0023 (Linux icons are implemented)
 - **Date:** 2026-10-13
 
 ### Context
@@ -625,3 +626,29 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (−) A browser without a desktop entry (e.g. unpacked from an archive) isn't found; it is added by hand.
 - (−) A Flatpak entry that runs another command than its app's default is started with the default command, through the exported script.
 - (−) The desktop-entry code has no unit tests.
+
+---
+
+## ADR-0023: Browser icons on Linux come from the hicolor icon theme
+
+- **Status:** Accepted, amends ADR-0014
+- **Date:** 2026-12-01
+
+### Context
+- ADR-0014 left the Linux icon extractor unimplemented until Linux browser detection existed; it does now (ADR-0022), and it reads the same desktop entries.
+- On Linux an executable carries no icon. The application's desktop entry names one with `Icon=`: usually a name, looked up in the icon themes, sometimes an absolute path.
+- Icon themes keep each icon in several sizes and formats (PNG, often also SVG). Themes the user chooses may replace an application's icon; the `hicolor` theme is the fallback that every application installs its own icon into.
+- The popup loads icons with Avalonia's `Bitmap`, which reads PNG but not SVG, and shows them at 32 px (ADR-0014).
+
+### Decision
+- `LinuxIconExtractor` takes the `Icon=` of a desktop entry that runs the browser's program: the same path, or one that leads to the same file through links, so a browser added by hand also gets its icon. Entries of any category count.
+- An absolute path is used if it is a PNG file. A name is looked up only in the `hicolor` theme, in `~/.icons` and the `icons` folder of each XDG data folder (Flatpak's exported icons included), as `<size>x<size>/apps/<name>.png`: 32 px first, then the nearest larger sizes, then smaller ones; finally in `/usr/share/pixmaps`.
+- The PNG found is copied to `icons/<id>.png` in the data folder, as on Windows (ADR-0014). SVG-only icons aren't used: the popup shows the name instead.
+- Replaces ADR-0014's "`LinuxIconExtractor` is not implemented yet"; the rest of ADR-0014 is unchanged.
+
+### Consequences
+- (+) Browsers on Linux are shown by their icons, however they were installed.
+- (+) The icon is the application's own, not the user's theme's, so it looks the same whatever theme is chosen.
+- (−) An application that installs only an SVG icon is shown by name.
+- (−) A user's theme icon for a browser is ignored.
+- (−) Icons larger than 32 px are scaled down by the popup.
