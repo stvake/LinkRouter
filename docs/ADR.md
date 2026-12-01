@@ -18,11 +18,12 @@
 | 0014 | Browser icons extracted once, when a browser is added | Accepted |
 | 0015 | Damaged data and interrupted writes never stop links from opening | Accepted |
 | 0016 | Suggestion rule: a majority of the recent choices | Accepted |
-| 0017 | Browser ids are given once; browsers are matched by path, then by executable name | Accepted, amended by 0018 |
+| 0017 | Browser ids are given once; browsers are matched by path, then by executable name | Accepted, amended by 0018, 0022 |
 | 0018 | Re-detection treats a browser as moved only if its executable is gone | Accepted |
 | 0019 | A first run is when no browser list has been saved yet | Accepted |
 | 0020 | Per-user registration as the link handler on Windows | Accepted |
 | 0021 | A rule language for pre-selection, checked before the learned preference | Accepted |
+| 0022 | Browsers on Linux are detected from desktop entries | Accepted |
 
 ---
 
@@ -436,7 +437,7 @@ The first only reads state; the second starts a process and writes history. Mixi
 
 ## ADR-0017: Browser ids are given once; browsers are matched by path, then by executable name
 
-- **Status:** Accepted, amended by ADR-0018 (when re-detection treats a browser as moved)
+- **Status:** Accepted, amended by ADR-0018 (when re-detection treats a browser as moved) and ADR-0022 (executable names drop only a trailing `.exe`)
 - **Date:** 2026-10-20
 
 ### Context
@@ -591,3 +592,36 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (−) Renaming a browser silently disables the rules that use its old name, until they are edited.
 - (−) Sites can be excluded in two ways: the exclude list for exact domains, `-> exclude` rules for patterns.
 - (−) The syntax has to be learned; the help window documents it.
+
+---
+
+## ADR-0022: Browsers on Linux are detected from desktop entries
+
+- **Status:** Accepted, amends ADR-0017
+- **Date:** 2026-11-11
+
+### Context
+- On Windows, detection checks a list of well-known install locations. On Linux, the same browser is in different places depending on how it was installed (the distribution's packages, Flatpak, Snap) and on the distribution, so such a list would need upkeep per distribution.
+- Linux desktops share a standard for how installed applications present themselves: desktop entries (`.desktop` files, freedesktop.org Desktop Entry Specification), in the `applications` folders of the data folders named by `XDG_DATA_HOME` and `XDG_DATA_DIRS`. Packages, Flatpak and Snap all install them.
+- Not every entry in the web-browser category opens a link directly: some open a settings window (`--settings`), and some are helpers that open "the default browser" (`exo-open --launch WebBrowser`), which would open Link Router again once it is the default. Flatpak apps are started with `flatpak run <app-id>` rather than through an executable of their own. One program can have several entries.
+- Browser ids and the matching of moved browsers use the executable's name without its extension (ADR-0017). Linux programs have no extension, and Flatpak names its programs after the app (`org.torproject.torbrowser-launcher`): everything after the last dot was dropped, so `org.mozilla.firefox` and `org.mozilla.Thunderbird` would both be `org.mozilla`.
+
+### Decision
+- On Linux, detection reads the desktop entries in the specification's order of priority: the folder in `XDG_DATA_HOME`, then each folder in `XDG_DATA_DIRS`; an entry hides a later one with the same file name. Only the `[Desktop Entry]` group is read.
+- An entry is a browser when:
+  - it is in the `WebBrowser` category, isn't hidden, and its `TryExec` program, if it names one, exists;
+  - its `Exec` line runs one program with the link and nothing else: the placeholders for the link or files and Flatpak's forwarding markers are removed, a leading `env VAR=value` is skipped, and a program given by name is looked up in `PATH`;
+  - that program doesn't open the default browser (`xdg-open`, `exo-open`, `gio`, `sensible-browser`, `x-www-browser`, `gnome-www-browser`, `www-browser`) and isn't Link Router itself.
+- A Flatpak entry (`flatpak run [options] <app-id>`) is run through the script Flatpak exports for the app (`<root>/exports/bin/<app-id>`), which passes its arguments on, like any program.
+- Each program is reported once, with the entry's name as the browser's name.
+- Executable names drop only a trailing `.exe`, in any case, and nothing else. Ids on Windows stay the same, since browsers there are `.exe` files; names on Linux keep their dots. This replaces ADR-0017's "without the extension".
+- The reading of desktop entries is an adapter, so it is tested on a Linux machine, not by unit tests (ADR-0011).
+
+### Consequences
+- (+) One rule finds browsers however they were installed, on any distribution that follows the standard, with no list to maintain.
+- (+) Helpers that would lead back to Link Router, settings entries and duplicate entries are left out.
+- (+) Ids and matching work for Linux and Flatpak program names.
+- (−) Every browser that declares itself is found, including ones the user doesn't use; they are removed in the settings window.
+- (−) A browser without a desktop entry (e.g. unpacked from an archive) isn't found; it is added by hand.
+- (−) A Flatpak entry that runs another command than its app's default is started with the default command, through the exported script.
+- (−) The desktop-entry code has no unit tests.

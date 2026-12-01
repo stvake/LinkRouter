@@ -10,10 +10,14 @@ public class BrowserIdentityTests
 {
     [Theory]
     [InlineData("/fake/dir/chrome.exe", "chrome")]
-    [InlineData("/fake/dir/MSEdge.EXE", "msedge")]                     // lowercase, extension dropped whatever its case
+    [InlineData("/fake/dir/MSEdge.EXE", "msedge")]                     // lowercase, ".exe" dropped whatever its case
     [InlineData("/usr/bin/firefox", "firefox")]                        // no extension (Linux)
+    [InlineData("/usr/bin/google-chrome-stable", "google-chrome-stable")]
     [InlineData("/opt/brave.com/brave/brave-browser", "brave-browser")] // dots in folders don't matter
-    public void ExecutableName_IsTheFileNameWithoutExtension(string executablePath, string expected)
+    [InlineData("/var/lib/flatpak/exports/bin/org.torproject.torbrowser-launcher",
+                "org.torproject.torbrowser-launcher")]                 // dots in the name are kept (Flatpak)
+    [InlineData("/opt/browser/start.sh", "start.sh")]                  // only ".exe" is removed
+    public void ExecutableName_IsTheFileName_WithoutExe(string executablePath, string expected)
     {
         Assert.Equal(expected, BrowserIdentity.ExecutableName(executablePath));
     }
@@ -55,6 +59,17 @@ public class BrowserIdentityTests
     public void FindMatches_UnknownExecutable_MatchesNothing()
     {
         var matches = BrowserIdentity.FindMatches(new[] { Chrome, Firefox }, "/fake/vivaldi/vivaldi.exe");
+
+        Assert.Null(matches.SamePath);
+        Assert.Empty(matches.SameExecutableName);
+    }
+
+    [Fact]
+    public void FindMatches_TwoFlatpakAppsOfOneVendor_DontMatch()
+    {
+        var firefox = new Browser("org.mozilla.firefox", "Firefox", "/var/lib/flatpak/exports/bin/org.mozilla.firefox", null);
+
+        var matches = BrowserIdentity.FindMatches(new[] { firefox }, "/var/lib/flatpak/exports/bin/org.mozilla.Thunderbird");
 
         Assert.Null(matches.SamePath);
         Assert.Empty(matches.SameExecutableName);

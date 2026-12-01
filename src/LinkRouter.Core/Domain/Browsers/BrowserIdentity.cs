@@ -18,9 +18,17 @@ namespace LinkRouter.Core.Domain.Browsers;
 /// </summary>
 public static class BrowserIdentity
 {
-    /// <summary>The executable's file name, lowercase, without the extension (<c>…\MSEdge.exe</c> → <c>msedge</c>).</summary>
-    public static string ExecutableName(string executablePath) =>
-        Path.GetFileNameWithoutExtension(executablePath).ToLowerInvariant();
+    /// <summary>
+    /// The executable's file name, lowercase, without a Windows <c>.exe</c>
+    /// (<c>…\MSEdge.exe</c> → <c>msedge</c>). Nothing else is removed: Linux
+    /// programs have no extension, and their names may contain dots, like
+    /// Flatpak's <c>org.torproject.torbrowser-launcher</c> (ADR-0022).
+    /// </summary>
+    public static string ExecutableName(string executablePath)
+    {
+        var name = Path.GetFileName(executablePath).ToLowerInvariant();
+        return name.EndsWith(".exe") ? name[..^".exe".Length] : name;
+    }
 
     /// <summary>
     /// An id for a new browser: its executable name, or, if that is taken,
