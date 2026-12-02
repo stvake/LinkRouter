@@ -2,11 +2,19 @@ namespace LinkRouter.Core.Application.Ports;
 
 /// <summary>
 /// Registers the app with the OS as a handler for http/https links, so the
-/// user can make it the default app for links (ADR-0020). Implemented per OS;
-/// only Windows has an adapter so far.
+/// app becomes the default app for links: on Windows the user chooses it in
+/// the OS settings (ADR-0020); on Linux registering makes it the default
+/// (ADR-0024). Implemented per OS.
 /// </summary>
 public interface ILinkHandlerRegistration
 {
+    /// <summary>
+    /// True if <see cref="Register"/> also makes the app the default for links
+    /// (Linux); false if the user chooses it in the OS settings, which
+    /// <see cref="OpenDefaultAppsSettings"/> opens (Windows).
+    /// </summary>
+    bool SetsDefaultDirectly { get; }
+
     /// <returns>
     /// The executable the registration points to, or null if the app isn't
     /// registered.
@@ -25,9 +33,10 @@ public interface ILinkHandlerRegistration
     bool Unregister();
 
     /// <summary>
-    /// Opens the OS settings where the user chooses the default app for links;
-    /// the app can't make itself the default.
+    /// Opens the OS settings where the user chooses the default app for links.
+    /// Only offered when the app can't make itself the default
+    /// (<see cref="SetsDefaultDirectly"/> is false).
     /// </summary>
-    /// <returns>False if the settings couldn't be opened.</returns>
+    /// <returns>False if the settings couldn't be opened, or the OS has no such page to open.</returns>
     bool OpenDefaultAppsSettings();
 }

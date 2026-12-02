@@ -14,6 +14,8 @@
   <ItemGroup>
     <!-- Embedded for the windows' icon (App.axaml). The SVG next to it is the source the .ico was made from. -->
     <AvaloniaResource Include="Assets\link-router.ico" />
+    <!-- Copied next to the program: on Linux the desktop entry names it as the app's icon (ADR-0024). -->
+    <None Update="Assets\link-router.png" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

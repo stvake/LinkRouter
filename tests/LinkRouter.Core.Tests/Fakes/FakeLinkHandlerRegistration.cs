@@ -7,6 +7,8 @@ public sealed class FakeLinkHandlerRegistration : ILinkHandlerRegistration
 {
     public string? RegisteredExecutablePath { get; set; }
 
+    public bool SetsDefaultDirectly { get; set; }
+
     public string? GetRegisteredExecutablePath() => RegisteredExecutablePath;
 
     public bool Register(string executablePath) => throw new NotSupportedException();

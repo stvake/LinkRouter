@@ -21,10 +21,11 @@
 | 0017 | Browser ids are given once; browsers are matched by path, then by executable name | Accepted, amended by 0018, 0022 |
 | 0018 | Re-detection treats a browser as moved only if its executable is gone | Accepted |
 | 0019 | A first run is when no browser list has been saved yet | Accepted |
-| 0020 | Per-user registration as the link handler on Windows | Accepted |
+| 0020 | Per-user registration as the link handler on Windows | Accepted, amended by 0024 |
 | 0021 | A rule language for pre-selection, checked before the learned preference | Accepted |
 | 0022 | Browsers on Linux are detected from desktop entries | Accepted |
 | 0023 | Browser icons on Linux come from the hicolor icon theme | Accepted |
+| 0024 | Per-user registration as the link handler on Linux, which makes the app the default | Accepted |
 
 ---
 
@@ -522,7 +523,7 @@ The first only reads state; the second starts a process and writes history. Mixi
 
 ## ADR-0020: Per-user registration as the link handler on Windows
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0024 (Linux has a registration adapter)
 - **Date:** 2026-11-04
 
 ### Context
@@ -652,3 +653,33 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (−) An application that installs only an SVG icon is shown by name.
 - (−) A user's theme icon for a browser is ignored.
 - (−) Icons larger than 32 px are scaled down by the popup.
+
+---
+
+## ADR-0024: Per-user registration as the link handler on Linux, which makes the app the default
+
+- **Status:** Accepted, amends ADR-0020
+- **Date:** 2026-12-02
+
+### Context
+- ADR-0020 registered the app as the link handler on Windows only and left Linux to be decided when it was built.
+- On Linux, an application is offered for links through a desktop entry that declares the `x-scheme-handler/http` and `x-scheme-handler/https` types (the same kind of file the browser detection reads, ADR-0022). Unlike Windows, Linux lets a program set the default app for a type itself, with the standard `xdg-utils` tools.
+- `xdg-settings set default-web-browser` sets the default browser, but on many desktops it also makes the program the default for local `.html` files. Link Router opens only `http` and `https` links and quietly exits on anything else, so opening a local HTML file would then do nothing. `xdg-mime default` sets the default for exactly the types it is given.
+- When the app stops being the link handler, links need a default again; Linux doesn't restore one by itself.
+- The settings window's link-handling texts and its "Open Windows default apps" button were written for Windows; desktops on Linux have no common settings page to open.
+
+### Decision
+- On Linux, registering writes a desktop entry, `link-router.desktop`, in the user's own applications folder (`XDG_DATA_HOME`): it runs the executable with the link, declares `http` and `https` links, names the app's icon (a PNG copied next to the program), and is kept out of the application menu. Then it makes the entry the default for `x-scheme-handler/http` and `x-scheme-handler/https` with `xdg-mime`; not with `xdg-settings`, so local HTML files keep their app. No manual step is needed, as the specification wanted.
+- The desktop entry also keeps, in its own key, the entry that opened https links before the first registration (e.g. `firefox.desktop`). Registering again, e.g. after a move, keeps that value.
+- Unregistering makes that entry the default for links again, unless the user has chosen another one since, and then deletes the desktop entry. If the default can't be given back, the app stays registered, so links keep working.
+- The settings window stays open after registering on Linux, since nothing opens over it. The port tells whether registering makes the app the default (`SetsDefaultDirectly`), and the settings window and the help window word the link handling accordingly; the "Open Windows default apps" button is shown only where the OS settings decide (Windows).
+- The registered executable is read back from the entry's `Exec` line, as on Windows from the registry. A path containing characters that would need escaping there (`"`, `` ` ``, `$`, `\`) is refused.
+- The Linux adapter is tested on a Linux machine, not by unit tests (ADR-0011).
+
+### Consequences
+- (+) On Linux, one button makes Link Router the default for links, and another gives links back to the previous browser; the user's browser setting can't be lost.
+- (+) Local HTML files keep opening in the user's browser.
+- (+) Moving, updating and status work as on Windows (ADR-0020): the settings window shows which copy is registered, and registering again overwrites the entry.
+- (−) It depends on `xdg-utils` (`xdg-mime`), which desktop distributions include; without it, registering reports a failure.
+- (−) Some desktops' "default web browser" settings look at more types than `http` and `https`, so they may not show Link Router as the default browser even though links go to it.
+- (−) A folder whose path contains one of the refused characters can't be registered.

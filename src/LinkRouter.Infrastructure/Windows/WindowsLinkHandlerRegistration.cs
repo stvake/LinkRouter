@@ -40,6 +40,9 @@ public sealed class WindowsLinkHandlerRegistration : ILinkHandlerRegistration
     private const string CapabilitiesKey = AppKey + @"\Capabilities";
     private const string RegisteredApplicationsKey = @"Software\RegisteredApplications";
 
+    /// <summary>Windows doesn't let an app make itself the default: the user chooses it in Settings.</summary>
+    public bool SetsDefaultDirectly => false;
+
     public string? GetRegisteredExecutablePath()
     {
         if (!IsListedInRegisteredApplications())

@@ -13,5 +13,6 @@ public enum LinkHandlerState
 /// </summary>
 public sealed record LinkHandlerStatusDto(
     LinkHandlerState State,
-    string? RegisteredExecutablePath // null when not registered
+    string? RegisteredExecutablePath, // null when not registered
+    bool SetsDefaultDirectly // registering also makes the app the default (Linux); otherwise the user chooses it in the OS settings (Windows)
 );

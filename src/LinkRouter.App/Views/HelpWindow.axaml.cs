@@ -13,8 +13,6 @@ public partial class HelpWindow : Window
     public HelpWindow()
     {
         InitializeComponent();
-        // Registering as the link handler exists only on Windows (ADR-0020).
-        LinkHandlingSection.IsVisible = OperatingSystem.IsWindows();
     }
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();

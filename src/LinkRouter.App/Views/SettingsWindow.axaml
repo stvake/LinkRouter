@@ -126,10 +126,11 @@
           </StackPanel>
         </HeaderedContentControl>
 
-        <!-- Link handling: registering this copy of the app with Windows for http/https
+        <!-- Link handling: registering this copy of the app with the OS for http/https
              links. Hidden where the OS has no registration adapter (LinkHandler is
-             null there). Register and "Open Windows default apps" open Windows Settings
-             and then close the app; Unregister doesn't. -->
+             null there). On Windows, Register and "Open Windows default apps" open
+             Windows Settings and then close the app; on Linux, Register makes the app
+             the default itself, so that button is hidden. Unregister never closes. -->
         <HeaderedContentControl Theme="{StaticResource SectionFrame}"
                                 Header="Link handling"
                                 IsVisible="{Binding LinkHandler, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -142,11 +143,12 @@
                       IsEnabled="{Binding LinkHandler.IsRegistered}"
                       Click="OnUnregisterClick" />
               <Button Content="Open Windows default apps"
+                      IsVisible="{Binding LinkHandler.OffersDefaultAppsSettings}"
                       IsEnabled="{Binding LinkHandler.IsRegistered}"
                       Click="OnOpenDefaultAppsClick" />
             </StackPanel>
 
-            <TextBlock Text="Registering opens Windows Settings, where Link Router is made the default app for links, and closes Link Router. Before unregistering, make another browser the default there."
+            <TextBlock Text="{Binding LinkHandler.HintText}"
                        Opacity="0.7"
                        TextWrapping="Wrap" />
 

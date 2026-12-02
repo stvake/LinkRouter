@@ -48,7 +48,8 @@ internal static class CompositionRoot
         {
             autoDetector = new LinuxBrowserAutoDetector(ownExecutablePath: Environment.ProcessPath);
             iconExtractor = new LinuxIconExtractor(DataDirectory);
-            linkHandlerRegistration = null; // no Linux adapter yet: the settings window hides the section
+            linkHandlerRegistration = new LinuxLinkHandlerRegistration(
+                iconPath: Path.Combine(AppContext.BaseDirectory, "Assets", "link-router.png"));
         }
         else
         {

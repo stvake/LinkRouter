@@ -81,12 +81,10 @@
           <TextBlock Text="Type a site, like youtube.com, or paste a link to it. No browser is selected in advance for these sites." />
         </HeaderedContentControl>
 
-        <HeaderedContentControl x:Name="LinkHandlingSection"
-                                Theme="{StaticResource SectionFrame}"
-                                Header="Using Link Router for links">
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Using Link Router for links">
           <StackPanel Spacing="6">
-            <TextBlock Text="In the settings, press Register this copy. Windows Settings then opens: make Link Router the default app for HTTP and HTTPS there." />
-            <TextBlock Text="After moving Link Router to another folder, register it again from there. To stop using it, first make another browser the default in Windows Settings, then press Unregister." />
+            <TextBlock Text="In the settings, press Register this copy. On Windows, Windows Settings then opens: make Link Router the default app for HTTP and HTTPS there. On Linux, registering makes it the default app for links right away." />
+            <TextBlock Text="After moving Link Router to another folder, register it again from there. To stop using it on Windows, first make another browser the default in Windows Settings, then press Unregister. On Linux, Unregister gives links back to the browser that was the default before." />
           </StackPanel>
         </HeaderedContentControl>
 
