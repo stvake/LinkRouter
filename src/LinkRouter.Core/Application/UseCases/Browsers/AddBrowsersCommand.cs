@@ -98,20 +98,18 @@ public sealed class AddBrowsersCommand
     /// browser is updated, whatever <paramref name="browserIdToUpdate"/> says.
     /// Otherwise, if they chose to update one of the matches,
     /// <paramref name="browserIdToUpdate"/> names it. An updated browser gets the
-    /// new path, the name and a fresh icon, keeping its id and place in the list.
+    /// new path and a fresh icon, keeping its id, name and place in the list
+    /// (renaming is done with <see cref="EditBrowserCommand"/>).
     /// Otherwise (null, or an id that is no longer configured) it is added as a
-    /// new browser with a new id.
+    /// new browser with a new id, under <paramref name="name"/>.
     /// </summary>
     /// <param name="executablePath">Full path of the executable the user picked.</param>
-    /// <param name="name">The name the user confirmed. A blank name falls back to the executable's file name.</param>
+    /// <param name="name">The name for a new browser (see <see cref="BrowserName.Clean"/>); not used for an update.</param>
     /// <param name="browserIdToUpdate">Id of the configured browser to update, one of the matches from
     /// <see cref="PreviewManualAddQuery"/>; null to add a new browser (unless the path is already configured).</param>
     public void AddManually(string executablePath, string name, string? browserIdToUpdate)
     {
         var configured = _browsers.GetAll();
-        var trimmedName = string.IsNullOrWhiteSpace(name)
-            ? Path.GetFileNameWithoutExtension(executablePath)
-            : name.Trim();
 
         // The same path always wins, so the dialog can't create a duplicate.
         var existing = BrowserIdentity.FindMatches(configured, executablePath).SamePath
@@ -119,12 +117,12 @@ public sealed class AddBrowsersCommand
 
         if (existing is not null)
         {
-            Update(existing with { ExecutablePath = executablePath, Name = trimmedName });
+            Update(existing with { ExecutablePath = executablePath });
         }
         else
         {
             var id = BrowserIdentity.NewId(executablePath, configured.Select(b => b.Id));
-            Add(new Browser(id, trimmedName, executablePath, IconPath: null));
+            Add(new Browser(id, BrowserName.Clean(name, executablePath), executablePath, IconPath: null));
         }
     }
 

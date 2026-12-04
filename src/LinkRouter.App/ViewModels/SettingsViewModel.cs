@@ -20,6 +20,7 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly ListBrowsersQuery _listBrowsers;
     private readonly PreviewManualAddQuery _previewManualAdd;
     private readonly AddBrowsersCommand _addBrowsers;
+    private readonly EditBrowserCommand _editBrowser;
     private readonly RemoveBrowserCommand _removeBrowser;
     private readonly ListExcludedDomainsQuery _listExcludedDomains;
     private readonly SetDomainExcludedCommand _setDomainExcluded;
@@ -37,6 +38,7 @@ public sealed class SettingsViewModel : ViewModelBase
         ListBrowsersQuery listBrowsers,
         PreviewManualAddQuery previewManualAdd,
         AddBrowsersCommand addBrowsers,
+        EditBrowserCommand editBrowser,
         RemoveBrowserCommand removeBrowser,
         ListExcludedDomainsQuery listExcludedDomains,
         SetDomainExcludedCommand setDomainExcluded,
@@ -47,6 +49,7 @@ public sealed class SettingsViewModel : ViewModelBase
         _listBrowsers = listBrowsers;
         _previewManualAdd = previewManualAdd;
         _addBrowsers = addBrowsers;
+        _editBrowser = editBrowser;
         _removeBrowser = removeBrowser;
         _listExcludedDomains = listExcludedDomains;
         _setDomainExcluded = setDomainExcluded;
@@ -75,11 +78,12 @@ public sealed class SettingsViewModel : ViewModelBase
         set
         {
             if (SetField(ref _selectedBrowser, value))
-                OnPropertyChanged(nameof(CanRemove));
+                OnPropertyChanged(nameof(HasSelectedBrowser));
         }
     }
 
-    public bool CanRemove => SelectedBrowser is not null;
+    /// <summary>Edit and Remove act on the selected browser, so they need one.</summary>
+    public bool HasSelectedBrowser => SelectedBrowser is not null;
 
     public void RemoveSelected()
     {
@@ -105,7 +109,20 @@ public sealed class SettingsViewModel : ViewModelBase
     public AddBrowserViewModel CreateAddBrowser(string executablePath) =>
         new(executablePath, _previewManualAdd.Handle(executablePath), _addBrowsers);
 
-    /// <summary>Loads the list again, e.g. after the add-browser dialog saved something.</summary>
+    /// <summary>
+    /// The view model for the edit-browser dialog, for the selected browser;
+    /// null if none is selected. The dialog saves the change itself.
+    /// </summary>
+    public EditBrowserViewModel? CreateEditBrowser()
+    {
+        if (SelectedBrowser is not { } selected)
+            return null;
+
+        var otherNames = Browsers.Where(b => b.Id != selected.Id).Select(b => b.Name).ToList();
+        return new EditBrowserViewModel(selected, otherNames, _previewManualAdd, _editBrowser);
+    }
+
+    /// <summary>Loads the list again, e.g. after the add or edit dialog saved something.</summary>
     public void ReloadBrowsers()
     {
         Browsers.Clear();

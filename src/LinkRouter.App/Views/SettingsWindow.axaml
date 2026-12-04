@@ -61,7 +61,8 @@
 
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Button Content="Add" Click="OnAddClick" />
-              <Button Content="Remove" IsEnabled="{Binding CanRemove}" Click="OnRemoveClick" />
+              <Button Content="Edit" IsEnabled="{Binding HasSelectedBrowser}" Click="OnEditClick" />
+              <Button Content="Remove" IsEnabled="{Binding HasSelectedBrowser}" Click="OnRemoveClick" />
               <Button Content="Detect browsers" Click="OnDetectClick" />
             </StackPanel>
           </StackPanel>

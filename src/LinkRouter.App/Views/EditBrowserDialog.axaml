@@ -1,0 +1,50 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LinkRouter.App.ViewModels"
+        x:Class="LinkRouter.App.Views.EditBrowserDialog"
+        x:DataType="vm:EditBrowserViewModel"
+        Title="Edit browser"
+        Width="480"
+        SizeToContent="Height"
+        CanResize="False"
+        WindowDecorations="BorderOnly"
+        CanMinimize="False"
+        Win32Properties.WindowCornerPreference="Round"
+        Topmost="True"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource SystemAltHighColor}">
+
+  <StackPanel Margin="12" Spacing="10">
+
+    <TextBlock Text="Program" FontWeight="SemiBold" />
+    <Grid ColumnDefinitions="*,Auto">
+      <TextBlock Grid.Column="0"
+                 Text="{Binding ExecutablePath}"
+                 TextWrapping="Wrap"
+                 Opacity="0.8"
+                 VerticalAlignment="Center" />
+      <Button Grid.Column="1" Content="Change…" Margin="8,0,0,0" Click="OnChangeProgramClick" />
+    </Grid>
+
+    <!-- Another browser already has the chosen program: it can't be configured twice. -->
+    <TextBlock Foreground="OrangeRed"
+               TextWrapping="Wrap"
+               IsVisible="{Binding ProgramConflictMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+               Text="{Binding ProgramConflictMessage}" />
+
+    <TextBlock Text="Name" FontWeight="SemiBold" />
+    <TextBox x:Name="NameBox" Text="{Binding Name, Mode=TwoWay}" />
+
+    <!-- Rules name browsers by name, so two browsers with one name can't be told apart. -->
+    <TextBlock Foreground="OrangeRed"
+               TextWrapping="Wrap"
+               IsVisible="{Binding SameNameWarning, Converter={x:Static ObjectConverters.IsNotNull}}"
+               Text="{Binding SameNameWarning}" />
+
+    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+      <Button Content="Save" IsEnabled="{Binding CanSave}" Click="OnSaveClick" />
+      <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" />
+    </StackPanel>
+
+  </StackPanel>
+</Window>

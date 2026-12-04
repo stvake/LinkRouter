@@ -20,10 +20,13 @@
     <TextBlock Text="Program" FontWeight="SemiBold" />
     <TextBlock Text="{Binding ExecutablePath}" TextWrapping="Wrap" Opacity="0.8" />
 
-    <TextBlock Text="Name" FontWeight="SemiBold" />
-    <TextBox x:Name="NameBox" Text="{Binding Name, Mode=TwoWay}" />
+    <!-- Not shown for a program that is already configured: there is nothing to add. -->
+    <StackPanel Spacing="10" IsVisible="{Binding !IsSamePath}">
+      <TextBlock Text="Name" FontWeight="SemiBold" />
+      <TextBox x:Name="NameBox" Text="{Binding Name, Mode=TwoWay}" />
+    </StackPanel>
 
-    <!-- The program is already configured (same path): it can only be updated. -->
+    <!-- The program is already configured (same path): it is changed with Edit, not added again. -->
     <TextBlock Foreground="OrangeRed"
                TextWrapping="Wrap"
                IsVisible="{Binding IsSamePath}"
@@ -34,7 +37,7 @@
     <StackPanel Spacing="6" IsVisible="{Binding IsSameExecutableName}">
       <TextBlock Foreground="OrangeRed"
                  TextWrapping="Wrap"
-                 Text="This program looks like a browser that is already configured. Update it, or add the program as a separate browser?" />
+                 Text="This program looks like a browser that is already configured. Update that browser to use this program (it keeps its name), or add the program as a separate browser?" />
       <ComboBox ItemsSource="{Binding Matches}"
                 SelectedItem="{Binding SelectedMatch, Mode=TwoWay}"
                 HorizontalAlignment="Stretch">
@@ -51,8 +54,7 @@
 
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
       <Button Content="Update"
-              IsVisible="{Binding HasMatches}"
-              IsEnabled="{Binding CanConfirm}"
+              IsVisible="{Binding IsSameExecutableName}"
               Click="OnUpdateClick" />
       <Button Content="{Binding AddButtonText}"
               IsVisible="{Binding !IsSamePath}"

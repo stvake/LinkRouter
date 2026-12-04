@@ -235,7 +235,7 @@ public class AddBrowsersCommandTests
     }
 
     [Fact]
-    public void AddManually_UpdatingAChosenBrowser_ChangesPathNameAndIcon_KeepsIdAndPlace()
+    public void AddManually_UpdatingAChosenBrowser_ChangesPathAndIcon_KeepsIdNameAndPlace()
     {
         var configured = new[]
         {
@@ -245,10 +245,10 @@ public class AddBrowsersCommandTests
         var (browsers, extractor, _, command) = Setup(configured);
         extractor.IconPathsById["chrome"] = "icons/chrome.png";
 
-        command.AddManually("/fake/new/chrome.exe", "  Work  ", browserIdToUpdate: "chrome");
+        command.AddManually("/fake/new/chrome.exe", "Work", browserIdToUpdate: "chrome");
 
-        Assert.Equal(
-            new[] { new Browser("chrome", "Work", "/fake/new/chrome.exe", "icons/chrome.png"), configured[1] },
+        Assert.Equal( // the name is changed only with Edit
+            new[] { new Browser("chrome", "Google Chrome", "/fake/new/chrome.exe", "icons/chrome.png"), configured[1] },
             browsers.Browsers);
     }
 
@@ -270,6 +270,6 @@ public class AddBrowsersCommandTests
 
         command.AddManually("/fake/google/chrome.exe", "Work", browserIdToUpdate: null);
 
-        Assert.Equal(chrome with { Name = "Work" }, Assert.Single(browsers.Browsers)); // not configured twice
+        Assert.Equal(chrome, Assert.Single(browsers.Browsers)); // not configured twice, and not renamed
     }
 }

@@ -6,8 +6,9 @@ namespace LinkRouter.App.ViewModels;
 /// <summary>
 /// View model for the add-browser dialog: the picked executable, the name to
 /// confirm, and, if the executable matches configured browsers, which of them
-/// to update. An executable that is already configured (same path) can only be
-/// updated; one that only shares the file name can also be added separately.
+/// to update. An executable that is already configured (same path) can't be
+/// added again; it is changed with Edit instead. One that only shares the file
+/// name can update a match (which keeps its name) or be added separately.
 /// Its two actions save the choice through
 /// <see cref="AddBrowsersCommand.AddManually"/>.
 /// </summary>
@@ -47,7 +48,7 @@ public sealed class AddBrowserViewModel : ViewModelBase
 
     /// <summary>
     /// The executable is already configured (the one match has the same path):
-    /// it can be updated, e.g. renamed, but not added a second time.
+    /// it can't be added a second time; the dialog only offers Cancel.
     /// </summary>
     public bool IsSamePath { get; }
 
@@ -56,7 +57,7 @@ public sealed class AddBrowserViewModel : ViewModelBase
 
     /// <summary>Shown when <see cref="IsSamePath"/>; null otherwise.</summary>
     public string? AlreadyConfiguredMessage => IsSamePath
-        ? $"This program is already configured as {Matches[0].Name}. Update it (for example with a new name), or cancel."
+        ? $"This program is already configured as {Matches[0].Name}. To change it, select it in the list and press Edit."
         : null;
 
     public ConfiguredBrowserDto? SelectedMatch
@@ -65,13 +66,14 @@ public sealed class AddBrowserViewModel : ViewModelBase
         set => SetField(ref _selectedMatch, value);
     }
 
-    public bool CanConfirm => !string.IsNullOrWhiteSpace(Name);
+    /// <summary>A name is needed for adding, without <c>"</c> (rules write names in quotes).</summary>
+    public bool CanConfirm => !string.IsNullOrWhiteSpace(Name) && !Name.Contains('"');
 
     public string AddButtonText => IsSameExecutableName ? "Add as separate browser" : "Add";
 
     /// <summary>Adds the executable as a new browser. Not offered when <see cref="IsSamePath"/>.</summary>
     public void Add() => _addBrowsers.AddManually(ExecutablePath, Name, browserIdToUpdate: null);
 
-    /// <summary>Updates the selected matching browser with this executable and name.</summary>
+    /// <summary>Updates the selected matching browser with this executable; it keeps its name.</summary>
     public void Update() => _addBrowsers.AddManually(ExecutablePath, Name, SelectedMatch?.Id);
 }

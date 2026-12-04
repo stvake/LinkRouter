@@ -1,14 +1,13 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
 using LinkRouter.App.ViewModels;
 
 namespace LinkRouter.App.Views;
 
 /// <summary>
 /// Code-behind stays thin: it routes button clicks to the view model and owns
-/// the two things only a window can do, the file picker and the add dialog.
+/// what only a window can do: the file picker and the add and edit dialogs.
 /// Closes with true when Windows Settings was opened for the link-handler
 /// registration: the popup then closes the app, whose windows are topmost and
 /// would cover Windows Settings. Otherwise (Close, Esc) it closes with false.
@@ -69,7 +68,7 @@ public partial class SettingsWindow : Window
         if (ViewModel is not { } viewModel)
             return;
 
-        var executablePath = await PickExecutableAsync();
+        var executablePath = await ExecutablePicker.PickAsync(this);
         if (executablePath is null)
             return; // the picker was cancelled
 
@@ -80,23 +79,16 @@ public partial class SettingsWindow : Window
             viewModel.ReloadBrowsers();
     }
 
-    /// <returns>The chosen file's path, or null if nothing was chosen.</returns>
-    private async Task<string?> PickExecutableAsync()
+    /// <summary>Change the selected browser's name or program in a dialog.</summary>
+    private async void OnEditClick(object? sender, RoutedEventArgs e)
     {
-        var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = "Choose the browser's program",
-            AllowMultiple = false,
-            // Windows programs end in .exe; on Linux they have no extension, so no filter there.
-            FileTypeFilter = OperatingSystem.IsWindows()
-                ? new[]
-                {
-                    new FilePickerFileType("Programs") { Patterns = new[] { "*.exe" } },
-                    FilePickerFileTypes.All,
-                }
-                : null,
-        });
+        if (ViewModel is not { } viewModel || viewModel.CreateEditBrowser() is not { } editViewModel)
+            return;
 
-        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+        var dialog = new EditBrowserDialog { DataContext = editViewModel };
+        var saved = await dialog.ShowDialog<bool>(this);
+
+        if (saved)
+            viewModel.ReloadBrowsers();
     }
 }

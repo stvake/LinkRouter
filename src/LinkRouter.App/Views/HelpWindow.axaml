@@ -53,7 +53,8 @@
         <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Browsers">
           <StackPanel Spacing="6">
             <TextBlock Text="Detect browsers finds commonly installed browsers. Running it again updates browsers that were moved and adds new ones." />
-            <TextBlock Text="Add lets you choose a browser's program yourself, for example a portable browser. A program that is already in the list is updated instead of added twice." />
+            <TextBlock Text="Add lets you choose a browser's program yourself, for example a portable browser. A program that is already in the list isn't added twice." />
+            <TextBlock Text="Edit changes a browser's name, or the program it starts, for example after the browser was installed in another way. Its past choices still count." />
             <TextBlock Text="Remove takes a browser off the list. Its past choices are kept but no longer count." />
           </StackPanel>
         </HeaderedContentControl>
