@@ -9,8 +9,8 @@ namespace LinkRouter.App.ViewModels;
 
 /// <summary>
 /// View model for the settings window: the configured browsers, the excluded
-/// sites and the rules, and the actions on them; on Windows also the
-/// link-handler registration, in its own view model (<see cref="LinkHandler"/>).
+/// sites and the rules, and the actions on them; also the link-handler
+/// registration, in its own view model (<see cref="LinkHandler"/>).
 /// Every change goes through a Core use case and is saved at once, after which
 /// the list is loaded again, so it always shows what is stored. The rules are
 /// the exception: they are edited as text and saved with a button.
@@ -61,7 +61,7 @@ public sealed class SettingsViewModel : ViewModelBase
 
     /// <summary>
     /// The "Link handling" section; null where the OS has no registration
-    /// adapter (Linux for now), and the section is then hidden.
+    /// adapter (neither Windows nor Linux), and the section is then hidden.
     /// </summary>
     public LinkHandlerViewModel? LinkHandler { get; }
 

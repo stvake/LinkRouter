@@ -35,7 +35,8 @@ public sealed class ProcessBrowserLauncher : IBrowserLauncher
         }
         catch (Exception)
         {
-            // TODO: maybe log the exception once there is a debug-only logging hook?
+            // Whatever the reason (not a program, no permission), the popup shows a
+            // warning and stays open, so the user can pick another browser.
             return false;
         }
     }
