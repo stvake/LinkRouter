@@ -66,7 +66,7 @@ internal static class CompositionRoot
         var suggestBrowser = new SuggestBrowserQuery(browserRepository, preferenceStore, ruleStore);
         var recordChoice = new RecordChoiceCommand(browserRepository, preferenceStore, launcher);
         var addBrowsers = new AddBrowsersCommand(browserRepository, autoDetector, iconExtractor, fileSystem);
-        var editBrowser = new EditBrowserCommand(browserRepository, iconExtractor);
+        var editBrowser = new EditBrowserCommand(browserRepository, iconExtractor, ruleStore);
         var isFirstRun = new IsFirstRunQuery(browserRepository);
         var listBrowsers = new ListBrowsersQuery(browserRepository);
         var previewManualAdd = new PreviewManualAddQuery(browserRepository, autoDetector);

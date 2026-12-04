@@ -26,6 +26,7 @@
 | 0022 | Browsers on Linux are detected from desktop entries | Accepted |
 | 0023 | Browser icons on Linux come from the hicolor icon theme | Accepted |
 | 0024 | Per-user registration as the link handler on Linux, which makes the app the default | Accepted |
+| 0025 | Renaming a browser renames it in the rules | Accepted |
 
 ---
 
@@ -683,3 +684,32 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (−) It depends on `xdg-utils` (`xdg-mime`), which desktop distributions include; without it, registering reports a failure.
 - (−) Some desktops' "default web browser" settings look at more types than `http` and `https`, so they may not show Link Router as the default browser even though links go to it.
 - (−) A folder whose path contains one of the refused characters can't be registered.
+
+---
+
+## ADR-0025: Renaming a browser renames it in the rules
+
+- **Status:** Accepted
+- **Date:** 2026-12-04
+
+### Context
+- Rules name browsers by their display name, not by id (ADR-0021), and its consequences accept that renaming a browser silently disables the rules that use the old name.
+- Browsers can now be renamed directly, with Edit in the settings window. A rename usually means the same browser under a better name, so the rules should keep choosing it.
+- Options considered:
+  - **Leave it to the user:** nothing to build, but every rename silently turns rules off, with nothing showing it.
+  - **Name browsers by id in rules:** survives renames, but ADR-0021 rejected ids because the user doesn't see them (`launcher` for Opera, `firefox-2`).
+  - **Rewrite the rules on a rename:** the rules keep working and stay written in names.
+
+### Decision
+- When a browser is renamed with Edit, every rule that pre-selects it by its old name (ignoring case, as rules compare names) gets the new name. Only the quoted name changes; other rules, comments, lines that aren't valid rules, spacing and line endings stay as written.
+- The rewrite is part of the rule language, in Core's domain: a pure function that reuses its tokenizer and parser, so it finds exactly the names the evaluator would read. The edit command calls it and saves the rules only if something changed.
+- If another configured browser had the same old name, the rules are left as they are: they were skipped as ambiguous, and which browser they meant is unknown.
+- Browser names can't contain `"`, so a new name always fits between the quotes.
+- Edit is the only way to rename a browser: adding by hand and detection keep the name of a browser they update.
+
+### Consequences
+- (+) Renaming a browser keeps the rules choosing it. This replaces the consequence in ADR-0021 that renaming a browser silently disables its rules; ADR-0021's decision is unchanged.
+- (+) The rewrite is pure and unit-tested; it changes only what the evaluator reads as the browser's name.
+- (−) The app now also writes the rules text, not only the user: when a rename changes the saved rules, unsaved edits in the settings window's rules box are replaced by the saved rules; the edit dialog says so beforehand.
+- (−) Lines that aren't valid rules aren't updated, even if they mention the old name.
+- (−) Renaming to a name another browser already has makes the renamed rules ambiguous, so they are skipped; the edit dialog warns about a shared name.

@@ -119,7 +119,19 @@ public sealed class SettingsViewModel : ViewModelBase
             return null;
 
         var otherNames = Browsers.Where(b => b.Id != selected.Id).Select(b => b.Name).ToList();
-        return new EditBrowserViewModel(selected, otherNames, _previewManualAdd, _editBrowser);
+        return new EditBrowserViewModel(selected, otherNames, HasUnsavedRules, _previewManualAdd, _editBrowser);
+    }
+
+    /// <summary>
+    /// After the edit dialog saved: loads the list again, and after a rename
+    /// also the rules, if the rename changed the saved ones (ADR-0025). Unsaved
+    /// rule edits are then replaced, as the dialog said; otherwise they stay.
+    /// </summary>
+    public void ReloadAfterEdit(EditBrowserViewModel edit)
+    {
+        ReloadBrowsers();
+        if (edit.IsRename && _getRules.Handle() != _savedRulesText)
+            ReloadRules();
     }
 
     /// <summary>Loads the list again, e.g. after the add or edit dialog saved something.</summary>

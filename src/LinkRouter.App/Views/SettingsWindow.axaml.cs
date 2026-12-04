@@ -89,6 +89,6 @@ public partial class SettingsWindow : Window
         var saved = await dialog.ShowDialog<bool>(this);
 
         if (saved)
-            viewModel.ReloadBrowsers();
+            viewModel.ReloadAfterEdit(editViewModel);
     }
 }

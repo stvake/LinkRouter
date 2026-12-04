@@ -41,6 +41,13 @@
                IsVisible="{Binding SameNameWarning, Converter={x:Static ObjectConverters.IsNotNull}}"
                Text="{Binding SameNameWarning}" />
 
+    <!-- A rename rewrites the saved rules, so unsaved rule edits in the settings window would be replaced.
+         Cancel keeps them (to save them first); Save goes ahead. -->
+    <TextBlock Foreground="OrangeRed"
+               TextWrapping="Wrap"
+               IsVisible="{Binding UnsavedRulesNote, Converter={x:Static ObjectConverters.IsNotNull}}"
+               Text="{Binding UnsavedRulesNote}" />
+
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
       <Button Content="Save" IsEnabled="{Binding CanSave}" Click="OnSaveClick" />
       <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" />

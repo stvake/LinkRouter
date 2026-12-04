@@ -7,12 +7,15 @@ namespace LinkRouter.App.ViewModels;
 /// View model for the edit-browser dialog: a configured browser's name and the
 /// program it starts. A program that another browser already has can't be
 /// saved (the same program is never configured twice). Save goes through
-/// <see cref="EditBrowserCommand"/>.
+/// <see cref="EditBrowserCommand"/>, which also renames the browser in the
+/// saved rules (ADR-0025).
 /// </summary>
 public sealed class EditBrowserViewModel : ViewModelBase
 {
     private readonly string _browserId;
+    private readonly string _originalName;
     private readonly IReadOnlyList<string> _otherNames;
+    private readonly bool _hasUnsavedRules;
     private readonly PreviewManualAddQuery _previewManualAdd;
     private readonly EditBrowserCommand _editBrowser;
 
@@ -21,14 +24,18 @@ public sealed class EditBrowserViewModel : ViewModelBase
     private string? _programConflictMessage;
 
     /// <param name="otherNames">The names of the other configured browsers, to warn about a name they already have.</param>
+    /// <param name="hasUnsavedRules">Whether the settings window has unsaved rule edits, which a rename would replace.</param>
     public EditBrowserViewModel(
         ConfiguredBrowserDto browser,
         IReadOnlyList<string> otherNames,
+        bool hasUnsavedRules,
         PreviewManualAddQuery previewManualAdd,
         EditBrowserCommand editBrowser)
     {
         _browserId = browser.Id;
+        _originalName = browser.Name;
         _otherNames = otherNames;
+        _hasUnsavedRules = hasUnsavedRules;
         _previewManualAdd = previewManualAdd;
         _editBrowser = editBrowser;
         _name = browser.Name;
@@ -44,8 +51,22 @@ public sealed class EditBrowserViewModel : ViewModelBase
                 return;
             OnPropertyChanged(nameof(CanSave));
             OnPropertyChanged(nameof(SameNameWarning));
+            OnPropertyChanged(nameof(IsRename));
+            OnPropertyChanged(nameof(UnsavedRulesNote));
         }
     }
+
+    /// <summary>The name differs from the browser's current one, also in case only.</summary>
+    public bool IsRename => Name.Trim() != _originalName;
+
+    /// <summary>
+    /// Shown when a rename would replace the settings window's unsaved rule
+    /// edits: the rules box then shows the saved rules, with the new name.
+    /// Null otherwise.
+    /// </summary>
+    public string? UnsavedRulesNote => _hasUnsavedRules && IsRename
+        ? "Renaming also updates the saved rules that name this browser. If it changes any, your unsaved changes to the rules are lost."
+        : null;
 
     public string ExecutablePath
     {

@@ -10,18 +10,20 @@ public class EditBrowserCommandTests
     private static readonly Browser Chrome = new("chrome", "Google Chrome", "/fake/google/chrome.exe", "icons/chrome.png");
     private static readonly Browser Firefox = new("firefox", "Mozilla Firefox", "/usr/bin/firefox", "icons/firefox.png");
 
-    private static (FakeBrowserRepository Browsers, FakeIconExtractor Extractor, EditBrowserCommand Command) Setup()
+    private static (FakeBrowserRepository Browsers, FakeIconExtractor Extractor, FakeRuleStore Rules, EditBrowserCommand Command)
+        Setup()
     {
         var browsers = new FakeBrowserRepository();
         browsers.Browsers.AddRange(new[] { Chrome, Firefox });
         var extractor = new FakeIconExtractor();
-        return (browsers, extractor, new EditBrowserCommand(browsers, extractor));
+        var rules = new FakeRuleStore();
+        return (browsers, extractor, rules, new EditBrowserCommand(browsers, extractor, rules));
     }
 
     [Fact]
     public void Rename_KeepsIdProgramIconAndPlace_AndExtractsNothing()
     {
-        var (browsers, extractor, command) = Setup();
+        var (browsers, extractor, _, command) = Setup();
 
         var saved = command.Handle("firefox", "  Play  ", "/usr/bin/firefox");
 
@@ -33,7 +35,7 @@ public class EditBrowserCommandTests
     [Fact]
     public void AnotherProgram_GetsItsIcon_KeepsIdNameAndPlace()
     {
-        var (browsers, extractor, command) = Setup();
+        var (browsers, extractor, _, command) = Setup();
         const string flatpak = "/var/lib/flatpak/exports/bin/org.mozilla.firefox"; // another file name: Add can't match it
         extractor.IconPathsById["firefox"] = "icons/firefox-new.png";
 
@@ -47,7 +49,7 @@ public class EditBrowserCommandTests
     [Fact]
     public void AnotherProgram_WithoutAnIcon_KeepsTheOldIcon()
     {
-        var (browsers, extractor, command) = Setup(); // the fake extracts nothing for "firefox"
+        var (browsers, extractor, _, command) = Setup(); // the fake extracts nothing for "firefox"
 
         command.Handle("firefox", "Mozilla Firefox", "/opt/firefox/firefox");
 
@@ -58,7 +60,7 @@ public class EditBrowserCommandTests
     [Fact]
     public void SameProgram_WrittenInAnotherCase_IsNotAnotherProgram()
     {
-        var (_, extractor, command) = Setup();
+        var (_, extractor, _, command) = Setup();
 
         command.Handle("chrome", "Google Chrome", "/FAKE/Google/Chrome.exe");
 
@@ -68,7 +70,7 @@ public class EditBrowserCommandTests
     [Fact]
     public void ProgramOfAnotherBrowser_IsRefused_NothingChanges()
     {
-        var (browsers, extractor, command) = Setup();
+        var (browsers, extractor, _, command) = Setup();
 
         var saved = command.Handle("firefox", "Mozilla Firefox", "/fake/google/chrome.exe");
 
@@ -80,11 +82,36 @@ public class EditBrowserCommandTests
     [Fact]
     public void UnknownId_IsRefused_NothingChanges()
     {
-        var (browsers, _, command) = Setup();
+        var (browsers, _, _, command) = Setup();
 
         var saved = command.Handle("opera", "Opera", "/fake/opera/opera.exe");
 
         Assert.False(saved);
         Assert.Equal(new[] { Chrome, Firefox }, browsers.Browsers);
+    }
+
+    // ---- Rules follow a rename (ADR-0025) ----
+
+    [Fact]
+    public void Rename_RenamesTheBrowserInTheRulesThatNameIt()
+    {
+        var (_, _, rules, command) = Setup();
+        rules.Text = "host(a) -> \"Mozilla Firefox\"\nhost(b) -> \"Google Chrome\"";
+
+        command.Handle("firefox", "Play", "/usr/bin/firefox");
+
+        Assert.Equal("host(a) -> \"Play\"\nhost(b) -> \"Google Chrome\"", rules.Text);
+    }
+
+    [Fact]
+    public void Rename_WhenAnotherBrowserHadTheSameName_LeavesTheRulesAlone()
+    {
+        var (browsers, _, rules, command) = Setup();
+        browsers.Browsers.Add(new Browser("firefox-2", "Mozilla Firefox", "/fake/tor/firefox.exe", null));
+        rules.Text = "host(a) -> \"Mozilla Firefox\""; // skipped as ambiguous: which one it meant is unknown
+
+        command.Handle("firefox-2", "Tor Browser", "/fake/tor/firefox.exe");
+
+        Assert.Equal("host(a) -> \"Mozilla Firefox\"", rules.Text);
     }
 }
