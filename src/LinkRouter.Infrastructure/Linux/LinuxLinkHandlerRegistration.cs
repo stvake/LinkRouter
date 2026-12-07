@@ -19,6 +19,8 @@ namespace LinkRouter.Infrastructure.Linux;
 /// takes local .html files, which Link Router can't open.</item>
 /// </list>
 /// Unregistering gives links back to the previous default, then deletes the entry.
+/// If registering can't make the app the default, the entry is put back as it
+/// was, so the status never shows a registration that doesn't receive links.
 /// </summary>
 public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
 {
@@ -60,8 +62,11 @@ public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
         if (executablePath.IndexOfAny(new[] { '"', '`', '$', '\\', '\n', '\r' }) >= 0)
             return false;
 
+        string? entryBefore; // the entry as it was, to put back if this fails; null = there was none
         try
         {
+            entryBefore = File.Exists(EntryPath) ? File.ReadAllText(EntryPath) : null;
+
             // The default from before the first registration: registering again
             // (e.g. after a move) finds our own entry as the default, so the
             // value already stored is kept.
@@ -94,7 +99,35 @@ public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
         }
 
         RefreshDesktopDatabase();
-        return Run("xdg-mime", new[] { "default", EntryId }.Concat(LinkTypes)) is not null;
+        if (Run("xdg-mime", new[] { "default", EntryId }.Concat(LinkTypes)) is not null)
+            return true;
+
+        // Not made the default (e.g. xdg-mime is missing). Without this, the new
+        // entry would stay, and the status would read "registered" next to the
+        // "couldn't register" warning.
+        RestoreEntry(entryBefore);
+        RefreshDesktopDatabase();
+        return false;
+    }
+
+    /// <summary>
+    /// Puts our entry back as it was before a failed registration: the earlier
+    /// entry (registering again, e.g. after a move, keeps the registration that
+    /// worked), or none.
+    /// </summary>
+    private static void RestoreEntry(string? entryBefore)
+    {
+        try
+        {
+            if (entryBefore is null)
+                File.Delete(EntryPath); // no error if it isn't there
+            else
+                SafeFile.WriteAllTextAtomically(EntryPath, entryBefore);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // Left as written; the status may then show this copy as registered.
+        }
     }
 
     public bool Unregister()
