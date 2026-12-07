@@ -6,8 +6,9 @@ namespace LinkRouter.Core.Application.UseCases.Suggestion;
 
 /// <summary>
 /// Command (CQS): performs the user's choice. Launches the chosen browser and,
-/// only if that succeeded, appends the choice to the history log. Returns
-/// only whether it worked, no data.
+/// only if that succeeded, records the choice in the history log, which keeps
+/// only the recent choices per domain (ADR-0026). Returns only whether it
+/// worked, no data.
 /// </summary>
 public sealed class RecordChoiceCommand
 {
@@ -39,7 +40,18 @@ public sealed class RecordChoiceCommand
         if (!launched)
             return false;
 
-        _preferences.AppendHistoryEntry(new LinkOpenedEvent(link.Domain, browser.Id, link.ClickedAtUtc));
+        var entry = new LinkOpenedEvent(link.Domain, browser.Id, link.ClickedAtUtc);
+
+        // Usually the new entry is simply appended. When it pushes an older
+        // choice for its domain out (or the history still holds entries from
+        // before trimming existed), the history is rewritten without them.
+        var history = _preferences.LoadHistory();
+        var kept = HistoryTrim.KeepRecent(history.Append(entry).ToList());
+        if (kept.Count == history.Count + 1)
+            _preferences.AppendHistoryEntry(entry);
+        else
+            _preferences.ReplaceHistory(kept);
+
         return true;
     }
 }

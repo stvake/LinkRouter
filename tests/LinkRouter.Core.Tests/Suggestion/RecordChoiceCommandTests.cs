@@ -1,6 +1,7 @@
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.UseCases.Suggestion;
 using LinkRouter.Core.Domain.Browsers;
+using LinkRouter.Core.Domain.Suggestion;
 using LinkRouter.Core.Tests.Fakes;
 using Xunit;
 
@@ -67,5 +68,46 @@ public class RecordChoiceCommandTests
         Assert.False(result);
         Assert.Null(launcher.LastLaunch);
         Assert.Empty(preferences.History);
+    }
+
+    // ---- Only the recent choices per domain are kept (ADR-0026) ----
+
+    [Fact]
+    public void FewChoicesForTheDomain_TheNewOneIsAppended_NothingIsRewritten()
+    {
+        var browsers = new FakeBrowserRepository();
+        browsers.Add(Chrome);
+        var preferences = new FakePreferenceStore();
+        var earlier = new LinkOpenedEvent("github.com", "chrome", Now.AddDays(-1));
+        preferences.History.Add(earlier);
+        var command = new RecordChoiceCommand(browsers, preferences, new FakeBrowserLauncher());
+
+        command.Handle(Link, "chrome");
+
+        Assert.Equal(new[] { earlier, new LinkOpenedEvent("github.com", "chrome", Now) }, preferences.History);
+        Assert.Equal(0, preferences.ReplaceCount);
+    }
+
+    [Fact]
+    public void SixthChoiceForTheDomain_DropsItsOldestChoice_OtherDomainsStay()
+    {
+        var browsers = new FakeBrowserRepository();
+        browsers.Add(Chrome);
+        var preferences = new FakePreferenceStore();
+        var earlier = Enumerable.Range(1, 5) // 1 to 5 days ago, newest first
+            .Select(day => new LinkOpenedEvent("github.com", "chrome", Now.AddDays(-day)))
+            .ToList();
+        var reddit = new LinkOpenedEvent("reddit.com", "chrome", Now.AddDays(-30));
+        preferences.History.AddRange(earlier);
+        preferences.History.Add(reddit);
+        var command = new RecordChoiceCommand(browsers, preferences, new FakeBrowserLauncher());
+
+        command.Handle(Link, "chrome");
+
+        // The choice from 5 days ago is gone; the order of the rest is kept.
+        Assert.Equal(
+            earlier.Take(4).Append(reddit).Append(new LinkOpenedEvent("github.com", "chrome", Now)),
+            preferences.History);
+        Assert.Equal(1, preferences.ReplaceCount);
     }
 }

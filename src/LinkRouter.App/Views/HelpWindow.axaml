@@ -44,7 +44,7 @@
 
         <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Suggested browser">
           <StackPanel Spacing="6">
-            <TextBlock Text="Link Router remembers which browser you choose for each site. When most of your last five choices for a site were the same browser, that browser is selected in advance. It is never opened on its own." />
+            <TextBlock Text="Link Router remembers which browser you choose for each site, but only your last five choices for each site. When most of them were the same browser, that browser is selected in advance. It is never opened on its own." />
             <TextBlock Text="A site is the link's address without &quot;www.&quot;, so m.youtube.com and youtube.com count as different sites. Sites on the excluded list never get a browser selected in advance." />
             <TextBlock Text="Rules, if you write any, are checked before all of this (see Rules)." />
           </StackPanel>

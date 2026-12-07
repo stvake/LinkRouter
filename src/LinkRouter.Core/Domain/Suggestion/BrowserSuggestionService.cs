@@ -16,7 +16,7 @@ public static class BrowserSuggestionService
     /// choices. If the recent choices are split, there is no suggestion.
     /// </summary>
     /// <param name="domain">Domain of the clicked link, already normalized (lowercase, no "www.").</param>
-    /// <param name="history">The full append-only history log, in any order.</param>
+    /// <param name="history">The history log (ADR-0009, trimmed by <see cref="HistoryTrim"/>), in any order.</param>
     /// <param name="excludedDomains">Domains the user never wants pre-selected.</param>
     /// <param name="knownBrowserIds">Ids of the browsers still configured; history for removed browsers is ignored.</param>
     /// <returns>The id of the browser to pre-select, or null if none should be.</returns>

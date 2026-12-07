@@ -6,7 +6,8 @@ namespace LinkRouter.Infrastructure.Storage;
 
 /// <summary>
 /// Adapter for <see cref="IPreferenceStore"/>: the history log in
-/// <c>history.jsonl</c> (JSON Lines: one entry per line, only ever appended to)
+/// <c>history.jsonl</c> (JSON Lines: one entry per line; a new entry is
+/// appended, and dropping old ones rewrites the file, ADR-0026)
 /// and the exclude list in <c>excluded-domains.json</c> (a JSON array).
 /// Damaged data never stops the app: a damaged history line is skipped, and a
 /// damaged exclude list reads as the domains that could be read (possibly
@@ -56,6 +57,13 @@ public sealed class JsonPreferenceStore : IPreferenceStore
     {
         // One compact JSON object per line; nothing already in the file is rewritten.
         File.AppendAllText(_historyFilePath, JsonSerializer.Serialize(entry) + "\n");
+    }
+
+    public void ReplaceHistory(IReadOnlyList<LinkOpenedEvent> entries)
+    {
+        // Damaged lines aren't carried over: every read skipped them anyway.
+        var lines = string.Concat(entries.Select(e => JsonSerializer.Serialize(e) + "\n"));
+        SafeFile.WriteAllTextAtomically(_historyFilePath, lines);
     }
 
     public IReadOnlySet<string> LoadExcludedDomains() => ReadExcludedDomains().Domains;

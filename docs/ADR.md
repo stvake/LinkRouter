@@ -10,10 +10,10 @@
 | 0006 | Short-lived process per link click, no resident background app | Accepted |
 | 0007 | DTOs between the app and the use cases | Accepted |
 | 0008 | Functional core: browser suggestion as a pure function | Accepted, amended by 0016 |
-| 0009 | Append-only history log as the source of truth for preferences | Accepted |
+| 0009 | Append-only history log as the source of truth for preferences | Accepted, amended by 0026 |
 | 0010 | Command/Query Separation for the use cases | Accepted |
 | 0011 | Unit tests on Core with hand-written fakes | Accepted |
-| 0012 | Local JSON files next to the executable | Accepted, amended by 0014 |
+| 0012 | Local JSON files next to the executable | Accepted, amended by 0014, 0026 |
 | 0013 | Manual wiring in a composition root, no DI container | Accepted |
 | 0014 | Browser icons extracted once, when a browser is added | Accepted, amended by 0023 |
 | 0015 | Damaged data and interrupted writes never stop links from opening | Accepted |
@@ -27,6 +27,7 @@
 | 0023 | Browser icons on Linux come from the hicolor icon theme | Accepted |
 | 0024 | Per-user registration as the link handler on Linux, which makes the app the default | Accepted |
 | 0025 | Renaming a browser renames it in the rules | Accepted |
+| 0026 | The history keeps only the recent choices per domain | Accepted |
 
 ---
 
@@ -227,7 +228,7 @@ The app has to receive every clicked http/https link. Two models:
 
 ## ADR-0009: Append-only history log as the source of truth for preferences
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0026 (old entries are dropped)
 - **Date:** 2026-10-11
 
 ### Context
@@ -301,7 +302,7 @@ The first only reads state; the second starts a process and writes history. Mixi
 
 ## ADR-0012: Local JSON files next to the executable
 
-- **Status:** Accepted, amended by ADR-0014 (icons are stored as PNG in data/icons/)
+- **Status:** Accepted, amended by ADR-0014 (icons are stored as PNG in data/icons/) and ADR-0026 (dropping old history entries rewrites `history.jsonl`)
 - **Date:** 2026-10-12
 
 ### Context
@@ -713,3 +714,33 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (−) The app now also writes the rules text, not only the user: when a rename changes the saved rules, unsaved edits in the settings window's rules box are replaced by the saved rules; the edit dialog says so beforehand.
 - (−) Lines that aren't valid rules aren't updated, even if they mention the old name.
 - (−) Renaming to a name another browser already has makes the renamed rules ambiguous, so they are skipped; the edit dialog warns about a shared name.
+
+---
+
+## ADR-0026: The history keeps only the recent choices per domain
+
+- **Status:** Accepted, amends ADR-0009, ADR-0012
+- **Date:** 2026-12-04
+
+### Context
+- ADR-0009 keeps every choice forever, so `history.jsonl` becomes a full timeline of which sites were opened from other apps (mail, chat, documents) and when. It is a plain file, readable by anyone logged in as the user.
+- Since ADR-0016, the suggestion looks only at the 5 most recent choices per domain; everything older affects nothing.
+- Options considered:
+  - **Encrypt the history:** a password doesn't fit a new process per click (ADR-0006: there is nowhere to keep an unlocked key, and a prompt per link would defeat the start-up goal); a key built into the program only hides the data, since the program and its code are public; encryption tied to the OS account (DPAPI on Windows, the keyring on Linux) protects only against other accounts and a stolen disk, which file permissions and disk encryption already cover, and needs different, partly unreliable mechanisms on the two systems. Browsers don't encrypt their own history either.
+  - **Keep everything (ADR-0009 as it is):** a different suggestion rule could still use the whole past, at the cost of keeping it.
+  - **Keep only what the suggestion uses:** the file stops being a timeline.
+
+### Decision
+- The history keeps, per domain, only the most recent choices the suggestion looks at (its window, 5 since ADR-0016); older entries are deleted. This amends ADR-0009's "never modified or deleted": entries are still never modified, but old ones are dropped.
+- The choice of entries to keep is a pure function in Core's domain, next to the suggestion, and uses the suggestion's window, so the two can't drift apart. It counts every choice for the domain, including choices of browsers that were removed since.
+- Trimming happens when a choice is recorded, never when the history is read (ADR-0010: reading has no side effects). A new entry is still appended when nothing has to go; otherwise the history is rewritten in one step (ADR-0015's atomic rewrite). This amends ADR-0012, where a new entry never rewrites the file. A history from before this decision is trimmed by the next recorded choice.
+- No encryption: the history stays plain JSON Lines, readable and fixable by hand (ADR-0012).
+
+### Consequences
+- (+) The history holds at most 5 entries per domain: which browser was chosen for a site recently, not every visit with its time.
+- (+) The file stays small, and reading it stays cheap, however long the app is used.
+- (+) Suggestions are unchanged while all recent choices are of configured browsers.
+- (−) A different suggestion rule can no longer use older history (ADR-0009's and ADR-0016's "the rule can change and applies to the whole past" now covers only the kept entries).
+- (−) Removed browsers' recent choices still take places among the 5, so after removing a browser, a domain can have fewer usable choices until new ones are made; before, older choices of configured browsers filled in.
+- (−) Recording a choice for a frequently used site usually rewrites the file. It is small, and it happens after the browser was started.
+- (−) Two popups recording a choice at almost the same moment can now lose one of the two entries, since a rewrite can replace an append made in between; ADR-0012 already accepted unprotected concurrent writes.
