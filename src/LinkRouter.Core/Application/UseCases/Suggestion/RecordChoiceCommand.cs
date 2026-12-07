@@ -29,6 +29,8 @@ public sealed class RecordChoiceCommand
     /// <returns>
     /// False if the browser isn't configured or couldn't be launched
     /// (e.g. its executable no longer exists); nothing is recorded then.
+    /// True once the browser was launched, even if the choice couldn't be
+    /// recorded: the link is open, and only this one entry is missing.
     /// </returns>
     public bool Handle(LinkDto link, string chosenBrowserId)
     {
@@ -45,6 +47,8 @@ public sealed class RecordChoiceCommand
         // Usually the new entry is simply appended. When it pushes an older
         // choice for its domain out (or the history still holds entries from
         // before trimming existed), the history is rewritten without them.
+        // Either write may fail (e.g. another popup is using the file); that
+        // is ignored: the browser is already open.
         var history = _preferences.LoadHistory();
         var kept = HistoryTrim.KeepRecent(history.Append(entry).ToList());
         if (kept.Count == history.Count + 1)

@@ -29,10 +29,27 @@ public sealed class JsonPreferenceStore : IPreferenceStore
 
     public IReadOnlyList<LinkOpenedEvent> LoadHistory()
     {
-        if (!File.Exists(_historyFilePath))
+        try
+        {
+            return ReadHistory();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // E.g. another popup is appending to it right now: Windows doesn't let
+            // a file be read while it is open for writing. Counts as no history
+            // this once, rather than stopping the link from opening (ADR-0015).
+            // Entries read before the failure are dropped too, so the caller
+            // never rewrites the history from a part of it.
             return Array.Empty<LinkOpenedEvent>();
+        }
+    }
 
+    private List<LinkOpenedEvent> ReadHistory()
+    {
         var history = new List<LinkOpenedEvent>();
+        if (!File.Exists(_historyFilePath))
+            return history;
+
         foreach (var line in File.ReadLines(_historyFilePath))
         {
             if (string.IsNullOrWhiteSpace(line))
@@ -53,17 +70,35 @@ public sealed class JsonPreferenceStore : IPreferenceStore
         return history;
     }
 
-    public void AppendHistoryEntry(LinkOpenedEvent entry)
+    public bool AppendHistoryEntry(LinkOpenedEvent entry)
     {
-        // One compact JSON object per line; nothing already in the file is rewritten.
-        File.AppendAllText(_historyFilePath, JsonSerializer.Serialize(entry) + "\n");
+        try
+        {
+            // One compact JSON object per line; nothing already in the file is rewritten.
+            File.AppendAllText(_historyFilePath, JsonSerializer.Serialize(entry) + "\n");
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false; // e.g. another popup is reading or rewriting the file right now
+        }
     }
 
-    public void ReplaceHistory(IReadOnlyList<LinkOpenedEvent> entries)
+    public bool ReplaceHistory(IReadOnlyList<LinkOpenedEvent> entries)
     {
         // Damaged lines aren't carried over: every read skipped them anyway.
         var lines = string.Concat(entries.Select(e => JsonSerializer.Serialize(e) + "\n"));
-        SafeFile.WriteAllTextAtomically(_historyFilePath, lines);
+        try
+        {
+            SafeFile.WriteAllTextAtomically(_historyFilePath, lines);
+            return true;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // E.g. on Windows, replacing a file another popup is reading fails.
+            // The original is untouched: the new content only reached the temporary file.
+            return false;
+        }
     }
 
     public IReadOnlySet<string> LoadExcludedDomains() => ReadExcludedDomains().Domains;

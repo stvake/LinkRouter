@@ -9,17 +9,24 @@ namespace LinkRouter.Core.Application.Ports;
 /// </summary>
 public interface IPreferenceStore
 {
+    /// <returns>
+    /// The history; empty if there is none, or if it can't be read right now
+    /// (e.g. another popup is writing to it). Never a part of it: a caller may
+    /// rewrite the history from what it read.
+    /// </returns>
     IReadOnlyList<LinkOpenedEvent> LoadHistory();
 
     /// <summary>Adds one entry at the end, without rewriting the rest.</summary>
-    void AppendHistoryEntry(LinkOpenedEvent entry);
+    /// <returns>False if it couldn't be written (e.g. the file is in use by another popup).</returns>
+    bool AppendHistoryEntry(LinkOpenedEvent entry);
 
     /// <summary>
     /// Replaces the whole history with these entries in one step, so it is
     /// never left half-written. Used to drop old entries (ADR-0026), and with
     /// no entries to clear the history.
     /// </summary>
-    void ReplaceHistory(IReadOnlyList<LinkOpenedEvent> entries);
+    /// <returns>False if it couldn't be written; the history is then unchanged.</returns>
+    bool ReplaceHistory(IReadOnlyList<LinkOpenedEvent> entries);
 
     IReadOnlySet<string> LoadExcludedDomains();
 

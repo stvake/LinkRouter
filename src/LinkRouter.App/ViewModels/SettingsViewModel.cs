@@ -231,8 +231,9 @@ public sealed class SettingsViewModel : ViewModelBase
     /// </summary>
     public void ClearHistory()
     {
-        _clearHistory.Handle();
-        HistoryMessage = "History cleared.";
+        HistoryMessage = _clearHistory.Handle()
+            ? "History cleared."
+            : "Couldn't clear the history right now. Try again.";
     }
 
     // ---- Rules ----

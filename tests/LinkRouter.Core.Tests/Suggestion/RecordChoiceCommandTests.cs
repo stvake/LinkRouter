@@ -70,6 +70,22 @@ public class RecordChoiceCommandTests
         Assert.Empty(preferences.History);
     }
 
+    [Fact]
+    public void HistoryCantBeWritten_TheLaunchStillCountsAsDone()
+    {
+        var browsers = new FakeBrowserRepository();
+        browsers.Add(Chrome);
+        var preferences = new FakePreferenceStore { FailHistoryWrites = true }; // e.g. another popup is using the file
+        var launcher = new FakeBrowserLauncher();
+        var command = new RecordChoiceCommand(browsers, preferences, launcher);
+
+        var result = command.Handle(Link, "chrome");
+
+        Assert.True(result); // the browser is open: the popup closes as usual
+        Assert.Equal(Chrome, launcher.LastLaunch?.Browser);
+        Assert.Empty(preferences.History);
+    }
+
     // ---- Only the recent choices per domain are kept (ADR-0026) ----
 
     [Fact]
