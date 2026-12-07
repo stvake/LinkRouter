@@ -1,5 +1,6 @@
 using LinkRouter.Core.Application.UseCases.Browsers;
 using LinkRouter.Core.Domain.Browsers;
+using LinkRouter.Core.Domain.Suggestion;
 using LinkRouter.Core.Tests.Fakes;
 using Xunit;
 
@@ -20,16 +21,28 @@ public class AddBrowsersCommandTests
     /// detected again counts as moved.
     /// </summary>
     private static (FakeBrowserRepository Browsers, FakeIconExtractor Extractor, FakeFileSystem FileSystem, AddBrowsersCommand Command)
-        Setup(IEnumerable<Browser> configured, params DetectedBrowser[] detected)
+        Setup(IEnumerable<Browser> configured, params DetectedBrowser[] detected) =>
+        SetupWithHistory(Array.Empty<LinkOpenedEvent>(), configured, detected);
+
+    /// <summary>The same, with a history (e.g. choices of a browser removed since).</summary>
+    private static (FakeBrowserRepository Browsers, FakeIconExtractor Extractor, FakeFileSystem FileSystem, AddBrowsersCommand Command)
+        SetupWithHistory(IEnumerable<LinkOpenedEvent> history, IEnumerable<Browser> configured, params DetectedBrowser[] detected)
     {
         var browsers = new FakeBrowserRepository();
         browsers.Browsers.AddRange(configured);
+        var preferences = new FakePreferenceStore();
+        preferences.History.AddRange(history);
         var detector = new FakeBrowserAutoDetector();
         detector.Browsers.AddRange(detected);
         var extractor = new FakeIconExtractor();
         var fileSystem = new FakeFileSystem();
-        return (browsers, extractor, fileSystem, new AddBrowsersCommand(browsers, detector, extractor, fileSystem));
+        return (browsers, extractor, fileSystem,
+            new AddBrowsersCommand(browsers, preferences, detector, extractor, fileSystem));
     }
+
+    /// <summary>A choice of a browser with id "chrome", which is no longer configured.</summary>
+    private static readonly LinkOpenedEvent RemovedChromesChoice =
+        new("github.com", "chrome", new DateTimeOffset(2026, 1, 15, 12, 0, 0, TimeSpan.Zero));
 
     [Fact]
     public void NewBrowsers_AreAddedWithIdsFromExecutableNamesAndIcons()
@@ -206,7 +219,30 @@ public class AddBrowsersCommandTests
         Assert.Empty(extractor.RequestedIds);
     }
 
+    [Fact]
+    public void IdStillInTheHistory_IsNotGivenAgain()
+    {
+        // Chrome was removed, but its choices are still in the history: a newly
+        // detected Chrome mustn't take them over (ADR-0027).
+        var (browsers, _, _, command) = SetupWithHistory(new[] { RemovedChromesChoice }, Array.Empty<Browser>(), DetectedChrome);
+
+        command.AddDetected();
+
+        Assert.Equal("chrome-2", Assert.Single(browsers.Browsers).Id);
+    }
+
     // ---- AddManually ----
+
+    [Fact]
+    public void AddManually_IdStillInTheHistory_IsNotGivenAgain()
+    {
+        // The case that made it matter: Chromium, also chrome.exe, added after Chrome was removed.
+        var (browsers, _, _, command) = SetupWithHistory(new[] { RemovedChromesChoice }, Array.Empty<Browser>());
+
+        command.AddManually("/fake/chromium/chrome.exe", "Chromium", browserIdToUpdate: null);
+
+        Assert.Equal("chrome-2", Assert.Single(browsers.Browsers).Id);
+    }
 
     [Fact]
     public void AddManually_NewExecutable_IsAddedWithANewIdAndIcon()

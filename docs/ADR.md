@@ -28,6 +28,7 @@
 | 0024 | Per-user registration as the link handler on Linux, which makes the app the default | Accepted |
 | 0025 | Renaming a browser renames it in the rules | Accepted |
 | 0026 | The history keeps only the recent choices per domain | Accepted |
+| 0027 | A removed browser's id isn't given again while the history holds it | Accepted |
 
 ---
 
@@ -744,3 +745,29 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (−) Removed browsers' recent choices still take places among the 5, so after removing a browser, a domain can have fewer usable choices until new ones are made; before, older choices of configured browsers filled in.
 - (−) Recording a choice for a frequently used site usually rewrites the file. It is small, and it happens after the browser was started.
 - (−) Two popups recording a choice at almost the same moment can now lose one of the two entries, since a rewrite can replace an append made in between; ADR-0012 already accepted unprotected concurrent writes.
+
+---
+
+## ADR-0027: A removed browser's id isn't given again while the history holds it
+
+- **Status:** Accepted
+- **Date:** 2026-12-07
+
+### Context
+- The history refers to browsers by id (ADR-0009), and removing a browser keeps its choices (ADR-0016 ignores them while no configured browser has that id).
+- A new id is the executable name with the first free suffix (ADR-0017). Free meant "not configured", so a removed browser's id could be given again: after removing Chrome (`chrome`), adding Chromium, also `chrome.exe`, gave it `chrome`, and Chrome's choices then pre-selected Chromium.
+- Since ADR-0026, up to 5 of those choices per domain stay in the history.
+- Options considered:
+  - **Keep reusing ids:** a re-added Chrome gets its old choices back, but so does any other browser with the same executable name.
+  - **Delete a browser's choices when it is removed:** frees the id cleanly and stores less, but removing a browser would then also undo its learning, which the specification keeps, and the remove use case would write to the history.
+  - **Treat the ids in the history as taken:** nothing is deleted, and an id is free again only once no choice refers to it.
+
+### Decision
+- When a new browser gets an id, the ids the history still holds count as taken, like those of configured browsers. The rule for building ids (ADR-0017) is unchanged.
+- An id becomes free again once the history no longer holds it: its choices were trimmed away (ADR-0026) or the history was cleared.
+
+### Consequences
+- (+) Choices always belong to the browser that was chosen; a new browser never inherits another one's pre-selections.
+- (+) Nothing is deleted, and removing a browser stays as cheap as before.
+- (−) A browser removed and added again gets a new id (`chrome-2`) and starts learning from scratch; its old choices stay, unused, until they are trimmed away.
+- (−) Adding a browser now also reads the history. If it can't be read at that moment, it counts as empty (see the history's error handling), and an id held only there could be given again.

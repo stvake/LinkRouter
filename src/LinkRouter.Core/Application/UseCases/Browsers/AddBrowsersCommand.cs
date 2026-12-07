@@ -10,22 +10,27 @@ namespace LinkRouter.Core.Application.UseCases.Browsers;
 /// here, once, so a click never pays for it.
 /// A browser that is already configured is updated instead of added a second
 /// time; which one that is, and the id of a new one, follow
-/// <see cref="BrowserIdentity"/> (ADR-0017).
+/// <see cref="BrowserIdentity"/> (ADR-0017). A new id is never one the history
+/// still holds, so a new browser never takes over a removed one's choices
+/// (ADR-0027).
 /// </summary>
 public sealed class AddBrowsersCommand
 {
     private readonly IBrowserRepository _browsers;
+    private readonly IPreferenceStore _preferences;
     private readonly IBrowserAutoDetector _autoDetector;
     private readonly IIconExtractor _iconExtractor;
     private readonly IFileSystem _fileSystem;
 
     public AddBrowsersCommand(
         IBrowserRepository browsers,
+        IPreferenceStore preferences,
         IBrowserAutoDetector autoDetector,
         IIconExtractor iconExtractor,
         IFileSystem fileSystem)
     {
         _browsers = browsers;
+        _preferences = preferences;
         _autoDetector = autoDetector;
         _iconExtractor = iconExtractor;
         _fileSystem = fileSystem;
@@ -53,6 +58,7 @@ public sealed class AddBrowsersCommand
         // The configured browsers, plus those added in this run, so that new
         // ids are checked against all of them.
         var current = _browsers.GetAll().ToList();
+        var historyIds = HistoryIds();
 
         // Browsers added or updated in this run aren't matched again. The
         // detector reports each browser once, so a second executable with the
@@ -81,7 +87,7 @@ public sealed class AddBrowsersCommand
             }
             else if (moved.Count == 0)
             {
-                var id = BrowserIdentity.NewId(detected.ExecutablePath, current.Select(b => b.Id));
+                var id = BrowserIdentity.NewId(detected.ExecutablePath, current.Select(b => b.Id).Concat(historyIds));
                 var added = Add(new Browser(id, detected.Name, detected.ExecutablePath, IconPath: null));
                 current.Add(added);
                 handledIds.Add(added.Id);
@@ -121,7 +127,7 @@ public sealed class AddBrowsersCommand
         }
         else
         {
-            var id = BrowserIdentity.NewId(executablePath, configured.Select(b => b.Id));
+            var id = BrowserIdentity.NewId(executablePath, configured.Select(b => b.Id).Concat(HistoryIds()));
             Add(new Browser(id, BrowserName.Clean(name, executablePath), executablePath, IconPath: null));
         }
     }
@@ -140,6 +146,14 @@ public sealed class AddBrowsersCommand
             .ToList();
         return sameName.Count == 1 ? sameName[0] : null;
     }
+
+    /// <summary>
+    /// The ids the history still holds. Removed browsers' ids stay among them
+    /// until their choices are trimmed away (ADR-0026) or the history is
+    /// cleared, so they aren't given to a new browser (ADR-0027).
+    /// </summary>
+    private HashSet<string> HistoryIds() =>
+        _preferences.LoadHistory().Select(e => e.BrowserId).ToHashSet();
 
     private Browser Add(Browser browser)
     {
