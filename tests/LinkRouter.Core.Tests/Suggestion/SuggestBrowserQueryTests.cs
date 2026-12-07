@@ -125,6 +125,17 @@ public class SuggestBrowserQueryTests
     }
 
     [Fact]
+    public void BrowserRule_WinsOverTheExcludeList()
+    {
+        var preferences = new FakePreferenceStore();
+        preferences.SetDomainExcluded("github.com", true); // the exclude list only stops the learned preference
+        var query = new SuggestBrowserQuery(
+            ChromeAndFirefox(), preferences, new FakeRuleStore { Text = "host(github.com) -> \"Chrome\"" });
+
+        Assert.Equal("chrome", SuggestedId(query.Handle(Link)));
+    }
+
+    [Fact]
     public void PathRule_IsCheckedAgainstTheLinksPath()
     {
         var query = QueryWithFirefoxHistory("path(/foo) -> \"Chrome\"\npath(/bar) -> exclude");

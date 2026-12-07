@@ -97,7 +97,7 @@
         <!-- Excluded sites: never get a pre-selected browser, whatever the history says. -->
         <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Excluded sites">
           <StackPanel Spacing="10">
-            <TextBlock Text="No browser is pre-selected for these sites."
+            <TextBlock Text="No browser is pre-selected for these sites, unless a rule selects one."
                        Opacity="0.7"
                        TextWrapping="Wrap" />
 

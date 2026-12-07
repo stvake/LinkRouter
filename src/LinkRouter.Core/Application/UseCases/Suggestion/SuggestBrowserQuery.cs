@@ -49,7 +49,9 @@ public sealed class SuggestBrowserQuery
         if (match is not null)
             return match.BrowserId; // null for "-> exclude": no pre-selection, the history isn't asked
 
-        // 2. No rule decided: the learned preference, unchanged (ADR-0016).
+        // 2. No rule decided: the learned preference (ADR-0016): the exclude list
+        //    first, then the majority of the recent choices. Neither applies when
+        //    a rule decided above, so a rule naming a browser beats the exclude list.
         return BrowserSuggestionService.SuggestBrowserId(
             link.Domain,
             _preferences.LoadHistory(),
