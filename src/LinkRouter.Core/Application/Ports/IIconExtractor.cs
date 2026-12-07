@@ -5,7 +5,8 @@ namespace LinkRouter.Core.Application.Ports;
 /// <summary>
 /// Gets a browser's icon from the system (the executable on Windows, the
 /// desktop entry on Linux) and stores it as a PNG in the app's data folder.
-/// Implemented per OS. Called once, when a browser is added, never on a click.
+/// Implemented per OS. Called when a browser is added, and again when its
+/// program is updated (re-detection, Add, Edit), never on a click.
 /// </summary>
 public interface IIconExtractor
 {

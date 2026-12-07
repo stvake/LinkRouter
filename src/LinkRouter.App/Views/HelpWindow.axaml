@@ -79,7 +79,7 @@
         </HeaderedContentControl>
 
         <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Excluded sites">
-          <TextBlock Text="Type a site, like youtube.com, or paste a link to it. No browser is selected in advance for these sites." />
+          <TextBlock Text="Type a site, like youtube.com, or paste a link to it. No browser is selected in advance for these sites, unless a rule selects one." />
         </HeaderedContentControl>
 
         <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Using Link Router for links">

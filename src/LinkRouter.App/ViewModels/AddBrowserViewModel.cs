@@ -74,6 +74,10 @@ public sealed class AddBrowserViewModel : ViewModelBase
     /// <summary>Adds the executable as a new browser. Not offered when <see cref="IsSamePath"/>.</summary>
     public void Add() => _addBrowsers.AddManually(ExecutablePath, Name, browserIdToUpdate: null);
 
-    /// <summary>Updates the selected matching browser with this executable; it keeps its name.</summary>
+    /// <summary>
+    /// Updates the selected matching browser with this executable; it keeps its
+    /// name. <see cref="Name"/> is used only if that browser is gone by now, and
+    /// the executable is then added as a new browser instead.
+    /// </summary>
     public void Update() => _addBrowsers.AddManually(ExecutablePath, Name, SelectedMatch?.Id);
 }
