@@ -44,6 +44,8 @@ public partial class SettingsWindow : Window
 
     private void OnSaveRulesClick(object? sender, RoutedEventArgs e) => ViewModel?.SaveRules();
 
+    private void OnClearHistoryClick(object? sender, RoutedEventArgs e) => ViewModel?.ClearHistory();
+
     private void OnRegisterClick(object? sender, RoutedEventArgs e)
     {
         if (ViewModel?.LinkHandler?.Register() == true)

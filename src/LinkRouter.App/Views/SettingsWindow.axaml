@@ -127,6 +127,20 @@
           </StackPanel>
         </HeaderedContentControl>
 
+        <!-- History: the last choices per site, which the pre-selection learns from (ADR-0026).
+             Cleared at once, without asking, like Remove. -->
+        <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="History">
+          <StackPanel Spacing="10">
+            <TextBlock Text="Link Router keeps your last five choices for each site, to select a browser in advance. Clearing them doesn't change the browsers, rules or excluded sites."
+                       Opacity="0.7"
+                       TextWrapping="Wrap" />
+            <Button Content="Clear history" Click="OnClearHistoryClick" />
+            <TextBlock Text="{Binding HistoryMessage}"
+                       IsVisible="{Binding HistoryMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </HeaderedContentControl>
+
         <!-- Link handling: registering this copy of the app with the OS for http/https
              links. Hidden where the OS has no registration adapter (LinkHandler is
              null there). On Windows, Register and "Open Windows default apps" open

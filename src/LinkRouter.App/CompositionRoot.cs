@@ -73,6 +73,7 @@ internal static class CompositionRoot
         var removeBrowser = new RemoveBrowserCommand(browserRepository);
         var listExcludedDomains = new ListExcludedDomainsQuery(preferenceStore);
         var setDomainExcluded = new SetDomainExcludedCommand(preferenceStore);
+        var clearHistory = new ClearHistoryCommand(preferenceStore);
         var getRules = new GetRulesQuery(ruleStore);
         var saveRules = new SaveRulesCommand(ruleStore);
 
@@ -106,6 +107,7 @@ internal static class CompositionRoot
                 removeBrowser,
                 listExcludedDomains,
                 setDomainExcluded,
+                clearHistory,
                 getRules,
                 saveRules,
                 createLinkHandler?.Invoke()));

@@ -16,7 +16,8 @@ public interface IPreferenceStore
 
     /// <summary>
     /// Replaces the whole history with these entries in one step, so it is
-    /// never left half-written. Used to drop old entries (ADR-0026).
+    /// never left half-written. Used to drop old entries (ADR-0026), and with
+    /// no entries to clear the history.
     /// </summary>
     void ReplaceHistory(IReadOnlyList<LinkOpenedEvent> entries);
 

@@ -4,13 +4,14 @@ using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.UseCases.Browsers;
 using LinkRouter.Core.Application.UseCases.ExcludedDomains;
 using LinkRouter.Core.Application.UseCases.Rules;
+using LinkRouter.Core.Application.UseCases.Suggestion;
 
 namespace LinkRouter.App.ViewModels;
 
 /// <summary>
 /// View model for the settings window: the configured browsers, the excluded
-/// sites and the rules, and the actions on them; also the link-handler
-/// registration, in its own view model (<see cref="LinkHandler"/>).
+/// sites, the history and the rules, and the actions on them; also the
+/// link-handler registration, in its own view model (<see cref="LinkHandler"/>).
 /// Every change goes through a Core use case and is saved at once, after which
 /// the list is loaded again, so it always shows what is stored. The rules are
 /// the exception: they are edited as text and saved with a button.
@@ -24,6 +25,7 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly RemoveBrowserCommand _removeBrowser;
     private readonly ListExcludedDomainsQuery _listExcludedDomains;
     private readonly SetDomainExcludedCommand _setDomainExcluded;
+    private readonly ClearHistoryCommand _clearHistory;
     private readonly GetRulesQuery _getRules;
     private readonly SaveRulesCommand _saveRules;
 
@@ -31,6 +33,7 @@ public sealed class SettingsViewModel : ViewModelBase
     private string? _selectedExcludedDomain;
     private string _newExcludedDomain = "";
     private string? _excludeWarning;
+    private string? _historyMessage;
     private string _rulesText = "";
     private string _savedRulesText = "";
 
@@ -42,6 +45,7 @@ public sealed class SettingsViewModel : ViewModelBase
         RemoveBrowserCommand removeBrowser,
         ListExcludedDomainsQuery listExcludedDomains,
         SetDomainExcludedCommand setDomainExcluded,
+        ClearHistoryCommand clearHistory,
         GetRulesQuery getRules,
         SaveRulesCommand saveRules,
         LinkHandlerViewModel? linkHandler)
@@ -53,6 +57,7 @@ public sealed class SettingsViewModel : ViewModelBase
         _removeBrowser = removeBrowser;
         _listExcludedDomains = listExcludedDomains;
         _setDomainExcluded = setDomainExcluded;
+        _clearHistory = clearHistory;
         _getRules = getRules;
         _saveRules = saveRules;
         LinkHandler = linkHandler;
@@ -209,6 +214,25 @@ public sealed class SettingsViewModel : ViewModelBase
             ExcludedDomains.Add(domain);
 
         SelectedExcludedDomain = null;
+    }
+
+    // ---- History ----
+
+    /// <summary>Shown under the button after the history was cleared. Null = nothing to show.</summary>
+    public string? HistoryMessage
+    {
+        get => _historyMessage;
+        private set => SetField(ref _historyMessage, value);
+    }
+
+    /// <summary>
+    /// Deletes the history at once, without asking, like Remove: only the
+    /// learned pre-selections are lost, and they come back with new choices.
+    /// </summary>
+    public void ClearHistory()
+    {
+        _clearHistory.Handle();
+        HistoryMessage = "History cleared.";
     }
 
     // ---- Rules ----
