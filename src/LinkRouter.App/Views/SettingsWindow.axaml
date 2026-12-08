@@ -26,8 +26,8 @@
         <HeaderedContentControl Theme="{StaticResource SectionFrame}" Header="Browsers">
           <StackPanel Spacing="10">
             <!-- One row per configured browser: icon, name, and its executable path. -->
-            <ListBox ItemsSource="{Binding Browsers}"
-                     SelectedItem="{Binding SelectedBrowser, Mode=TwoWay}"
+            <ListBox ItemsSource="{Binding BrowsersSection.Browsers}"
+                     SelectedItem="{Binding BrowsersSection.SelectedBrowser, Mode=TwoWay}"
                      MaxHeight="300">
               <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="dtos:ConfiguredBrowserDto">
@@ -55,14 +55,14 @@
 
             <!-- "!" turns the count into "is it zero": shown only when the list is empty. -->
             <TextBlock Text="No browsers configured. Detect them, or add one by choosing its program."
-                       IsVisible="{Binding !Browsers.Count}"
+                       IsVisible="{Binding !BrowsersSection.Browsers.Count}"
                        Opacity="0.7"
                        TextWrapping="Wrap" />
 
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Button Content="Add" Click="OnAddClick" />
-              <Button Content="Edit" IsEnabled="{Binding HasSelectedBrowser}" Click="OnEditClick" />
-              <Button Content="Remove" IsEnabled="{Binding HasSelectedBrowser}" Click="OnRemoveClick" />
+              <Button Content="Edit" IsEnabled="{Binding BrowsersSection.HasSelectedBrowser}" Click="OnEditClick" />
+              <Button Content="Remove" IsEnabled="{Binding BrowsersSection.HasSelectedBrowser}" Click="OnRemoveClick" />
               <Button Content="Detect browsers" Click="OnDetectClick" />
             </StackPanel>
           </StackPanel>
@@ -78,7 +78,7 @@
                        TextWrapping="Wrap" />
 
             <!-- Monospace and not wrapped, so each rule stays on one line; long lines scroll sideways. -->
-            <TextBox Text="{Binding RulesText, Mode=TwoWay}"
+            <TextBox Text="{Binding RulesSection.RulesText, Mode=TwoWay}"
                      AcceptsReturn="True"
                      TextWrapping="NoWrap"
                      Height="110"
@@ -89,7 +89,7 @@
                      ScrollViewer.VerticalScrollBarVisibility="Auto" />
 
             <Button Content="Save rules"
-                    IsEnabled="{Binding HasUnsavedRules}"
+                    IsEnabled="{Binding RulesSection.HasUnsavedRules}"
                     Click="OnSaveRulesClick" />
           </StackPanel>
         </HeaderedContentControl>
@@ -101,27 +101,27 @@
                        Opacity="0.7"
                        TextWrapping="Wrap" />
 
-            <ListBox ItemsSource="{Binding ExcludedDomains}"
-                     SelectedItem="{Binding SelectedExcludedDomain, Mode=TwoWay}"
+            <ListBox ItemsSource="{Binding ExcludedSitesSection.ExcludedDomains}"
+                     SelectedItem="{Binding ExcludedSitesSection.SelectedExcludedDomain, Mode=TwoWay}"
                      MaxHeight="200"
-                     IsVisible="{Binding !!ExcludedDomains.Count}" />
+                     IsVisible="{Binding !!ExcludedSitesSection.ExcludedDomains.Count}" />
 
             <!-- The box is a column that takes the remaining width; the buttons keep their size. -->
             <Grid ColumnDefinitions="*,Auto,Auto">
               <TextBox x:Name="ExcludeBox"
                        Grid.Column="0"
-                       Text="{Binding NewExcludedDomain, Mode=TwoWay}"
+                       Text="{Binding ExcludedSitesSection.NewExcludedDomain, Mode=TwoWay}"
                        PlaceholderText="Site to exclude, e.g. youtube.com" />
               <Button Grid.Column="1" Margin="8,0,0,0" Content="Exclude" Click="OnExcludeClick" />
               <Button Grid.Column="2"
                       Margin="8,0,0,0"
                       Content="Remove"
-                      IsEnabled="{Binding CanRemoveExcludedDomain}"
+                      IsEnabled="{Binding ExcludedSitesSection.CanRemoveExcludedDomain}"
                       Click="OnRemoveExcludedClick" />
             </Grid>
 
-            <TextBlock Text="{Binding ExcludeWarning}"
-                       IsVisible="{Binding ExcludeWarning, Converter={x:Static ObjectConverters.IsNotNull}}"
+            <TextBlock Text="{Binding ExcludedSitesSection.ExcludeWarning}"
+                       IsVisible="{Binding ExcludedSitesSection.ExcludeWarning, Converter={x:Static ObjectConverters.IsNotNull}}"
                        Foreground="OrangeRed"
                        TextWrapping="Wrap" />
           </StackPanel>
@@ -135,8 +135,8 @@
                        Opacity="0.7"
                        TextWrapping="Wrap" />
             <Button Content="Clear history" Click="OnClearHistoryClick" />
-            <TextBlock Text="{Binding HistoryMessage}"
-                       IsVisible="{Binding HistoryMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+            <TextBlock Text="{Binding HistorySection.Message}"
+                       IsVisible="{Binding HistorySection.Message, Converter={x:Static ObjectConverters.IsNotNull}}"
                        TextWrapping="Wrap" />
           </StackPanel>
         </HeaderedContentControl>

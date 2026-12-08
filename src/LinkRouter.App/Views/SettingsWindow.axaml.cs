@@ -22,29 +22,29 @@ public partial class SettingsWindow : Window
         {
             if (e.Key != Key.Enter)
                 return;
-            ViewModel?.ExcludeNewDomain();
+            ViewModel?.ExcludedSitesSection.ExcludeNewDomain();
             e.Handled = true;
         };
     }
 
     private SettingsViewModel? ViewModel => DataContext as SettingsViewModel;
 
-    private void OnRemoveClick(object? sender, RoutedEventArgs e) => ViewModel?.RemoveSelected();
+    private void OnRemoveClick(object? sender, RoutedEventArgs e) => ViewModel?.BrowsersSection.RemoveSelected();
 
-    private void OnDetectClick(object? sender, RoutedEventArgs e) => ViewModel?.DetectBrowsers();
+    private void OnDetectClick(object? sender, RoutedEventArgs e) => ViewModel?.BrowsersSection.DetectBrowsers();
 
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
     // Static text, so no view model; closing it returns to the settings window.
     private async void OnHelpClick(object? sender, RoutedEventArgs e) => await new HelpWindow().ShowDialog(this);
 
-    private void OnExcludeClick(object? sender, RoutedEventArgs e) => ViewModel?.ExcludeNewDomain();
+    private void OnExcludeClick(object? sender, RoutedEventArgs e) => ViewModel?.ExcludedSitesSection.ExcludeNewDomain();
 
-    private void OnRemoveExcludedClick(object? sender, RoutedEventArgs e) => ViewModel?.RemoveSelectedExcludedDomain();
+    private void OnRemoveExcludedClick(object? sender, RoutedEventArgs e) => ViewModel?.ExcludedSitesSection.RemoveSelected();
 
-    private void OnSaveRulesClick(object? sender, RoutedEventArgs e) => ViewModel?.SaveRules();
+    private void OnSaveRulesClick(object? sender, RoutedEventArgs e) => ViewModel?.RulesSection.Save();
 
-    private void OnClearHistoryClick(object? sender, RoutedEventArgs e) => ViewModel?.ClearHistory();
+    private void OnClearHistoryClick(object? sender, RoutedEventArgs e) => ViewModel?.HistorySection.Clear();
 
     private void OnRegisterClick(object? sender, RoutedEventArgs e)
     {
@@ -74,11 +74,11 @@ public partial class SettingsWindow : Window
         if (executablePath is null)
             return; // the picker was cancelled
 
-        var dialog = new AddBrowserDialog { DataContext = viewModel.CreateAddBrowser(executablePath) };
+        var dialog = new AddBrowserDialog { DataContext = viewModel.BrowsersSection.CreateAddBrowser(executablePath) };
         var saved = await dialog.ShowDialog<bool>(this);
 
         if (saved)
-            viewModel.ReloadBrowsers();
+            viewModel.BrowsersSection.Reload();
     }
 
     /// <summary>Change the selected browser's name or program in a dialog.</summary>

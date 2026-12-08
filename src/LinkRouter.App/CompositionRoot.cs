@@ -101,17 +101,12 @@ internal static class CompositionRoot
             addBrowsers,
             isFirstRun,
             createSettings: () => new SettingsViewModel(
-                listBrowsers,
-                previewManualAdd,
-                addBrowsers,
-                editBrowser,
-                programInUse,
-                removeBrowser,
-                listExcludedDomains,
-                setDomainExcluded,
-                clearHistory,
-                getRules,
-                saveRules,
+                new BrowsersSectionViewModel(
+                    listBrowsers, previewManualAdd, addBrowsers, editBrowser, programInUse, removeBrowser
+                    ),
+                new RulesSectionViewModel(getRules, saveRules),
+                new ExcludedSitesSectionViewModel(listExcludedDomains, setDomainExcluded),
+                new HistorySectionViewModel(clearHistory),
                 createLinkHandler?.Invoke()));
     }
 }

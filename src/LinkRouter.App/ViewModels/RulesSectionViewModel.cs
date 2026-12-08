@@ -1,0 +1,57 @@
+using LinkRouter.Core.Application.UseCases.Rules;
+
+namespace LinkRouter.App.ViewModels;
+
+/// <summary>
+/// The settings window's "Rules" section. Unlike the other sections, the rules
+/// are edited as text and saved with a button; unsaved edits are lost when the
+/// window closes.
+/// </summary>
+public sealed class RulesSectionViewModel : ViewModelBase
+{
+    private readonly GetRulesQuery _getRules;
+    private readonly SaveRulesCommand _saveRules;
+
+    private string _rulesText = "";
+    private string _savedRulesText = "";
+
+    public RulesSectionViewModel(GetRulesQuery getRules, SaveRulesCommand saveRules)
+    {
+        _getRules = getRules;
+        _saveRules = saveRules;
+
+        Reload();
+    }
+
+    /// <summary>The rules as they are being edited; stored only by <see cref="Save"/>.</summary>
+    public string RulesText
+    {
+        get => _rulesText;
+        set
+        {
+            if (SetField(ref _rulesText, value))
+                OnPropertyChanged(nameof(HasUnsavedRules));
+        }
+    }
+
+    /// <summary>The text differs from what is stored; only then can it be saved.</summary>
+    public bool HasUnsavedRules => RulesText != _savedRulesText;
+
+    /// <summary>Saves the rules as written; lines that aren't valid rules are kept but ignored.</summary>
+    public void Save()
+    {
+        _saveRules.Handle(RulesText);
+        Reload();
+    }
+
+    /// <summary>
+    /// Shows the stored rules, replacing unsaved edits; also after a rename
+    /// changed them (<see cref="SettingsViewModel.ReloadAfterEdit"/>).
+    /// </summary>
+    public void Reload()
+    {
+        _savedRulesText = _getRules.Handle();
+        RulesText = _savedRulesText;
+        OnPropertyChanged(nameof(HasUnsavedRules)); // also when the text itself didn't change
+    }
+}
