@@ -1,3 +1,4 @@
+using LinkRouter.Core.Application;
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.UseCases.Browsers;
 
@@ -5,10 +6,10 @@ namespace LinkRouter.App.ViewModels;
 
 /// <summary>
 /// View model for the edit-browser dialog: a configured browser's name and the
-/// program it starts. A program that another browser already has can't be
-/// saved (the same program is never configured twice). Save goes through
-/// <see cref="EditBrowserCommand"/>, which also renames the browser in the
-/// saved rules (ADR-0025).
+/// program it starts. The rules come from Core: whether a name can be saved
+/// (<see cref="BrowserNameInput"/>), whether another browser already has the
+/// chosen program (<see cref="ProgramInUseQuery"/>), and whether saving also
+/// changed the rules (<see cref="EditBrowserCommand"/>, ADR-0025).
 /// </summary>
 public sealed class EditBrowserViewModel : ViewModelBase
 {
@@ -16,7 +17,7 @@ public sealed class EditBrowserViewModel : ViewModelBase
     private readonly string _originalName;
     private readonly IReadOnlyList<string> _otherNames;
     private readonly bool _hasUnsavedRules;
-    private readonly PreviewManualAddQuery _previewManualAdd;
+    private readonly ProgramInUseQuery _programInUse;
     private readonly EditBrowserCommand _editBrowser;
 
     private string _name;
@@ -29,14 +30,14 @@ public sealed class EditBrowserViewModel : ViewModelBase
         ConfiguredBrowserDto browser,
         IReadOnlyList<string> otherNames,
         bool hasUnsavedRules,
-        PreviewManualAddQuery previewManualAdd,
+        ProgramInUseQuery programInUse,
         EditBrowserCommand editBrowser)
     {
         _browserId = browser.Id;
         _originalName = browser.Name;
         _otherNames = otherNames;
         _hasUnsavedRules = hasUnsavedRules;
-        _previewManualAdd = previewManualAdd;
+        _programInUse = programInUse;
         _editBrowser = editBrowser;
         _name = browser.Name;
         _executablePath = browser.ExecutablePath;
@@ -56,7 +57,7 @@ public sealed class EditBrowserViewModel : ViewModelBase
         }
     }
 
-    /// <summary>The name differs from the browser's current one, also in case only.</summary>
+    /// <summary>The name differs from the browser's current one, also in case only (for the note below).</summary>
     public bool IsRename => Name.Trim() != _originalName;
 
     /// <summary>
@@ -94,21 +95,26 @@ public sealed class EditBrowserViewModel : ViewModelBase
             ? "Another browser has this name too, so rules can't name either of them."
             : null;
 
-    /// <summary>A name is needed, without <c>"</c> (rules write names in quotes), and a program no other browser has.</summary>
-    public bool CanSave => !string.IsNullOrWhiteSpace(Name) && !Name.Contains('"') && ProgramConflictMessage is null;
+    /// <summary>A name Core accepts, and a program no other browser has.</summary>
+    public bool CanSave => BrowserNameInput.IsValid(Name) && ProgramConflictMessage is null;
+
+    /// <summary>After <see cref="Save"/>: whether saving also changed the saved rules (the browser was renamed in them).</summary>
+    public bool RulesRenamed { get; private set; }
 
     /// <summary>Uses another program for this browser; nothing is saved until <see cref="Save"/>.</summary>
     public void ChangeProgram(string executablePath)
     {
         ExecutablePath = executablePath;
-
-        // The same query as adding by hand: is this path already configured, and as which browser?
-        var preview = _previewManualAdd.Handle(executablePath);
-        ProgramConflictMessage = preview.IsSamePath && preview.Matches[0].Id != _browserId
-            ? $"This program is already configured as {preview.Matches[0].Name}."
+        ProgramConflictMessage = _programInUse.Handle(executablePath, _browserId) is { } other
+            ? $"This program is already configured as {other.Name}."
             : null;
     }
 
     /// <returns>Whether it was saved (false if the program meanwhile belongs to another browser).</returns>
-    public bool Save() => _editBrowser.Handle(_browserId, Name, ExecutablePath);
+    public bool Save()
+    {
+        var outcome = _editBrowser.Handle(_browserId, Name, ExecutablePath);
+        RulesRenamed = outcome == EditBrowserOutcome.SavedAndRulesRenamed;
+        return outcome != EditBrowserOutcome.NotSaved;
+    }
 }

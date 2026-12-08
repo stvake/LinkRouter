@@ -67,6 +67,7 @@ internal static class CompositionRoot
         var recordChoice = new RecordChoiceCommand(browserRepository, preferenceStore, ruleStore, launcher);
         var addBrowsers = new AddBrowsersCommand(browserRepository, preferenceStore, autoDetector, iconExtractor, fileSystem);
         var editBrowser = new EditBrowserCommand(browserRepository, iconExtractor, ruleStore);
+        var programInUse = new ProgramInUseQuery(browserRepository);
         var isFirstRun = new IsFirstRunQuery(browserRepository);
         var listBrowsers = new ListBrowsersQuery(browserRepository);
         var previewManualAdd = new PreviewManualAddQuery(browserRepository, autoDetector);
@@ -104,6 +105,7 @@ internal static class CompositionRoot
                 previewManualAdd,
                 addBrowsers,
                 editBrowser,
+                programInUse,
                 removeBrowser,
                 listExcludedDomains,
                 setDomainExcluded,

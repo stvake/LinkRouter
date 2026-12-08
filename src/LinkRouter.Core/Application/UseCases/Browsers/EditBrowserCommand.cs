@@ -1,3 +1,4 @@
+using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.Ports;
 using LinkRouter.Core.Domain.Browsers;
 using LinkRouter.Core.Domain.Rules;
@@ -30,37 +31,34 @@ public sealed class EditBrowserCommand
     /// <param name="name">The new name; <c>"</c> is removed, and a blank name falls back to the file name.</param>
     /// <param name="executablePath">The program it starts: its current one, or another.</param>
     /// <returns>
-    /// False, and nothing is changed, if no browser has this id, or another
-    /// configured browser already has this program: the same executable is
-    /// never configured twice.
+    /// <see cref="EditBrowserOutcome.NotSaved"/>, and nothing is changed, if no
+    /// browser has this id, or another configured browser already has this
+    /// program (<see cref="BrowserIdentity.OtherWithSamePath"/>): the same
+    /// executable is never configured twice. Otherwise whether the rename also
+    /// changed the saved rules, so the settings window knows to show them again.
     /// </returns>
-    public bool Handle(string browserId, string name, string executablePath)
+    public EditBrowserOutcome Handle(string browserId, string name, string executablePath)
     {
         var configured = _browsers.GetAll();
         var browser = configured.FirstOrDefault(b => b.Id == browserId);
-        if (browser is null)
-            return false;
-
-        var samePath = BrowserIdentity.FindMatches(configured, executablePath).SamePath;
-        if (samePath is not null && samePath.Id != browserId)
-            return false;
+        if (browser is null || BrowserIdentity.OtherWithSamePath(configured, executablePath, browserId) is not null)
+            return EditBrowserOutcome.NotSaved;
 
         var edited = browser with { Name = BrowserName.Clean(name, executablePath), ExecutablePath = executablePath };
 
         // Same program (paths compare ignoring case): the icon stays as it is.
         // Another program: its icon is extracted; if that fails, the old icon
         // is kept rather than lost.
-        if (samePath is null)
+        var sameProgram = BrowserIdentity.FindMatches(new[] { browser }, executablePath).SamePath is not null;
+        if (!sameProgram)
             edited = edited with { IconPath = _iconExtractor.ExtractIcon(edited) ?? browser.IconPath };
 
         _browsers.Replace(edited);
 
         // Any change counts, also of case only: rules ignore case, but then
         // they show the name as it is now written.
-        if (edited.Name != browser.Name)
-            RenameInRules(configured, browser, edited.Name);
-
-        return true;
+        var rulesRenamed = edited.Name != browser.Name && RenameInRules(configured, browser, edited.Name);
+        return rulesRenamed ? EditBrowserOutcome.SavedAndRulesRenamed : EditBrowserOutcome.Saved;
     }
 
     /// <summary>
@@ -69,14 +67,18 @@ public sealed class EditBrowserCommand
     /// ambiguous, and which of the two browsers they meant is unknown.
     /// The rules are saved only if something changed.
     /// </summary>
-    private void RenameInRules(IReadOnlyList<Browser> configured, Browser before, string newName)
+    /// <returns>Whether the saved rules changed.</returns>
+    private bool RenameInRules(IReadOnlyList<Browser> configured, Browser before, string newName)
     {
         if (configured.Any(b => b.Id != before.Id && string.Equals(b.Name, before.Name, StringComparison.OrdinalIgnoreCase)))
-            return;
+            return false;
 
         var text = _rules.LoadRulesText();
         var renamed = RuleRewriter.RenameBrowser(text, before.Name, newName);
-        if (renamed != text)
-            _rules.SaveRulesText(renamed);
+        if (renamed == text)
+            return false;
+
+        _rules.SaveRulesText(renamed);
+        return true;
     }
 }

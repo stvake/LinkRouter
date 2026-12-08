@@ -1,3 +1,4 @@
+using LinkRouter.Core.Application;
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.UseCases.Browsers;
 
@@ -66,8 +67,8 @@ public sealed class AddBrowserViewModel : ViewModelBase
         set => SetField(ref _selectedMatch, value);
     }
 
-    /// <summary>A name is needed for adding, without <c>"</c> (rules write names in quotes).</summary>
-    public bool CanConfirm => !string.IsNullOrWhiteSpace(Name) && !Name.Contains('"');
+    /// <summary>A name Core accepts (<see cref="BrowserNameInput"/>), needed for adding.</summary>
+    public bool CanConfirm => BrowserNameInput.IsValid(Name);
 
     public string AddButtonText => IsSameExecutableName ? "Add as separate browser" : "Add";
 

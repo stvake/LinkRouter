@@ -1,3 +1,4 @@
+using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.UseCases.Browsers;
 using LinkRouter.Core.Domain.Browsers;
 using LinkRouter.Core.Tests.Fakes;
@@ -27,7 +28,7 @@ public class EditBrowserCommandTests
 
         var saved = command.Handle("firefox", "  Play  ", "/usr/bin/firefox");
 
-        Assert.True(saved);
+        Assert.Equal(EditBrowserOutcome.Saved, saved); // no rules name it
         Assert.Equal(new[] { Chrome, Firefox with { Name = "Play" } }, browsers.Browsers);
         Assert.Empty(extractor.RequestedIds);
     }
@@ -74,7 +75,7 @@ public class EditBrowserCommandTests
 
         var saved = command.Handle("firefox", "Mozilla Firefox", "/fake/google/chrome.exe");
 
-        Assert.False(saved); // the same executable is never configured twice
+        Assert.Equal(EditBrowserOutcome.NotSaved, saved); // the same executable is never configured twice
         Assert.Equal(new[] { Chrome, Firefox }, browsers.Browsers);
         Assert.Empty(extractor.RequestedIds);
     }
@@ -86,7 +87,7 @@ public class EditBrowserCommandTests
 
         var saved = command.Handle("opera", "Opera", "/fake/opera/opera.exe");
 
-        Assert.False(saved);
+        Assert.Equal(EditBrowserOutcome.NotSaved, saved);
         Assert.Equal(new[] { Chrome, Firefox }, browsers.Browsers);
     }
 
@@ -98,7 +99,9 @@ public class EditBrowserCommandTests
         var (_, _, rules, command) = Setup();
         rules.Text = "host(a) -> \"Mozilla Firefox\"\nhost(b) -> \"Google Chrome\"";
 
-        command.Handle("firefox", "Play", "/usr/bin/firefox");
+        var outcome = command.Handle("firefox", "Play", "/usr/bin/firefox");
+
+        Assert.Equal(EditBrowserOutcome.SavedAndRulesRenamed, outcome);
 
         Assert.Equal("host(a) -> \"Play\"\nhost(b) -> \"Google Chrome\"", rules.Text);
     }
@@ -110,7 +113,9 @@ public class EditBrowserCommandTests
         browsers.Browsers.Add(new Browser("firefox-2", "Mozilla Firefox", "/fake/tor/firefox.exe", null));
         rules.Text = "host(a) -> \"Mozilla Firefox\""; // skipped as ambiguous: which one it meant is unknown
 
-        command.Handle("firefox-2", "Tor Browser", "/fake/tor/firefox.exe");
+        var outcome = command.Handle("firefox-2", "Tor Browser", "/fake/tor/firefox.exe");
+
+        Assert.Equal(EditBrowserOutcome.Saved, outcome);
 
         Assert.Equal("host(a) -> \"Mozilla Firefox\"", rules.Text);
     }

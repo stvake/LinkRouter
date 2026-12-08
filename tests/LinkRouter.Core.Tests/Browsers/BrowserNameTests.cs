@@ -6,6 +6,16 @@ namespace LinkRouter.Core.Tests.Browsers;
 public class BrowserNameTests
 {
     [Theory]
+    [InlineData("Firefox", true)]
+    [InlineData("Google Chrome (work)", true)]  // spaces and other characters are fine
+    [InlineData("   ", false)]                   // blank
+    [InlineData("Tor \"Browser\"", false)]       // rules write names in quotes
+    public void IsValid_NotBlank_AndWithoutQuotes(string name, bool expected)
+    {
+        Assert.Equal(expected, BrowserName.IsValid(name));
+    }
+
+    [Theory]
     [InlineData("Firefox", "Firefox")]
     [InlineData("  Work  ", "Work")]                // surrounding spaces dropped
     [InlineData("Tor \"Browser\"", "Tor Browser")]  // rules write names in quotes, so " can't be part of one

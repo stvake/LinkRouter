@@ -76,6 +76,17 @@ public static class BrowserIdentity
             SamePath: null,
             SameExecutableName: browsers.Where(b => ExecutableName(b.ExecutablePath) == executableName).ToList());
     }
+
+    /// <summary>
+    /// The configured browser, other than <paramref name="browserId"/>, that
+    /// already has this executable (the same path, ignoring case), or null.
+    /// Such an executable can't be given to <paramref name="browserId"/>: the
+    /// same executable is never configured twice.
+    /// </summary>
+    public static Browser? OtherWithSamePath(IEnumerable<Browser> configured, string executablePath, string browserId) =>
+        FindMatches(configured, executablePath).SamePath is { } samePath && samePath.Id != browserId
+            ? samePath
+            : null;
 }
 
 /// <summary>Result of <see cref="BrowserIdentity.FindMatches"/>.</summary>

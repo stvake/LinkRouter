@@ -74,6 +74,19 @@ public class BrowserIdentityTests
     }
 
     [Fact]
+    public void OtherWithSamePath_AnotherBrowsersProgram_IsThatBrowser()
+    {
+        Assert.Equal(Chrome, BrowserIdentity.OtherWithSamePath(new[] { Chrome, Firefox }, Chrome.ExecutablePath.ToUpperInvariant(), "firefox"));
+    }
+
+    [Fact]
+    public void OtherWithSamePath_ItsOwnProgram_OrAnUnknownOne_IsNull()
+    {
+        Assert.Null(BrowserIdentity.OtherWithSamePath(new[] { Chrome, Firefox }, Chrome.ExecutablePath, "chrome"));
+        Assert.Null(BrowserIdentity.OtherWithSamePath(new[] { Chrome, Firefox }, "/fake/vivaldi/vivaldi.exe", "chrome"));
+    }
+
+    [Fact]
     public void FindMatches_TwoFlatpakAppsOfOneVendor_DontMatch()
     {
         var firefox = new Browser("org.mozilla.firefox", "Firefox", "/var/lib/flatpak/exports/bin/org.mozilla.firefox", null);

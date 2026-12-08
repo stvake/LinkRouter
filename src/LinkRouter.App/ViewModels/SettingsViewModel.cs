@@ -22,6 +22,7 @@ public sealed class SettingsViewModel : ViewModelBase
     private readonly PreviewManualAddQuery _previewManualAdd;
     private readonly AddBrowsersCommand _addBrowsers;
     private readonly EditBrowserCommand _editBrowser;
+    private readonly ProgramInUseQuery _programInUse;
     private readonly RemoveBrowserCommand _removeBrowser;
     private readonly ListExcludedDomainsQuery _listExcludedDomains;
     private readonly SetDomainExcludedCommand _setDomainExcluded;
@@ -42,6 +43,7 @@ public sealed class SettingsViewModel : ViewModelBase
         PreviewManualAddQuery previewManualAdd,
         AddBrowsersCommand addBrowsers,
         EditBrowserCommand editBrowser,
+        ProgramInUseQuery programInUse,
         RemoveBrowserCommand removeBrowser,
         ListExcludedDomainsQuery listExcludedDomains,
         SetDomainExcludedCommand setDomainExcluded,
@@ -54,6 +56,7 @@ public sealed class SettingsViewModel : ViewModelBase
         _previewManualAdd = previewManualAdd;
         _addBrowsers = addBrowsers;
         _editBrowser = editBrowser;
+        _programInUse = programInUse;
         _removeBrowser = removeBrowser;
         _listExcludedDomains = listExcludedDomains;
         _setDomainExcluded = setDomainExcluded;
@@ -124,18 +127,18 @@ public sealed class SettingsViewModel : ViewModelBase
             return null;
 
         var otherNames = Browsers.Where(b => b.Id != selected.Id).Select(b => b.Name).ToList();
-        return new EditBrowserViewModel(selected, otherNames, HasUnsavedRules, _previewManualAdd, _editBrowser);
+        return new EditBrowserViewModel(selected, otherNames, HasUnsavedRules, _programInUse, _editBrowser);
     }
 
     /// <summary>
-    /// After the edit dialog saved: loads the list again, and after a rename
-    /// also the rules, if the rename changed the saved ones (ADR-0025). Unsaved
-    /// rule edits are then replaced, as the dialog said; otherwise they stay.
+    /// After the edit dialog saved: loads the list again, and also the rules
+    /// if Core reports that the rename changed the saved ones (ADR-0025).
+    /// Unsaved rule edits are then replaced, as the dialog said; otherwise they stay.
     /// </summary>
     public void ReloadAfterEdit(EditBrowserViewModel edit)
     {
         ReloadBrowsers();
-        if (edit.IsRename && _getRules.Handle() != _savedRulesText)
+        if (edit.RulesRenamed)
             ReloadRules();
     }
 
