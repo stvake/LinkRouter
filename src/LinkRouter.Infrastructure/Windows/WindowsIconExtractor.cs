@@ -3,6 +3,7 @@ using System.Drawing.Imaging;
 using System.Runtime.Versioning;
 using LinkRouter.Core.Application.Ports;
 using LinkRouter.Core.Domain.Browsers;
+using LinkRouter.Infrastructure.Storage;
 
 namespace LinkRouter.Infrastructure.Windows;
 
@@ -23,13 +24,10 @@ public sealed class WindowsIconExtractor : IIconExtractor
 
     public string? ExtractIcon(Browser browser)
     {
-        var relativePath = $"icons/{browser.Id}.png";
         try
         {
-            var fullPath = Path.Combine(_dataDirectory, relativePath);
-            Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-
-            return SaveIconAsPng(browser.ExecutablePath, fullPath) ? relativePath : null;
+            var fullPath = IconFile.PrepareFullPath(_dataDirectory, browser.Id);
+            return SaveIconAsPng(browser.ExecutablePath, fullPath) ? IconFile.RelativePath(browser.Id) : null;
         }
         catch (Exception)
         {

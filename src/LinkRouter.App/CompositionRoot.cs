@@ -23,12 +23,6 @@ namespace LinkRouter.App;
 internal static class CompositionRoot
 {
     /// <summary>
-    /// All data lives next to the executable. Also read by the popup's icon
-    /// converter, which resolves icon paths relative to this folder.
-    /// </summary>
-    public static string DataDirectory { get; } = Path.Combine(AppContext.BaseDirectory, "data");
-
-    /// <summary>
     /// Builds the popup's view model for a clicked link (null when the app was
     /// started directly), with everything it needs.
     /// </summary>
@@ -41,25 +35,25 @@ internal static class CompositionRoot
         if (OperatingSystem.IsWindows())
         {
             autoDetector = new WindowsBrowserAutoDetector();
-            iconExtractor = new WindowsIconExtractor(DataDirectory);
+            iconExtractor = new WindowsIconExtractor(AppPaths.DataDirectory);
             linkHandlerRegistration = new WindowsLinkHandlerRegistration();
         }
         else if (OperatingSystem.IsLinux())
         {
             autoDetector = new LinuxBrowserAutoDetector(ownExecutablePath: Environment.ProcessPath);
-            iconExtractor = new LinuxIconExtractor(DataDirectory);
+            iconExtractor = new LinuxIconExtractor(AppPaths.DataDirectory);
             linkHandlerRegistration = new LinuxLinkHandlerRegistration(
-                iconPath: Path.Combine(AppContext.BaseDirectory, "Assets", "link-router.png"));
+                iconPath: AppPaths.AppIconPng);
         }
         else
         {
             throw new PlatformNotSupportedException("LinkRouter only targets Windows and Linux.");
         }
 
-        var browserRepository = new JsonBrowserRepository(DataDirectory);
-        var historyStore = new JsonHistoryStore(DataDirectory);
-        var excludedDomainsStore = new JsonExcludedDomainsStore(DataDirectory);
-        var ruleStore = new TextRuleStore(DataDirectory);
+        var browserRepository = new JsonBrowserRepository(AppPaths.DataDirectory);
+        var historyStore = new JsonHistoryStore(AppPaths.DataDirectory);
+        var excludedDomainsStore = new JsonExcludedDomainsStore(AppPaths.DataDirectory);
+        var ruleStore = new TextRuleStore(AppPaths.DataDirectory);
         var launcher = new ProcessBrowserLauncher(); // the same on both OSes
         var fileSystem = new LocalFileSystem();       // the same on both OSes
 

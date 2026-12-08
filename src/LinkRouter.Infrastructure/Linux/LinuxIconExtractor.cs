@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using LinkRouter.Core.Application.Ports;
 using LinkRouter.Core.Domain.Browsers;
+using LinkRouter.Infrastructure.Storage;
 
 namespace LinkRouter.Infrastructure.Linux;
 
@@ -22,7 +23,6 @@ public sealed class LinuxIconExtractor : IIconExtractor
 
     public string? ExtractIcon(Browser browser)
     {
-        var relativePath = $"icons/{browser.Id}.png";
         try
         {
             // Any entry that runs this program, not only browsers': a browser
@@ -33,10 +33,8 @@ public sealed class LinuxIconExtractor : IIconExtractor
             if (png is null)
                 return null;
 
-            var fullPath = Path.Combine(_dataDirectory, relativePath);
-            Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-            File.Copy(png, fullPath, overwrite: true);
-            return relativePath;
+            File.Copy(png, IconFile.PrepareFullPath(_dataDirectory, browser.Id), overwrite: true);
+            return IconFile.RelativePath(browser.Id);
         }
         catch (Exception)
         {

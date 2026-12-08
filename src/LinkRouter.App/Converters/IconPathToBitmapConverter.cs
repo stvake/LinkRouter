@@ -21,7 +21,7 @@ public sealed class IconPathToBitmapConverter : IValueConverter
 
         try
         {
-            return new Bitmap(Path.Combine(CompositionRoot.DataDirectory, relativePath));
+            return new Bitmap(Path.Combine(AppPaths.DataDirectory, relativePath));
         }
         catch (Exception)
         {
