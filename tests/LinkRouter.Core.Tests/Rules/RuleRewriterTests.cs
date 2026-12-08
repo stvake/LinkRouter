@@ -4,15 +4,15 @@ using Xunit;
 namespace LinkRouter.Core.Tests.Rules;
 
 /// <summary>
-/// RuleParser.RenameBrowser: only the quoted name of the rules that name the
+/// RuleRewriter.RenameBrowser: only the quoted name of the rules that name the
 /// browser changes; the rest of the text stays exactly as written (ADR-0025).
 /// </summary>
-public class RenameBrowserTests
+public class RuleRewriterTests
 {
     [Fact]
     public void RuleNamingTheBrowser_GetsTheNewName_AndKeepsTheRestOfTheLine()
     {
-        var renamed = RuleParser.RenameBrowser("  host(a)  ->  \"Firefox\"   # for fun", "Firefox", "Play");
+        var renamed = RuleRewriter.RenameBrowser("  host(a)  ->  \"Firefox\"   # for fun", "Firefox", "Play");
 
         Assert.Equal("  host(a)  ->  \"Play\"   # for fun", renamed);
     }
@@ -20,7 +20,7 @@ public class RenameBrowserTests
     [Fact]
     public void TheOldName_IsMatchedIgnoringCaseAndSpacesInsideTheQuotes()
     {
-        var renamed = RuleParser.RenameBrowser("host(a) -> \"  firefox \"", "Firefox", "Play");
+        var renamed = RuleRewriter.RenameBrowser("host(a) -> \"  firefox \"", "Firefox", "Play");
 
         Assert.Equal("host(a) -> \"Play\"", renamed);
     }
@@ -33,7 +33,7 @@ public class RenameBrowserTests
             "host(b) -> exclude\n" +
             "host(firefox.com) and path(/Firefox/*) -> \"Chrome\"";
 
-        Assert.Equal(text, RuleParser.RenameBrowser(text, "Firefox", "Play"));
+        Assert.Equal(text, RuleRewriter.RenameBrowser(text, "Firefox", "Play"));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class RenameBrowserTests
             "host(a -> \"Firefox\"\n" +       // no closing ")": not a valid rule
             "host(a) -> \"Firefox\" extra";   // not valid either
 
-        Assert.Equal(text, RuleParser.RenameBrowser(text, "Firefox", "Play"));
+        Assert.Equal(text, RuleRewriter.RenameBrowser(text, "Firefox", "Play"));
     }
 
     [Fact]
@@ -54,12 +54,12 @@ public class RenameBrowserTests
 
         Assert.Equal(
             "host(a) -> \"Play\"\r\n\r\nhost(b) or not path(/x) -> \"Play\"\r\n",
-            RuleParser.RenameBrowser(text, "Firefox", "Play"));
+            RuleRewriter.RenameBrowser(text, "Firefox", "Play"));
     }
 
     [Fact]
     public void EmptyText_StaysEmpty()
     {
-        Assert.Equal("", RuleParser.RenameBrowser("", "Firefox", "Play"));
+        Assert.Equal("", RuleRewriter.RenameBrowser("", "Firefox", "Play"));
     }
 }

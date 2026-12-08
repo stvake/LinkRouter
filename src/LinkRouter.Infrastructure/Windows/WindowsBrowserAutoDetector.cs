@@ -8,11 +8,6 @@ namespace LinkRouter.Infrastructure.Windows;
 /// Adapter for <see cref="IBrowserAutoDetector"/> on Windows: looks for
 /// well-known browsers in the Program Files folders and returns the ones whose
 /// executable exists.
-///
-/// TODO:
-/// also read the StartMenuInternet registry keys (HKLM and HKCU), which
-/// finds browsers installed elsewhere, e.g. per-user installs under %LOCALAPPDATA%.
-/// 
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class WindowsBrowserAutoDetector : IBrowserAutoDetector

@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.Versioning;
 using LinkRouter.Core.Application.Ports;
 using LinkRouter.Infrastructure.Storage;
 
@@ -22,6 +23,7 @@ namespace LinkRouter.Infrastructure.Linux;
 /// If registering can't make the app the default, the entry is put back as it
 /// was, so the status never shows a registration that doesn't receive links.
 /// </summary>
+[SupportedOSPlatform("linux")]
 public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
 {
     private const string EntryId = "link-router.desktop";

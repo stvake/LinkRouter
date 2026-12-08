@@ -2,7 +2,7 @@ namespace LinkRouter.Core.Domain.Suggestion;
 
 /// <summary>
 /// Which history entries are kept (ADR-0026): per domain, only the
-/// <see cref="BrowserSuggestionService.RecentChoicesConsidered"/> most recent
+/// <see cref="LearnedPreference.RecentChoicesConsidered"/> most recent
 /// choices, the most the suggestion ever looks at. Anything older would only
 /// be a record of which sites were opened when, so it is dropped.
 /// Pure: no I/O.
@@ -20,7 +20,7 @@ public static class HistoryTrim
             .GroupBy(x => x.Entry.Domain)
             .SelectMany(domain => domain
                 .OrderByDescending(x => x.Entry.OpenedAtUtc)
-                .Take(BrowserSuggestionService.RecentChoicesConsidered))
+                .Take(LearnedPreference.RecentChoicesConsidered))
             .Select(x => x.Position)
             .ToHashSet();
 

@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using LinkRouter.Core.Application.Ports;
 using LinkRouter.Core.Domain.Browsers;
 
@@ -16,6 +17,7 @@ namespace LinkRouter.Infrastructure.Linux;
 /// </list>
 /// Each program is reported once (of two entries for one program, the first).
 /// </summary>
+[SupportedOSPlatform("linux")]
 public sealed class LinuxBrowserAutoDetector : IBrowserAutoDetector
 {
     // Programs that open whatever the default browser is.

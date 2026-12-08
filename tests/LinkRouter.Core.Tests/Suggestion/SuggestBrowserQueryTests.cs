@@ -11,7 +11,7 @@ namespace LinkRouter.Core.Tests.Suggestion;
 /// Tests that the query loads its inputs through the ports and marks the
 /// suggested browser correctly, with the user's rules checked before the
 /// learned preference. The suggestion rule itself is covered by
-/// BrowserSuggestionServiceTests, the rule language by the tests in Rules/.
+/// LearnedPreferenceTests, the rule language by the tests in Rules/.
 /// </summary>
 public class SuggestBrowserQueryTests
 {

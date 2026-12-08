@@ -87,7 +87,7 @@ public sealed class AddBrowsersCommand
             }
             else if (moved.Count == 0)
             {
-                var id = BrowserIdentity.NewId(detected.ExecutablePath, current.Select(b => b.Id).Concat(historyIds));
+                var id = BrowserIdentity.NewId(detected.ExecutablePath, current.Select(b => b.Id), historyIds);
                 var added = Add(new Browser(id, detected.Name, detected.ExecutablePath, IconPath: null));
                 current.Add(added);
                 handledIds.Add(added.Id);
@@ -127,7 +127,7 @@ public sealed class AddBrowsersCommand
         }
         else
         {
-            var id = BrowserIdentity.NewId(executablePath, configured.Select(b => b.Id).Concat(HistoryIds()));
+            var id = BrowserIdentity.NewId(executablePath, configured.Select(b => b.Id), HistoryIds());
             Add(new Browser(id, BrowserName.Clean(name, executablePath), executablePath, IconPath: null));
         }
     }
@@ -148,9 +148,9 @@ public sealed class AddBrowsersCommand
     }
 
     /// <summary>
-    /// The ids the history still holds. Removed browsers' ids stay among them
-    /// until their choices are trimmed away (ADR-0026) or the history is
-    /// cleared, so they aren't given to a new browser (ADR-0027).
+    /// The ids the history still holds, for <see cref="BrowserIdentity.NewId"/>.
+    /// Removed browsers' ids stay among them until their choices are trimmed
+    /// away (ADR-0026) or the history is cleared (ADR-0027).
     /// </summary>
     private HashSet<string> HistoryIds() =>
         _preferences.LoadHistory().Select(e => e.BrowserId).ToHashSet();

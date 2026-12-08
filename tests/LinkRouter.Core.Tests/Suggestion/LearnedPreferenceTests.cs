@@ -4,9 +4,9 @@ using Xunit;
 namespace LinkRouter.Core.Tests.Suggestion;
 
 /// <summary>
-/// Tests for the pure suggestion function.
+/// Tests for the learned preference, a pure function.
 /// </summary>
-public class BrowserSuggestionServiceTests
+public class LearnedPreferenceTests
 {
     // A fixed point in time, so every run uses identical inputs.
     private static readonly DateTimeOffset Now = new(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
@@ -23,7 +23,7 @@ public class BrowserSuggestionServiceTests
     [Fact]
     public void NoHistory_ReturnsNull()
     {
-        var result = BrowserSuggestionService.SuggestBrowserId(
+        var result = LearnedPreference.SuggestBrowserId(
             "github.com", history: Array.Empty<LinkOpenedEvent>(), NoExclusions, KnownBrowsers);
 
         Assert.Null(result);
@@ -34,7 +34,7 @@ public class BrowserSuggestionServiceTests
     {
         var history = Choices("github.com", "chrome", "chrome", "firefox"); // 2 of 3
 
-        var result = BrowserSuggestionService.SuggestBrowserId(
+        var result = LearnedPreference.SuggestBrowserId(
             "github.com", history, NoExclusions, KnownBrowsers);
 
         Assert.Equal("chrome", result);
@@ -45,7 +45,7 @@ public class BrowserSuggestionServiceTests
     {
         var history = Choices("github.com", "firefox"); // 1 of 1
 
-        var result = BrowserSuggestionService.SuggestBrowserId(
+        var result = LearnedPreference.SuggestBrowserId(
             "github.com", history, NoExclusions, KnownBrowsers);
 
         Assert.Equal("firefox", result);
@@ -56,7 +56,7 @@ public class BrowserSuggestionServiceTests
     {
         var history = Choices("reddit.com", "chrome", "firefox"); // 1 of 2 each: no majority
 
-        var result = BrowserSuggestionService.SuggestBrowserId(
+        var result = LearnedPreference.SuggestBrowserId(
             "reddit.com", history, NoExclusions, KnownBrowsers);
 
         Assert.Null(result);
@@ -67,7 +67,7 @@ public class BrowserSuggestionServiceTests
     {
         var history = Choices("github.com", "chrome", "firefox", "chrome", "firefox", "edge"); // 2, 2, 1
 
-        var result = BrowserSuggestionService.SuggestBrowserId(
+        var result = LearnedPreference.SuggestBrowserId(
             "github.com", history, NoExclusions, KnownBrowsers);
 
         Assert.Null(result);
@@ -81,7 +81,7 @@ public class BrowserSuggestionServiceTests
             "chrome", "chrome", "chrome", "chrome", "chrome", "chrome",
             "firefox", "chrome", "firefox", "chrome", "firefox");
 
-        var result = BrowserSuggestionService.SuggestBrowserId(
+        var result = LearnedPreference.SuggestBrowserId(
             "youtube.com", history, NoExclusions, KnownBrowsers);
 
         Assert.Equal("firefox", result);
@@ -95,7 +95,7 @@ public class BrowserSuggestionServiceTests
             "chrome", "chrome", "chrome", "chrome", "chrome", "chrome",
             "firefox", "chrome", "firefox", "chrome", "firefox").Reverse().ToArray();
 
-        var result = BrowserSuggestionService.SuggestBrowserId(
+        var result = LearnedPreference.SuggestBrowserId(
             "youtube.com", history, NoExclusions, KnownBrowsers);
 
         Assert.Equal("firefox", result);
@@ -107,7 +107,7 @@ public class BrowserSuggestionServiceTests
         var history = Choices("www.virustotal.com", "chrome", "chrome", "chrome");
         var excluded = new HashSet<string> { "www.virustotal.com" };
 
-        var result = BrowserSuggestionService.SuggestBrowserId(
+        var result = LearnedPreference.SuggestBrowserId(
             "www.virustotal.com", history, excluded, KnownBrowsers);
 
         Assert.Null(result);
@@ -118,7 +118,7 @@ public class BrowserSuggestionServiceTests
     {
         var history = Choices("youtube.com", "firefox");
 
-        var result = BrowserSuggestionService.SuggestBrowserId(
+        var result = LearnedPreference.SuggestBrowserId(
             "github.com", history, NoExclusions, KnownBrowsers);
 
         Assert.Null(result);
@@ -131,7 +131,7 @@ public class BrowserSuggestionServiceTests
         // so it must not be suggested: the popup couldn't show it.
         var history = Choices("old-site.com", "opera");
 
-        var result = BrowserSuggestionService.SuggestBrowserId(
+        var result = LearnedPreference.SuggestBrowserId(
             "old-site.com", history, NoExclusions, KnownBrowsers);
 
         Assert.Null(result);
@@ -144,7 +144,7 @@ public class BrowserSuggestionServiceTests
         // are skipped, so the two Chrome choices before them decide (2 of 2).
         var history = Choices("old-site.com", "chrome", "chrome", "opera", "opera", "opera");
 
-        var result = BrowserSuggestionService.SuggestBrowserId(
+        var result = LearnedPreference.SuggestBrowserId(
             "old-site.com", history, NoExclusions, KnownBrowsers);
 
         Assert.Equal("chrome", result);

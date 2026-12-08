@@ -1,11 +1,12 @@
 namespace LinkRouter.Core.Domain.Suggestion;
 
 /// <summary>
-/// The functional core of the app: decides which browser to pre-select.
-/// Pure: the same inputs always give the same output, with no I/O and no
-/// hidden state. Loading the inputs from disk is the caller's job.
+/// The learned preference (ADR-0008, ADR-0016): which browser the history
+/// suggests for a domain. Consulted only when no rule decides (ADR-0021,
+/// <c>SuggestBrowserQuery</c>). Pure: the same inputs always give the same
+/// output, with no I/O and no hidden state. Loading the inputs is the caller's job.
 /// </summary>
-public static class BrowserSuggestionService
+public static class LearnedPreference
 {
     /// <summary>How many of the most recent choices for a domain are looked at.</summary>
     public const int RecentChoicesConsidered = 5;

@@ -28,9 +28,18 @@ public class BrowserIdentityTests
     [InlineData(new[] { "chrome" }, "chrome-2")]                  // taken: first free suffix
     [InlineData(new[] { "chrome", "chrome-2" }, "chrome-3")]
     [InlineData(new[] { "chrome", "chrome-3" }, "chrome-2")]      // a gap is reused
-    public void NewId_IsTheExecutableName_OrTheFirstFreeSuffix(string[] takenIds, string expected)
+    public void NewId_IsTheExecutableName_OrTheFirstFreeSuffix(string[] configuredIds, string expected)
     {
-        Assert.Equal(expected, BrowserIdentity.NewId("/fake/chromium/chrome.exe", takenIds));
+        Assert.Equal(expected, BrowserIdentity.NewId("/fake/chromium/chrome.exe", configuredIds, Array.Empty<string>()));
+    }
+
+    [Fact]
+    public void NewId_AnIdStillInTheHistory_IsTakenToo()
+    {
+        // Chrome was removed, its choices are still in the history (ADR-0027).
+        var id = BrowserIdentity.NewId("/fake/chromium/chrome.exe", configuredIds: new[] { "chrome-2" }, historyIds: new[] { "chrome" });
+
+        Assert.Equal("chrome-3", id);
     }
 
     private static readonly Browser Chrome = new("chrome", "Google Chrome", "/fake/google/chrome.exe", null);

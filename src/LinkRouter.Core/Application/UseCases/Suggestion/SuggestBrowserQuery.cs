@@ -10,7 +10,7 @@ namespace LinkRouter.Core.Application.UseCases.Suggestion;
 /// Query (CQS): reads state and returns data, with no side effects.
 /// Loads the inputs through the ports and decides in two pure steps: the
 /// user's rules first (<see cref="RuleEvaluator"/>, ADR-0021); only if no rule
-/// decides, the learned preference (<see cref="BrowserSuggestionService"/>).
+/// decides, the learned preference (<see cref="LearnedPreference"/>).
 /// Returns the configured browsers as DTOs with the suggested one marked.
 /// <see cref="RecordChoiceCommand"/> applies the same order to decide whether a
 /// choice is recorded (ADR-0028); a change here belongs there too.
@@ -54,7 +54,7 @@ public sealed class SuggestBrowserQuery
         // 2. No rule decided: the learned preference (ADR-0016): the exclude list
         //    first, then the majority of the recent choices. Neither applies when
         //    a rule decided above, so a rule naming a browser beats the exclude list.
-        return BrowserSuggestionService.SuggestBrowserId(
+        return LearnedPreference.SuggestBrowserId(
             link.Domain,
             _preferences.LoadHistory(),
             _preferences.LoadExcludedDomains(),

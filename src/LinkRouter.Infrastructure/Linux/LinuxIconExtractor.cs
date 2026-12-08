@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using LinkRouter.Core.Application.Ports;
 using LinkRouter.Core.Domain.Browsers;
 
@@ -9,6 +10,7 @@ namespace LinkRouter.Infrastructure.Linux;
 /// <c>Icon=</c>, found as a PNG in the icon theme (<see cref="IconTheme"/>) and
 /// copied to <c>icons/&lt;id&gt;.png</c> in the data folder.
 /// </summary>
+[SupportedOSPlatform("linux")]
 public sealed class LinuxIconExtractor : IIconExtractor
 {
     private readonly string _dataDirectory;

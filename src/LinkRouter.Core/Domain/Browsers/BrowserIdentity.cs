@@ -33,11 +33,15 @@ public static class BrowserIdentity
     /// <summary>
     /// An id for a new browser: its executable name, or, if that is taken,
     /// the executable name with the first free suffix (<c>chrome-2</c>, <c>chrome-3</c>…).
+    /// An id is taken if a configured browser has it, or if the history still
+    /// holds it: a removed browser's choices must not count for a new browser
+    /// that would get its id (ADR-0027).
     /// </summary>
-    /// <param name="takenIds">Ids that can't be given: the configured browsers', and those still in the history (ADR-0027).</param>
-    public static string NewId(string executablePath, IEnumerable<string> takenIds)
+    /// <param name="configuredIds">The ids of the configured browsers.</param>
+    /// <param name="historyIds">The browser ids the history still holds.</param>
+    public static string NewId(string executablePath, IEnumerable<string> configuredIds, IEnumerable<string> historyIds)
     {
-        var taken = takenIds.ToHashSet();
+        var taken = configuredIds.Concat(historyIds).ToHashSet();
         var baseId = ExecutableName(executablePath);
         if (!taken.Contains(baseId))
             return baseId;

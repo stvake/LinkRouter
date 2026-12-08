@@ -75,7 +75,7 @@ public sealed class EditBrowserCommand
             return;
 
         var text = _rules.LoadRulesText();
-        var renamed = RuleParser.RenameBrowser(text, before.Name, newName);
+        var renamed = RuleRewriter.RenameBrowser(text, before.Name, newName);
         if (renamed != text)
             _rules.SaveRulesText(renamed);
     }
