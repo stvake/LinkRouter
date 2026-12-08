@@ -23,7 +23,7 @@ public class RecordChoiceCommandTests
         browsers.Add(Chrome);
         var preferences = new FakePreferenceStore();
         var launcher = new FakeBrowserLauncher { ShouldSucceed = true };
-        var command = new RecordChoiceCommand(browsers, preferences, launcher);
+        var command = new RecordChoiceCommand(browsers, preferences, new FakeRuleStore(), launcher);
 
         var result = command.Handle(Link, "chrome");
 
@@ -47,7 +47,7 @@ public class RecordChoiceCommandTests
         browsers.Add(Chrome);
         var preferences = new FakePreferenceStore();
         var launcher = new FakeBrowserLauncher { ShouldSucceed = false }; // e.g. the executable was removed
-        var command = new RecordChoiceCommand(browsers, preferences, launcher);
+        var command = new RecordChoiceCommand(browsers, preferences, new FakeRuleStore(), launcher);
 
         var result = command.Handle(Link, "chrome");
 
@@ -61,7 +61,7 @@ public class RecordChoiceCommandTests
         var browsers = new FakeBrowserRepository(); // empty: "chrome" isn't configured
         var preferences = new FakePreferenceStore();
         var launcher = new FakeBrowserLauncher();
-        var command = new RecordChoiceCommand(browsers, preferences, launcher);
+        var command = new RecordChoiceCommand(browsers, preferences, new FakeRuleStore(), launcher);
 
         var result = command.Handle(Link, "chrome");
 
@@ -77,7 +77,7 @@ public class RecordChoiceCommandTests
         browsers.Add(Chrome);
         var preferences = new FakePreferenceStore { FailHistoryWrites = true }; // e.g. another popup is using the file
         var launcher = new FakeBrowserLauncher();
-        var command = new RecordChoiceCommand(browsers, preferences, launcher);
+        var command = new RecordChoiceCommand(browsers, preferences, new FakeRuleStore(), launcher);
 
         var result = command.Handle(Link, "chrome");
 
@@ -96,7 +96,7 @@ public class RecordChoiceCommandTests
         var preferences = new FakePreferenceStore();
         var earlier = new LinkOpenedEvent("github.com", "chrome", Now.AddDays(-1));
         preferences.History.Add(earlier);
-        var command = new RecordChoiceCommand(browsers, preferences, new FakeBrowserLauncher());
+        var command = new RecordChoiceCommand(browsers, preferences, new FakeRuleStore(), new FakeBrowserLauncher());
 
         command.Handle(Link, "chrome");
 
@@ -116,7 +116,7 @@ public class RecordChoiceCommandTests
         var reddit = new LinkOpenedEvent("reddit.com", "chrome", Now.AddDays(-30));
         preferences.History.AddRange(earlier);
         preferences.History.Add(reddit);
-        var command = new RecordChoiceCommand(browsers, preferences, new FakeBrowserLauncher());
+        var command = new RecordChoiceCommand(browsers, preferences, new FakeRuleStore(), new FakeBrowserLauncher());
 
         command.Handle(Link, "chrome");
 
@@ -125,5 +125,51 @@ public class RecordChoiceCommandTests
             earlier.Take(4).Append(reddit).Append(new LinkOpenedEvent("github.com", "chrome", Now)),
             preferences.History);
         Assert.Equal(1, preferences.ReplaceCount);
+    }
+
+    // ---- Links excluded from pre-selection aren't recorded (ADR-0028) ----
+
+    private static (FakePreferenceStore Preferences, FakeBrowserLauncher Launcher, RecordChoiceCommand Command)
+        SetupWithRules(string rules)
+    {
+        var browsers = new FakeBrowserRepository();
+        browsers.Add(Chrome);
+        var preferences = new FakePreferenceStore();
+        var launcher = new FakeBrowserLauncher();
+        return (preferences, launcher,
+            new RecordChoiceCommand(browsers, preferences, new FakeRuleStore { Text = rules }, launcher));
+    }
+
+    [Fact]
+    public void ExcludedDomain_IsOpened_ButNotRecorded()
+    {
+        var (preferences, launcher, command) = SetupWithRules("");
+        preferences.SetDomainExcluded("github.com", true);
+
+        Assert.True(command.Handle(Link, "chrome"));
+        Assert.Equal(Chrome, launcher.LastLaunch?.Browser);
+        Assert.Empty(preferences.History);
+    }
+
+    [Fact]
+    public void ExcludeRule_IsOpened_ButNotRecorded()
+    {
+        var (preferences, launcher, command) = SetupWithRules("host(github.com) -> exclude");
+
+        Assert.True(command.Handle(Link, "chrome"));
+        Assert.Equal(Chrome, launcher.LastLaunch?.Browser);
+        Assert.Empty(preferences.History);
+    }
+
+    [Fact]
+    public void BrowserRule_IsRecorded_EvenWhenTheDomainIsOnTheExcludeList()
+    {
+        // The same order as the pre-selection: a rule that decides comes before the exclude list.
+        var (preferences, _, command) = SetupWithRules("host(github.com) -> \"Chrome\"");
+        preferences.SetDomainExcluded("github.com", true);
+
+        command.Handle(Link, "chrome");
+
+        Assert.Single(preferences.History);
     }
 }

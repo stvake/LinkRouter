@@ -10,7 +10,7 @@
 | 0006 | Short-lived process per link click, no resident background app | Accepted |
 | 0007 | DTOs between the app and the use cases | Accepted |
 | 0008 | Functional core: browser suggestion as a pure function | Accepted, amended by 0016 |
-| 0009 | Append-only history log as the source of truth for preferences | Accepted, amended by 0026 |
+| 0009 | Append-only history log as the source of truth for preferences | Accepted, amended by 0026, 0028 |
 | 0010 | Command/Query Separation for the use cases | Accepted |
 | 0011 | Unit tests on Core with hand-written fakes | Accepted |
 | 0012 | Local JSON files next to the executable | Accepted, amended by 0014, 0026 |
@@ -29,6 +29,7 @@
 | 0025 | Renaming a browser renames it in the rules | Accepted |
 | 0026 | The history keeps only the recent choices per domain | Accepted |
 | 0027 | A removed browser's id isn't given again while the history holds it | Accepted |
+| 0028 | Choices for links excluded from pre-selection aren't recorded | Accepted |
 
 ---
 
@@ -229,7 +230,7 @@ The app has to receive every clicked http/https link. Two models:
 
 ## ADR-0009: Append-only history log as the source of truth for preferences
 
-- **Status:** Accepted, amended by ADR-0026 (old entries are dropped)
+- **Status:** Accepted, amended by ADR-0026 (old entries are dropped) and ADR-0028 (choices for excluded links aren't recorded)
 - **Date:** 2026-10-11
 
 ### Context
@@ -771,3 +772,31 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (+) Nothing is deleted, and removing a browser stays as cheap as before.
 - (−) A browser removed and added again gets a new id (`chrome-2`) and starts learning from scratch; its old choices stay, unused, until they are trimmed away.
 - (−) Adding a browser now also reads the history. If it can't be read at that moment, it counts as empty (see the history's error handling), and an id held only there could be given again.
+
+---
+
+## ADR-0028: Choices for links excluded from pre-selection aren't recorded
+
+- **Status:** Accepted, amends ADR-0009
+- **Date:** 2026-12-07
+
+### Context
+- ADR-0009 records every choice. Some links can never get a pre-selection from the history: those excluded by an `-> exclude` rule (ADR-0021), and, when no rule decides, those on the exclude list (the order of decision 24: rules, then the exclude list, then the history).
+- Their choices are kept anyway, although ADR-0026 keeps only what the suggestion can use; sites someone excludes are often the ones they mix browsers for, or would rather not have on record.
+- Options considered:
+  - **Record everything (as before):** if an exclusion is lifted later, its past choices count at once.
+  - **Record nothing excluded:** stores less; an exclusion lifted later starts learning from the choices kept from before it, or from none.
+  - **Also record nothing for links a rule pre-selects a browser for:** those choices aren't used while the rule exists either, but deleting the rule should leave a sensible history behind, so they are kept.
+
+### Decision
+- A choice is not recorded when the user excluded its link from pre-selection: an `-> exclude` rule matches it, or no rule decides and its domain is on the exclude list. This amends ADR-0009's "store every choice".
+- Exclusion is decided in the same order as the pre-selection: a matching rule that names a browser decides too, so such a link is recorded even if its domain is on the exclude list.
+- The browser is still launched as chosen; only the record is skipped.
+- Choices recorded before a site was excluded stay until the history is cleared.
+
+### Consequences
+- (+) The history holds nothing for sites the user keeps out of pre-selection.
+- (+) The choice is checked against the link actually opened (after editing the URL bar), by the same rules and list as the pre-selection.
+- (−) Lifting an exclusion doesn't bring back choices made while it was in place.
+- (−) Recording a choice now also reads the rules and the exclude list; both are small files.
+- (−) The order of rules, exclude list and history is applied in two places (the suggestion query and the record command); a comment in each points to the other.

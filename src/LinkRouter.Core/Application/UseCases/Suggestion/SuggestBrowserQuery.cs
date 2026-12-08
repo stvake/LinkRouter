@@ -12,6 +12,8 @@ namespace LinkRouter.Core.Application.UseCases.Suggestion;
 /// user's rules first (<see cref="RuleEvaluator"/>, ADR-0021); only if no rule
 /// decides, the learned preference (<see cref="BrowserSuggestionService"/>).
 /// Returns the configured browsers as DTOs with the suggested one marked.
+/// <see cref="RecordChoiceCommand"/> applies the same order to decide whether a
+/// choice is recorded (ADR-0028); a change here belongs there too.
 /// </summary>
 public sealed class SuggestBrowserQuery
 {
