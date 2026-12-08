@@ -14,6 +14,7 @@ public sealed class RulesSectionViewModel : ViewModelBase
 
     private string _rulesText = "";
     private string _savedRulesText = "";
+    private string? _warning;
 
     public RulesSectionViewModel(GetRulesQuery getRules, SaveRulesCommand saveRules)
     {
@@ -37,10 +38,25 @@ public sealed class RulesSectionViewModel : ViewModelBase
     /// <summary>The text differs from what is stored; only then can it be saved.</summary>
     public bool HasUnsavedRules => RulesText != _savedRulesText;
 
-    /// <summary>Saves the rules as written; lines that aren't valid rules are kept but ignored.</summary>
+    /// <summary>Shown under the Save button when the rules couldn't be saved. Null = nothing to show.</summary>
+    public string? Warning
+    {
+        get => _warning;
+        private set => SetField(ref _warning, value);
+    }
+
+    /// <summary>
+    /// Saves the rules as written; lines that aren't valid rules are kept but
+    /// ignored. If that fails, the edits stay in the box, to be saved again.
+    /// </summary>
     public void Save()
     {
-        _saveRules.Handle(RulesText);
+        if (!SaveAttempt.Run(() => _saveRules.Handle(RulesText)))
+        {
+            Warning = SaveAttempt.FailedMessage;
+            return;
+        }
+
         Reload();
     }
 
@@ -53,5 +69,6 @@ public sealed class RulesSectionViewModel : ViewModelBase
         _savedRulesText = _getRules.Handle();
         RulesText = _savedRulesText;
         OnPropertyChanged(nameof(HasUnsavedRules)); // also when the text itself didn't change
+        Warning = null;
     }
 }

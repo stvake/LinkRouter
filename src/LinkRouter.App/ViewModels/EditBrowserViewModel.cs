@@ -23,6 +23,7 @@ public sealed class EditBrowserViewModel : ViewModelBase
     private string _name;
     private string _executablePath;
     private string? _programConflictMessage;
+    private string? _warning;
 
     /// <param name="otherNames">The names of the other configured browsers, to warn about a name they already have.</param>
     /// <param name="hasUnsavedRules">Whether the settings window has unsaved rule edits, which a rename would replace.</param>
@@ -110,11 +111,31 @@ public sealed class EditBrowserViewModel : ViewModelBase
             : null;
     }
 
-    /// <returns>Whether it was saved (false if the program meanwhile belongs to another browser).</returns>
+    /// <summary>Shown above the buttons when the change couldn't be saved. Null = nothing to show.</summary>
+    public string? Warning
+    {
+        get => _warning;
+        private set => SetField(ref _warning, value);
+    }
+
+    /// <returns>
+    /// Whether it was saved. If not, <see cref="Warning"/> says why and the
+    /// dialog stays open: the data folder couldn't be written to, or (rarely)
+    /// another browser got this program meanwhile.
+    /// </returns>
     public bool Save()
     {
-        var outcome = _editBrowser.Handle(_browserId, Name, ExecutablePath);
+        var outcome = EditBrowserOutcome.NotSaved;
+        if (!SaveAttempt.Run(() => outcome = _editBrowser.Handle(_browserId, Name, ExecutablePath)))
+        {
+            Warning = SaveAttempt.FailedMessage;
+            return false;
+        }
+
         RulesRenamed = outcome == EditBrowserOutcome.SavedAndRulesRenamed;
+        Warning = outcome == EditBrowserOutcome.NotSaved
+            ? "Couldn't save: another browser has this program now, or this browser was removed."
+            : null;
         return outcome != EditBrowserOutcome.NotSaved;
     }
 }

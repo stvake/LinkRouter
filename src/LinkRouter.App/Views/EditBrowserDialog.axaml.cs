@@ -6,7 +6,8 @@ namespace LinkRouter.App.Views;
 
 /// <summary>
 /// Changes a configured browser's name or program. Closes with true if the
-/// change was saved, false if cancelled (Cancel or Esc).
+/// change was saved, false if cancelled (Cancel or Esc). A save that failed
+/// leaves it open, with a warning.
 /// </summary>
 public partial class EditBrowserDialog : Window
 {
@@ -29,7 +30,11 @@ public partial class EditBrowserDialog : Window
             ViewModel?.ChangeProgram(executablePath);
     }
 
-    private void OnSaveClick(object? sender, RoutedEventArgs e) => Close(ViewModel?.Save() == true);
+    private void OnSaveClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel?.Save() == true)
+            Close(true);
+    }
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => Close(false);
 }

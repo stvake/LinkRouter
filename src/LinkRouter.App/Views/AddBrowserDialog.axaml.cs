@@ -7,7 +7,8 @@ namespace LinkRouter.App.Views;
 /// <summary>
 /// Asks the user to confirm a browser added by hand. Closes with true if the
 /// choice was saved, false if cancelled (also when closed with its X button:
-/// ShowDialog then gives the default value, false).
+/// ShowDialog then gives the default value, false). A save that failed leaves
+/// it open, with a warning.
 /// </summary>
 public partial class AddBrowserDialog : Window
 {
@@ -25,14 +26,14 @@ public partial class AddBrowserDialog : Window
 
     private void OnAddClick(object? sender, RoutedEventArgs e)
     {
-        ViewModel?.Add();
-        Close(true);
+        if (ViewModel?.Add() == true)
+            Close(true);
     }
 
     private void OnUpdateClick(object? sender, RoutedEventArgs e)
     {
-        ViewModel?.Update();
-        Close(true);
+        if (ViewModel?.Update() == true)
+            Close(true);
     }
 
     private void OnCancelClick(object? sender, RoutedEventArgs e) => Close(false);

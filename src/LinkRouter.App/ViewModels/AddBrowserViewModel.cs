@@ -19,6 +19,7 @@ public sealed class AddBrowserViewModel : ViewModelBase
 
     private string _name;
     private ConfiguredBrowserDto? _selectedMatch;
+    private string? _warning;
 
     public AddBrowserViewModel(string executablePath, ManualAddPreviewDto preview, AddBrowsersCommand addBrowsers)
     {
@@ -72,13 +73,29 @@ public sealed class AddBrowserViewModel : ViewModelBase
 
     public string AddButtonText => IsSameExecutableName ? "Add as separate browser" : "Add";
 
+    /// <summary>Shown above the buttons when the choice couldn't be saved. Null = nothing to show.</summary>
+    public string? Warning
+    {
+        get => _warning;
+        private set => SetField(ref _warning, value);
+    }
+
     /// <summary>Adds the executable as a new browser. Not offered when <see cref="IsSamePath"/>.</summary>
-    public void Add() => _addBrowsers.AddManually(ExecutablePath, Name, browserIdToUpdate: null);
+    /// <returns>Whether it was saved; if not, <see cref="Warning"/> says so and the dialog stays open.</returns>
+    public bool Add() => Save(() => _addBrowsers.AddManually(ExecutablePath, Name, browserIdToUpdate: null));
 
     /// <summary>
     /// Updates the selected matching browser with this executable; it keeps its
     /// name. <see cref="Name"/> is used only if that browser is gone by now, and
     /// the executable is then added as a new browser instead.
     /// </summary>
-    public void Update() => _addBrowsers.AddManually(ExecutablePath, Name, SelectedMatch?.Id);
+    /// <returns>Whether it was saved; if not, <see cref="Warning"/> says so and the dialog stays open.</returns>
+    public bool Update() => Save(() => _addBrowsers.AddManually(ExecutablePath, Name, SelectedMatch?.Id));
+
+    private bool Save(Action save)
+    {
+        var saved = SaveAttempt.Run(save);
+        Warning = saved ? null : SaveAttempt.FailedMessage;
+        return saved;
+    }
 }

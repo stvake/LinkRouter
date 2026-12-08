@@ -48,6 +48,12 @@
                IsVisible="{Binding UnsavedRulesNote, Converter={x:Static ObjectConverters.IsNotNull}}"
                Text="{Binding UnsavedRulesNote}" />
 
+    <!-- The change couldn't be saved; the dialog stays open. -->
+    <TextBlock Foreground="OrangeRed"
+               TextWrapping="Wrap"
+               IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}"
+               Text="{Binding Warning}" />
+
     <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
       <Button Content="Save" IsEnabled="{Binding CanSave}" Click="OnSaveClick" />
       <Button Content="Cancel" IsCancel="True" Click="OnCancelClick" />

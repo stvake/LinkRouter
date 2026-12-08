@@ -65,6 +65,11 @@
               <Button Content="Remove" IsEnabled="{Binding BrowsersSection.HasSelectedBrowser}" Click="OnRemoveClick" />
               <Button Content="Detect browsers" Click="OnDetectClick" />
             </StackPanel>
+
+            <TextBlock Text="{Binding BrowsersSection.Warning}"
+                       IsVisible="{Binding BrowsersSection.Warning, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       Foreground="OrangeRed"
+                       TextWrapping="Wrap" />
           </StackPanel>
         </HeaderedContentControl>
 
@@ -91,6 +96,11 @@
             <Button Content="Save rules"
                     IsEnabled="{Binding RulesSection.HasUnsavedRules}"
                     Click="OnSaveRulesClick" />
+
+            <TextBlock Text="{Binding RulesSection.Warning}"
+                       IsVisible="{Binding RulesSection.Warning, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       Foreground="OrangeRed"
+                       TextWrapping="Wrap" />
           </StackPanel>
         </HeaderedContentControl>
 

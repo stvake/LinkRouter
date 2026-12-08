@@ -49,7 +49,7 @@ public sealed class ExcludedSitesSectionViewModel : ViewModelBase
         set => SetField(ref _newExcludedDomain, value);
     }
 
-    /// <summary>Shown under the box when the typed text isn't a site. Null = nothing to show.</summary>
+    /// <summary>Shown under the box when the typed text isn't a site, or a change couldn't be saved. Null = nothing to show.</summary>
     public string? ExcludeWarning
     {
         get => _excludeWarning;
@@ -69,7 +69,12 @@ public sealed class ExcludedSitesSectionViewModel : ViewModelBase
             return;
         }
 
-        _setDomainExcluded.Handle(domain, excluded: true);
+        if (!SaveAttempt.Run(() => _setDomainExcluded.Handle(domain, excluded: true)))
+        {
+            ExcludeWarning = SaveAttempt.FailedMessage; // the typed text stays, to try again
+            return;
+        }
+
         NewExcludedDomain = "";
         ExcludeWarning = null;
         Reload();
@@ -77,11 +82,12 @@ public sealed class ExcludedSitesSectionViewModel : ViewModelBase
 
     public void RemoveSelected()
     {
-        if (SelectedExcludedDomain is null)
+        if (SelectedExcludedDomain is not { } selected)
             return;
 
-        _setDomainExcluded.Handle(SelectedExcludedDomain, excluded: false);
+        var saved = SaveAttempt.Run(() => _setDomainExcluded.Handle(selected, excluded: false));
         Reload();
+        ExcludeWarning = saved ? null : SaveAttempt.FailedMessage;
     }
 
     private void Reload()

@@ -20,6 +20,7 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
     private readonly RemoveBrowserCommand _removeBrowser;
 
     private ConfiguredBrowserDto? _selectedBrowser;
+    private string? _warning;
 
     public BrowsersSectionViewModel(
         ListBrowsersQuery listBrowsers,
@@ -54,20 +55,32 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
     /// <summary>Edit and Remove act on the selected browser, so they need one.</summary>
     public bool HasSelectedBrowser => SelectedBrowser is not null;
 
+    /// <summary>Shown under the buttons when a change couldn't be saved. Null = nothing to show.</summary>
+    public string? Warning
+    {
+        get => _warning;
+        private set => SetField(ref _warning, value);
+    }
+
     public void RemoveSelected()
     {
-        if (SelectedBrowser is null)
+        if (SelectedBrowser is not { } selected)
             return;
 
-        _removeBrowser.Handle(SelectedBrowser.Id);
+        var saved = SaveAttempt.Run(() => _removeBrowser.Handle(selected.Id));
         Reload();
+        if (!saved)
+            Warning = SaveAttempt.FailedMessage;
     }
 
     /// <summary>Runs auto-detection again: adds new browsers, updates moved ones.</summary>
     public void DetectBrowsers()
     {
-        _addBrowsers.AddDetected();
+        // Partly done is possible (one browser saved, the next not): the reload shows what was saved.
+        var saved = SaveAttempt.Run(_addBrowsers.AddDetected);
         Reload();
+        if (!saved)
+            Warning = SaveAttempt.FailedMessage;
     }
 
     /// <summary>
@@ -100,5 +113,6 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
             Browsers.Add(browser);
 
         SelectedBrowser = null;
+        Warning = null;
     }
 }

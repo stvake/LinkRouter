@@ -85,8 +85,10 @@ public sealed class PopupViewModel : ViewModelBase
     /// <summary>Runs auto-detection (the first-run choice) and shows what was found.</summary>
     public void DetectBrowsers()
     {
-        _addBrowsers.AddDetected();
-        ReloadBrowsers();
+        var saved = SaveAttempt.Run(_addBrowsers.AddDetected);
+        ReloadBrowsers(); // shows whatever was saved
+        if (!saved)
+            WarningMessage = SaveAttempt.FailedMessage;
     }
 
     /// <summary>
