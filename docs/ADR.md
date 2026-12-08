@@ -9,7 +9,7 @@
 | 0005 | Hexagonal architecture (Ports & Adapters) in three projects | Accepted |
 | 0006 | Short-lived process per link click, no resident background app | Accepted |
 | 0007 | DTOs between the app and the use cases | Accepted |
-| 0008 | Functional core: browser suggestion as a pure function | Accepted, amended by 0016 |
+| 0008 | Functional core: browser suggestion as a pure function | Accepted, amended by 0016, 0029 |
 | 0009 | Append-only history log as the source of truth for preferences | Accepted, amended by 0026, 0028 |
 | 0010 | Command/Query Separation for the use cases | Accepted |
 | 0011 | Unit tests on Core with hand-written fakes | Accepted |
@@ -30,6 +30,7 @@
 | 0026 | The history keeps only the recent choices per domain | Accepted |
 | 0027 | A removed browser's id isn't given again while the history holds it | Accepted |
 | 0028 | Choices for links excluded from pre-selection aren't recorded | Accepted |
+| 0029 | The whole pre-selection is one pure function | Accepted |
 
 ---
 
@@ -203,7 +204,7 @@ The app has to receive every clicked http/https link. Two models:
 
 ## ADR-0008: Functional core: browser suggestion as a pure function
 
-- **Status:** Accepted, amended by ADR-0016 (the rule under Decision)
+- **Status:** Accepted, amended by ADR-0016 (the rule under Decision) and ADR-0029 (the pure function is the whole pre-selection; the exclude list moved out of the learned preference)
 - **Date:** 2026-10-11
 
 ### Context
@@ -800,3 +801,26 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (−) Lifting an exclusion doesn't bring back choices made while it was in place.
 - (−) Recording a choice now also reads the rules and the exclude list; both are small files.
 - (−) The order of rules, exclude list and history is applied in two places (the suggestion query and the record command); a comment in each points to the other.
+
+---
+
+## ADR-0029: The whole pre-selection is one pure function
+
+- **Status:** Accepted, amends ADR-0008
+- **Date:** 2026-12-08
+
+### Context
+- ADR-0008 made the suggestion a pure function, which also applied the exclude list. The rule language (ADR-0021) was then put in front of it in the suggestion query, so the order of the pre-selection (rules, then the exclude list, then the history) was decided partly in the application layer.
+- ADR-0028 needs the same order to decide whether a choice is recorded, so it was written a second time, in the record command; its consequences list that as a risk of the two drifting apart.
+- Since then, the suggestion function is called `LearnedPreference`: it is only the last of the three steps.
+
+### Decision
+- The pre-selection is one pure function in Core's domain, `Preselection.Decide(rules, excludedDomains, history, domain, path, configuredBrowsers)`. It returns the browser to pre-select (or none) and what decided it: a rule naming a browser, an `-> exclude` rule, the exclude list, or the learned preference.
+- It checks, in this order: the first rule that matches and can be applied; then the exclude list; then the learned preference, which no longer looks at the exclude list itself (this amends ADR-0008's function and its first rule, which move into `Decide`).
+- Both the suggestion query and the record command load the inputs through the ports and call it; the command records nothing when the result says the link was excluded (ADR-0028).
+- The parts stay as they are and keep their own tests: the rule evaluator (ADR-0021) and the learned preference (ADR-0016).
+
+### Consequences
+- (+) The order exists in one place, tested with plain data, without fakes; the use cases only load and act. This replaces ADR-0028's consequence about the order being applied in two places.
+- (+) The result says what decided, so a later feature (e.g. showing why a browser is pre-selected) needs no second copy of the order.
+- (−) The query now always loads the history and the exclude list, also when a rule decides; both files are small.

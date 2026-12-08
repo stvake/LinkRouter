@@ -8,12 +8,9 @@ namespace LinkRouter.Core.Application.UseCases.Suggestion;
 
 /// <summary>
 /// Query (CQS): reads state and returns data, with no side effects.
-/// Loads the inputs through the ports and decides in two pure steps: the
-/// user's rules first (<see cref="RuleEvaluator"/>, ADR-0021); only if no rule
-/// decides, the learned preference (<see cref="LearnedPreference"/>).
-/// Returns the configured browsers as DTOs with the suggested one marked.
-/// <see cref="RecordChoiceCommand"/> applies the same order to decide whether a
-/// choice is recorded (ADR-0028); a change here belongs there too.
+/// Loads the inputs through the ports; the pure <see cref="Preselection.Decide"/>
+/// decides (rules, then the exclude list, then the learned preference, ADR-0029).
+/// Returns the configured browsers as DTOs with the pre-selected one marked.
 /// </summary>
 public sealed class SuggestBrowserQuery
 {
@@ -43,22 +40,12 @@ public sealed class SuggestBrowserQuery
             .ToList();
     }
 
-    private string? SuggestedBrowserId(LinkDto link, IReadOnlyList<Browser> configured)
-    {
-        // 1. The user's rules, from the top. Lines that don't parse are skipped.
-        var rules = RuleParser.ParseRules(_rules.LoadRulesText());
-        var match = RuleEvaluator.FindMatch(rules, link.Domain, link.Path, configured);
-        if (match is not null)
-            return match.BrowserId; // null for "-> exclude": no pre-selection, the history isn't asked
-
-        // 2. No rule decided: the learned preference (ADR-0016): the exclude list
-        //    first, then the majority of the recent choices. Neither applies when
-        //    a rule decided above, so a rule naming a browser beats the exclude list.
-        return LearnedPreference.SuggestBrowserId(
-            link.Domain,
-            _preferences.LoadHistory(),
+    private string? SuggestedBrowserId(LinkDto link, IReadOnlyList<Browser> configured) =>
+        Preselection.Decide(
+            RuleParser.ParseRules(_rules.LoadRulesText()), // lines that don't parse are skipped
             _preferences.LoadExcludedDomains(),
-            configured.Select(b => b.Id).ToHashSet()
-            );
-    }
+            _preferences.LoadHistory(),
+            link.Domain,
+            link.Path,
+            configured).BrowserId;
 }

@@ -8,10 +8,10 @@ using Xunit;
 namespace LinkRouter.Core.Tests.Suggestion;
 
 /// <summary>
-/// Tests that the query loads its inputs through the ports and marks the
-/// suggested browser correctly, with the user's rules checked before the
-/// learned preference. The suggestion rule itself is covered by
-/// LearnedPreferenceTests, the rule language by the tests in Rules/.
+/// Tests that the query loads its inputs through the ports (rules, exclude
+/// list, history, the link's path) and marks the pre-selected browser. The
+/// order of the pre-selection is covered by PreselectionTests, the learned
+/// preference by LearnedPreferenceTests, the rule language by the tests in Rules/.
 /// </summary>
 public class SuggestBrowserQueryTests
 {
@@ -96,41 +96,6 @@ public class SuggestBrowserQueryTests
     public void MatchingRule_WinsOverTheLearnedPreference()
     {
         var query = QueryWithFirefoxHistory("host(github.com) -> \"Chrome\"");
-
-        Assert.Equal("chrome", SuggestedId(query.Handle(Link)));
-    }
-
-    [Fact]
-    public void ExcludeRule_LeavesNothingSuggested_DespiteTheHistory()
-    {
-        var query = QueryWithFirefoxHistory("host(*github*) -> exclude");
-
-        Assert.Null(SuggestedId(query.Handle(Link)));
-    }
-
-    [Fact]
-    public void NoMatchingRule_TheLearnedPreferenceDecides()
-    {
-        var query = QueryWithFirefoxHistory("host(gitlab.com) -> \"Chrome\"");
-
-        Assert.Equal("firefox", SuggestedId(query.Handle(Link)));
-    }
-
-    [Fact]
-    public void RuleNamingAnUnknownBrowser_FallsThroughToTheLearnedPreference()
-    {
-        var query = QueryWithFirefoxHistory("host(github.com) -> \"Opera\"");
-
-        Assert.Equal("firefox", SuggestedId(query.Handle(Link)));
-    }
-
-    [Fact]
-    public void BrowserRule_WinsOverTheExcludeList()
-    {
-        var preferences = new FakePreferenceStore();
-        preferences.SetDomainExcluded("github.com", true); // the exclude list only stops the learned preference
-        var query = new SuggestBrowserQuery(
-            ChromeAndFirefox(), preferences, new FakeRuleStore { Text = "host(github.com) -> \"Chrome\"" });
 
         Assert.Equal("chrome", SuggestedId(query.Handle(Link)));
     }

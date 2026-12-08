@@ -160,16 +160,4 @@ public class RecordChoiceCommandTests
         Assert.Equal(Chrome, launcher.LastLaunch?.Browser);
         Assert.Empty(preferences.History);
     }
-
-    [Fact]
-    public void BrowserRule_IsRecorded_EvenWhenTheDomainIsOnTheExcludeList()
-    {
-        // The same order as the pre-selection: a rule that decides comes before the exclude list.
-        var (preferences, _, command) = SetupWithRules("host(github.com) -> \"Chrome\"");
-        preferences.SetDomainExcluded("github.com", true);
-
-        command.Handle(Link, "chrome");
-
-        Assert.Single(preferences.History);
-    }
 }

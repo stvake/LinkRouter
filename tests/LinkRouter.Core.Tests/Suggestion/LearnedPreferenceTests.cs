@@ -12,7 +12,6 @@ public class LearnedPreferenceTests
     private static readonly DateTimeOffset Now = new(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
 
     private static readonly HashSet<string> KnownBrowsers = new() { "chrome", "firefox", "edge" };
-    private static readonly HashSet<string> NoExclusions = new();
 
     /// <summary>One history entry per browser id, a day apart, oldest first.</summary>
     private static LinkOpenedEvent[] Choices(string domain, params string[] browserIdsOldestFirst) =>
@@ -24,7 +23,7 @@ public class LearnedPreferenceTests
     public void NoHistory_ReturnsNull()
     {
         var result = LearnedPreference.SuggestBrowserId(
-            "github.com", history: Array.Empty<LinkOpenedEvent>(), NoExclusions, KnownBrowsers);
+            "github.com", history: Array.Empty<LinkOpenedEvent>(), KnownBrowsers);
 
         Assert.Null(result);
     }
@@ -35,7 +34,7 @@ public class LearnedPreferenceTests
         var history = Choices("github.com", "chrome", "chrome", "firefox"); // 2 of 3
 
         var result = LearnedPreference.SuggestBrowserId(
-            "github.com", history, NoExclusions, KnownBrowsers);
+            "github.com", history, KnownBrowsers);
 
         Assert.Equal("chrome", result);
     }
@@ -46,7 +45,7 @@ public class LearnedPreferenceTests
         var history = Choices("github.com", "firefox"); // 1 of 1
 
         var result = LearnedPreference.SuggestBrowserId(
-            "github.com", history, NoExclusions, KnownBrowsers);
+            "github.com", history, KnownBrowsers);
 
         Assert.Equal("firefox", result);
     }
@@ -57,7 +56,7 @@ public class LearnedPreferenceTests
         var history = Choices("reddit.com", "chrome", "firefox"); // 1 of 2 each: no majority
 
         var result = LearnedPreference.SuggestBrowserId(
-            "reddit.com", history, NoExclusions, KnownBrowsers);
+            "reddit.com", history, KnownBrowsers);
 
         Assert.Null(result);
     }
@@ -68,7 +67,7 @@ public class LearnedPreferenceTests
         var history = Choices("github.com", "chrome", "firefox", "chrome", "firefox", "edge"); // 2, 2, 1
 
         var result = LearnedPreference.SuggestBrowserId(
-            "github.com", history, NoExclusions, KnownBrowsers);
+            "github.com", history, KnownBrowsers);
 
         Assert.Null(result);
     }
@@ -82,7 +81,7 @@ public class LearnedPreferenceTests
             "firefox", "chrome", "firefox", "chrome", "firefox");
 
         var result = LearnedPreference.SuggestBrowserId(
-            "youtube.com", history, NoExclusions, KnownBrowsers);
+            "youtube.com", history, KnownBrowsers);
 
         Assert.Equal("firefox", result);
     }
@@ -96,21 +95,9 @@ public class LearnedPreferenceTests
             "firefox", "chrome", "firefox", "chrome", "firefox").Reverse().ToArray();
 
         var result = LearnedPreference.SuggestBrowserId(
-            "youtube.com", history, NoExclusions, KnownBrowsers);
+            "youtube.com", history, KnownBrowsers);
 
         Assert.Equal("firefox", result);
-    }
-
-    [Fact]
-    public void ExcludedDomain_NeverSuggestsEvenWithStrongHistory()
-    {
-        var history = Choices("www.virustotal.com", "chrome", "chrome", "chrome");
-        var excluded = new HashSet<string> { "www.virustotal.com" };
-
-        var result = LearnedPreference.SuggestBrowserId(
-            "www.virustotal.com", history, excluded, KnownBrowsers);
-
-        Assert.Null(result);
     }
 
     [Fact]
@@ -119,7 +106,7 @@ public class LearnedPreferenceTests
         var history = Choices("youtube.com", "firefox");
 
         var result = LearnedPreference.SuggestBrowserId(
-            "github.com", history, NoExclusions, KnownBrowsers);
+            "github.com", history, KnownBrowsers);
 
         Assert.Null(result);
     }
@@ -132,7 +119,7 @@ public class LearnedPreferenceTests
         var history = Choices("old-site.com", "opera");
 
         var result = LearnedPreference.SuggestBrowserId(
-            "old-site.com", history, NoExclusions, KnownBrowsers);
+            "old-site.com", history, KnownBrowsers);
 
         Assert.Null(result);
     }
@@ -145,7 +132,7 @@ public class LearnedPreferenceTests
         var history = Choices("old-site.com", "chrome", "chrome", "opera", "opera", "opera");
 
         var result = LearnedPreference.SuggestBrowserId(
-            "old-site.com", history, NoExclusions, KnownBrowsers);
+            "old-site.com", history, KnownBrowsers);
 
         Assert.Equal("chrome", result);
     }

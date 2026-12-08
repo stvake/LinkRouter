@@ -1,6 +1,5 @@
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.Ports;
-using LinkRouter.Core.Domain.Browsers;
 using LinkRouter.Core.Domain.Rules;
 using LinkRouter.Core.Domain.Suggestion;
 
@@ -49,9 +48,20 @@ public sealed class RecordChoiceCommand
         if (!launched)
             return false;
 
+        // Loaded once: deciding whether the link was excluded needs it, and so does trimming.
+        var history = _preferences.LoadHistory();
+
         // Excluded from pre-selection by the user: its choices could never be
-        // used, so they aren't kept (ADR-0028).
-        if (IsExcluded(link, configured))
+        // used, so they aren't kept (ADR-0028). Decided in the same order as the
+        // pre-selection, by the same function (ADR-0029).
+        var preselection = Preselection.Decide(
+            RuleParser.ParseRules(_rules.LoadRulesText()),
+            _preferences.LoadExcludedDomains(),
+            history,
+            link.Domain,
+            link.Path,
+            configured);
+        if (preselection.IsExcluded)
             return true;
 
         var entry = new LinkOpenedEvent(link.Domain, browser.Id, link.ClickedAtUtc);
@@ -61,7 +71,6 @@ public sealed class RecordChoiceCommand
         // before trimming existed), the history is rewritten without them.
         // Either write may fail (e.g. another popup is using the file); that
         // is ignored: the browser is already open.
-        var history = _preferences.LoadHistory();
         var kept = HistoryTrim.KeepRecent(history.Append(entry).ToList());
         if (kept.Count == history.Count + 1)
             _preferences.AppendHistoryEntry(entry);
@@ -69,22 +78,5 @@ public sealed class RecordChoiceCommand
             _preferences.ReplaceHistory(kept);
 
         return true;
-    }
-
-    /// <summary>
-    /// Whether the user excluded this link from pre-selection, decided in the
-    /// same order as <see cref="SuggestBrowserQuery"/>: a rule first (excluded
-    /// only by <c>-&gt; exclude</c>; a rule naming a browser decides too, so its
-    /// link is recorded even if the domain is on the exclude list), and only if
-    /// no rule decides, the exclude list.
-    /// </summary>
-    private bool IsExcluded(LinkDto link, IReadOnlyList<Browser> configured)
-    {
-        var rules = RuleParser.ParseRules(_rules.LoadRulesText());
-        var match = RuleEvaluator.FindMatch(rules, link.Domain, link.Path, configured);
-        if (match is not null)
-            return match.BrowserId is null;
-
-        return _preferences.LoadExcludedDomains().Contains(link.Domain);
     }
 }
