@@ -57,24 +57,25 @@ internal static class CompositionRoot
         }
 
         var browserRepository = new JsonBrowserRepository(DataDirectory);
-        var preferenceStore = new JsonPreferenceStore(DataDirectory);
+        var historyStore = new JsonHistoryStore(DataDirectory);
+        var excludedDomainsStore = new JsonExcludedDomainsStore(DataDirectory);
         var ruleStore = new TextRuleStore(DataDirectory);
         var launcher = new ProcessBrowserLauncher(); // the same on both OSes
         var fileSystem = new LocalFileSystem();       // the same on both OSes
 
         // ---- Use cases ----
-        var suggestBrowser = new SuggestBrowserQuery(browserRepository, preferenceStore, ruleStore);
-        var recordChoice = new RecordChoiceCommand(browserRepository, preferenceStore, ruleStore, launcher);
-        var addBrowsers = new AddBrowsersCommand(browserRepository, preferenceStore, autoDetector, iconExtractor, fileSystem);
+        var suggestBrowser = new SuggestBrowserQuery(browserRepository, historyStore, excludedDomainsStore, ruleStore);
+        var recordChoice = new RecordChoiceCommand(browserRepository, historyStore, excludedDomainsStore, ruleStore, launcher);
+        var addBrowsers = new AddBrowsersCommand(browserRepository, historyStore, autoDetector, iconExtractor, fileSystem);
         var editBrowser = new EditBrowserCommand(browserRepository, iconExtractor, ruleStore);
         var programInUse = new ProgramInUseQuery(browserRepository);
         var isFirstRun = new IsFirstRunQuery(browserRepository);
         var listBrowsers = new ListBrowsersQuery(browserRepository);
         var previewManualAdd = new PreviewManualAddQuery(browserRepository, autoDetector);
         var removeBrowser = new RemoveBrowserCommand(browserRepository);
-        var listExcludedDomains = new ListExcludedDomainsQuery(preferenceStore);
-        var setDomainExcluded = new SetDomainExcludedCommand(preferenceStore);
-        var clearHistory = new ClearHistoryCommand(preferenceStore);
+        var listExcludedDomains = new ListExcludedDomainsQuery(excludedDomainsStore);
+        var setDomainExcluded = new SetDomainExcludedCommand(excludedDomainsStore);
+        var clearHistory = new ClearHistoryCommand(historyStore);
         var getRules = new GetRulesQuery(ruleStore);
         var saveRules = new SaveRulesCommand(ruleStore);
 
@@ -90,7 +91,8 @@ internal static class CompositionRoot
             var unregisterLinkHandler = new UnregisterLinkHandlerCommand(linkHandlerRegistration);
             var openDefaultApps = new OpenDefaultAppsSettingsCommand(linkHandlerRegistration);
             createLinkHandler = () => new LinkHandlerViewModel(
-                getLinkHandlerStatus, registerLinkHandler, unregisterLinkHandler, openDefaultApps);
+                getLinkHandlerStatus, registerLinkHandler, unregisterLinkHandler, openDefaultApps
+                );
         }
 
         // ---- View models ----

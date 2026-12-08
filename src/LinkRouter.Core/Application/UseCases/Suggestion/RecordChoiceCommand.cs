@@ -15,18 +15,21 @@ namespace LinkRouter.Core.Application.UseCases.Suggestion;
 public sealed class RecordChoiceCommand
 {
     private readonly IBrowserRepository _browsers;
-    private readonly IPreferenceStore _preferences;
+    private readonly IHistoryStore _history;
+    private readonly IExcludedDomainsStore _excludedDomains;
     private readonly IRuleStore _rules;
     private readonly IBrowserLauncher _launcher;
 
     public RecordChoiceCommand(
         IBrowserRepository browsers,
-        IPreferenceStore preferences,
+        IHistoryStore history,
+        IExcludedDomainsStore excludedDomains,
         IRuleStore rules,
         IBrowserLauncher launcher)
     {
         _browsers = browsers;
-        _preferences = preferences;
+        _history = history;
+        _excludedDomains = excludedDomains;
         _rules = rules;
         _launcher = launcher;
     }
@@ -49,14 +52,14 @@ public sealed class RecordChoiceCommand
             return false;
 
         // Loaded once: deciding whether the link was excluded needs it, and so does trimming.
-        var history = _preferences.LoadHistory();
+        var history = _history.LoadHistory();
 
         // Excluded from pre-selection by the user: its choices could never be
         // used, so they aren't kept (ADR-0028). Decided in the same order as the
         // pre-selection, by the same function (ADR-0029).
         var preselection = Preselection.Decide(
             RuleParser.ParseRules(_rules.LoadRulesText()),
-            _preferences.LoadExcludedDomains(),
+            _excludedDomains.LoadExcludedDomains(),
             history,
             link.Domain,
             link.Path,
@@ -73,9 +76,9 @@ public sealed class RecordChoiceCommand
         // is ignored: the browser is already open.
         var kept = HistoryTrim.KeepRecent(history.Append(entry).ToList());
         if (kept.Count == history.Count + 1)
-            _preferences.AppendHistoryEntry(entry);
+            _history.AppendHistoryEntry(entry);
         else
-            _preferences.ReplaceHistory(kept);
+            _history.ReplaceHistory(kept);
 
         return true;
     }

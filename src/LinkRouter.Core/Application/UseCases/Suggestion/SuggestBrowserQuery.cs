@@ -15,13 +15,19 @@ namespace LinkRouter.Core.Application.UseCases.Suggestion;
 public sealed class SuggestBrowserQuery
 {
     private readonly IBrowserRepository _browsers;
-    private readonly IPreferenceStore _preferences;
+    private readonly IHistoryStore _history;
+    private readonly IExcludedDomainsStore _excludedDomains;
     private readonly IRuleStore _rules;
 
-    public SuggestBrowserQuery(IBrowserRepository browsers, IPreferenceStore preferences, IRuleStore rules)
+    public SuggestBrowserQuery(
+        IBrowserRepository browsers,
+        IHistoryStore history,
+        IExcludedDomainsStore excludedDomains,
+        IRuleStore rules)
     {
         _browsers = browsers;
-        _preferences = preferences;
+        _history = history;
+        _excludedDomains = excludedDomains;
         _rules = rules;
     }
 
@@ -43,8 +49,8 @@ public sealed class SuggestBrowserQuery
     private string? SuggestedBrowserId(LinkDto link, IReadOnlyList<Browser> configured) =>
         Preselection.Decide(
             RuleParser.ParseRules(_rules.LoadRulesText()), // lines that don't parse are skipped
-            _preferences.LoadExcludedDomains(),
-            _preferences.LoadHistory(),
+            _excludedDomains.LoadExcludedDomains(),
+            _history.LoadHistory(),
             link.Domain,
             link.Path,
             configured).BrowserId;

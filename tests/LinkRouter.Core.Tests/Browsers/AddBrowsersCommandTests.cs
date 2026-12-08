@@ -30,14 +30,14 @@ public class AddBrowsersCommandTests
     {
         var browsers = new FakeBrowserRepository();
         browsers.Browsers.AddRange(configured);
-        var preferences = new FakePreferenceStore();
-        preferences.History.AddRange(history);
+        var historyStore = new FakeHistoryStore();
+        historyStore.History.AddRange(history);
         var detector = new FakeBrowserAutoDetector();
         detector.Browsers.AddRange(detected);
         var extractor = new FakeIconExtractor();
         var fileSystem = new FakeFileSystem();
         return (browsers, extractor, fileSystem,
-            new AddBrowsersCommand(browsers, preferences, detector, extractor, fileSystem));
+            new AddBrowsersCommand(browsers, historyStore, detector, extractor, fileSystem));
     }
 
     /// <summary>A choice of a browser with id "chrome", which is no longer configured.</summary>

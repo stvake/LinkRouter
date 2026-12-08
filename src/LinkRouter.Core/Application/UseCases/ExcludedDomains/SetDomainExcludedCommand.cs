@@ -9,12 +9,12 @@ namespace LinkRouter.Core.Application.UseCases.ExcludedDomains;
 /// </summary>
 public sealed class SetDomainExcludedCommand
 {
-    private readonly IPreferenceStore _preferences;
+    private readonly IExcludedDomainsStore _excludedDomains;
 
-    public SetDomainExcludedCommand(IPreferenceStore preferences)
+    public SetDomainExcludedCommand(IExcludedDomainsStore excludedDomains)
     {
-        _preferences = preferences;
+        _excludedDomains = excludedDomains;
     }
 
-    public void Handle(string domain, bool excluded) => _preferences.SetDomainExcluded(domain, excluded);
+    public void Handle(string domain, bool excluded) => _excludedDomains.SetDomainExcluded(domain, excluded);
 }

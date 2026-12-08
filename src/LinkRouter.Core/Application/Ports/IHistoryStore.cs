@@ -3,11 +3,12 @@ using LinkRouter.Core.Domain.Suggestion;
 namespace LinkRouter.Core.Application.Ports;
 
 /// <summary>
-/// Stores the history log and the list of excluded domains (domains that are
-/// never pre-selected). Callers only see this interface, so the storage format
-/// can change without touching Core.
+/// Stores the history log (ADR-0009): the recent choices per domain
+/// (ADR-0026). Separate from <see cref="IExcludedDomainsStore"/> (ADR-0030):
+/// the history is written by every link click, so its reads and writes never
+/// throw; the exclude list changes only in the settings window.
 /// </summary>
-public interface IPreferenceStore
+public interface IHistoryStore
 {
     /// <returns>
     /// The history; empty if there is none, or if it can't be read right now
@@ -28,7 +29,4 @@ public interface IPreferenceStore
     /// <returns>False if it couldn't be written; the history is then unchanged.</returns>
     bool ReplaceHistory(IReadOnlyList<LinkOpenedEvent> entries);
 
-    IReadOnlySet<string> LoadExcludedDomains();
-
-    void SetDomainExcluded(string domain, bool excluded);
 }

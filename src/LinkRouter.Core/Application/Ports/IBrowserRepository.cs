@@ -3,9 +3,10 @@ using LinkRouter.Core.Domain.Browsers;
 namespace LinkRouter.Core.Application.Ports;
 
 /// <summary>
-/// Stores the user's configured browser list. Kept separate from
-/// <see cref="IPreferenceStore"/> because the two change independently: how
-/// history is stored can change without touching this.
+/// Stores the user's configured browser list. Kept separate from the history
+/// (<see cref="IHistoryStore"/>) and the exclude list
+/// (<see cref="IExcludedDomainsStore"/>) because they change independently:
+/// how one is stored can change without touching the others.
 /// </summary>
 public interface IBrowserRepository
 {

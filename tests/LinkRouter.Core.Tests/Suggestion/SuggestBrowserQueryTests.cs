@@ -28,12 +28,19 @@ public class SuggestBrowserQueryTests
         return browsers;
     }
 
+    /// <summary>One earlier choice of Firefox for github.com: the learned majority.</summary>
+    private static FakeHistoryStore FirefoxHistory()
+    {
+        var history = new FakeHistoryStore();
+        history.AppendHistoryEntry(new LinkOpenedEvent("github.com", "firefox", Now.AddDays(-1)));
+        return history;
+    }
+
     [Fact]
     public void BrowserWithHistory_IsMarkedSuggested()
     {
-        var preferences = new FakePreferenceStore();
-        preferences.AppendHistoryEntry(new LinkOpenedEvent("github.com", "firefox", Now.AddDays(-1)));
-        var query = new SuggestBrowserQuery(ChromeAndFirefox(), preferences, new FakeRuleStore());
+        var query = new SuggestBrowserQuery(
+            ChromeAndFirefox(), FirefoxHistory(), new FakeExcludedDomainsStore(), new FakeRuleStore());
 
         var result = query.Handle(Link);
 
@@ -47,7 +54,8 @@ public class SuggestBrowserQueryTests
     [Fact]
     public void NoHistory_NothingMarkedSuggested()
     {
-        var query = new SuggestBrowserQuery(ChromeAndFirefox(), new FakePreferenceStore(), new FakeRuleStore());
+        var query = new SuggestBrowserQuery(
+            ChromeAndFirefox(), new FakeHistoryStore(), new FakeExcludedDomainsStore(), new FakeRuleStore());
 
         var result = query.Handle(Link);
 
@@ -58,10 +66,9 @@ public class SuggestBrowserQueryTests
     [Fact]
     public void ExcludedDomain_NothingMarkedSuggested()
     {
-        var preferences = new FakePreferenceStore();
-        preferences.AppendHistoryEntry(new LinkOpenedEvent("github.com", "firefox", Now.AddDays(-1)));
-        preferences.SetDomainExcluded("github.com", true);
-        var query = new SuggestBrowserQuery(ChromeAndFirefox(), preferences, new FakeRuleStore());
+        var excludedDomains = new FakeExcludedDomainsStore();
+        excludedDomains.SetDomainExcluded("github.com", true);
+        var query = new SuggestBrowserQuery(ChromeAndFirefox(), FirefoxHistory(), excludedDomains, new FakeRuleStore());
 
         var result = query.Handle(Link);
 
@@ -71,7 +78,8 @@ public class SuggestBrowserQueryTests
     [Fact]
     public void NoLink_AllBrowsersReturned_NothingMarkedSuggested()
     {
-        var query = new SuggestBrowserQuery(ChromeAndFirefox(), new FakePreferenceStore(), new FakeRuleStore());
+        var query = new SuggestBrowserQuery(
+            ChromeAndFirefox(), new FakeHistoryStore(), new FakeExcludedDomainsStore(), new FakeRuleStore());
 
         var result = query.Handle(link: null); // the app was started without a link
 
@@ -84,9 +92,8 @@ public class SuggestBrowserQueryTests
     /// <summary>Firefox has the learned majority for github.com; the rules are the test's.</summary>
     private static SuggestBrowserQuery QueryWithFirefoxHistory(string rules)
     {
-        var preferences = new FakePreferenceStore();
-        preferences.AppendHistoryEntry(new LinkOpenedEvent("github.com", "firefox", Now.AddDays(-1)));
-        return new SuggestBrowserQuery(ChromeAndFirefox(), preferences, new FakeRuleStore { Text = rules });
+        return new SuggestBrowserQuery(
+            ChromeAndFirefox(), FirefoxHistory(), new FakeExcludedDomainsStore(), new FakeRuleStore { Text = rules });
     }
 
     private static string? SuggestedId(IReadOnlyList<BrowserDto> browsers) =>

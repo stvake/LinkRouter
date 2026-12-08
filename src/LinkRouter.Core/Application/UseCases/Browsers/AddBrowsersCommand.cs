@@ -17,20 +17,20 @@ namespace LinkRouter.Core.Application.UseCases.Browsers;
 public sealed class AddBrowsersCommand
 {
     private readonly IBrowserRepository _browsers;
-    private readonly IPreferenceStore _preferences;
+    private readonly IHistoryStore _history;
     private readonly IBrowserAutoDetector _autoDetector;
     private readonly IIconExtractor _iconExtractor;
     private readonly IFileSystem _fileSystem;
 
     public AddBrowsersCommand(
         IBrowserRepository browsers,
-        IPreferenceStore preferences,
+        IHistoryStore history,
         IBrowserAutoDetector autoDetector,
         IIconExtractor iconExtractor,
         IFileSystem fileSystem)
     {
         _browsers = browsers;
-        _preferences = preferences;
+        _history = history;
         _autoDetector = autoDetector;
         _iconExtractor = iconExtractor;
         _fileSystem = fileSystem;
@@ -153,7 +153,7 @@ public sealed class AddBrowsersCommand
     /// away (ADR-0026) or the history is cleared (ADR-0027).
     /// </summary>
     private HashSet<string> HistoryIds() =>
-        _preferences.LoadHistory().Select(e => e.BrowserId).ToHashSet();
+        _history.LoadHistory().Select(e => e.BrowserId).ToHashSet();
 
     private Browser Add(Browser browser)
     {

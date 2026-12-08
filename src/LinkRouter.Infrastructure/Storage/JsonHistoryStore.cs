@@ -5,26 +5,20 @@ using LinkRouter.Core.Domain.Suggestion;
 namespace LinkRouter.Infrastructure.Storage;
 
 /// <summary>
-/// Adapter for <see cref="IPreferenceStore"/>: the history log in
+/// Adapter for <see cref="IHistoryStore"/>: the history log in
 /// <c>history.jsonl</c> (JSON Lines: one entry per line; a new entry is
-/// appended, and dropping old ones rewrites the file, ADR-0026)
-/// and the exclude list in <c>excluded-domains.json</c> (a JSON array).
-/// Damaged data never stops the app: a damaged history line is skipped, and a
-/// damaged exclude list reads as the domains that could be read (possibly
-/// none); the next write keeps a copy of it as
-/// <c>excluded-domains.json.damaged</c> before replacing it.
+/// appended, and dropping old ones rewrites the file, ADR-0026).
+/// A damaged line is skipped, and reading or writing never throws: a link
+/// click must never fail because of the history (ADR-0015).
 /// </summary>
-public sealed class JsonPreferenceStore : IPreferenceStore
+public sealed class JsonHistoryStore : IHistoryStore
 {
     private readonly string _historyFilePath;
-    private readonly string _excludeFilePath;
-    private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
-    public JsonPreferenceStore(string dataDirectory)
+    public JsonHistoryStore(string dataDirectory)
     {
         Directory.CreateDirectory(dataDirectory);
         _historyFilePath = Path.Combine(dataDirectory, "history.jsonl");
-        _excludeFilePath = Path.Combine(dataDirectory, "excluded-domains.json");
     }
 
     public IReadOnlyList<LinkOpenedEvent> LoadHistory()
@@ -99,47 +93,5 @@ public sealed class JsonPreferenceStore : IPreferenceStore
             // The original is untouched: the new content only reached the temporary file.
             return false;
         }
-    }
-
-    public IReadOnlySet<string> LoadExcludedDomains() => ReadExcludedDomains().Domains;
-
-    public void SetDomainExcluded(string domain, bool excluded)
-    {
-        var (domains, damaged) = ReadExcludedDomains();
-        if (excluded) domains.Add(domain);
-        else domains.Remove(domain);
-
-        if (damaged)
-            SafeFile.BackUpDamaged(_excludeFilePath);
-
-        SafeFile.WriteAllTextAtomically(_excludeFilePath, JsonSerializer.Serialize(domains.ToList(), WriteOptions));
-    }
-
-    /// <summary>
-    /// Reads the exclude list without ever changing the file.
-    /// Unreadable JSON gives an empty set; blank entries are
-    /// skipped. Either way the file is reported as damaged,
-    /// so the next write backs it up first.
-    /// </summary>
-    private (HashSet<string> Domains, bool Damaged) ReadExcludedDomains()
-    {
-        if (!File.Exists(_excludeFilePath))
-            return (new HashSet<string>(), false);
-
-        List<string?>? parsed;
-        try
-        {
-            parsed = JsonSerializer.Deserialize<List<string?>>(File.ReadAllText(_excludeFilePath));
-        }
-        catch (JsonException)
-        {
-            return (new HashSet<string>(), true);
-        }
-
-        if (parsed is null) // the file contains just "null"
-            return (new HashSet<string>(), true);
-
-        var valid = parsed.Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d!).ToList();
-        return (valid.ToHashSet(), valid.Count != parsed.Count);
     }
 }

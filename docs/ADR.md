@@ -13,7 +13,7 @@
 | 0009 | Append-only history log as the source of truth for preferences | Accepted, amended by 0026, 0028 |
 | 0010 | Command/Query Separation for the use cases | Accepted |
 | 0011 | Unit tests on Core with hand-written fakes | Accepted |
-| 0012 | Local JSON files next to the executable | Accepted, amended by 0014, 0026 |
+| 0012 | Local JSON files next to the executable | Accepted, amended by 0014, 0026, 0030 |
 | 0013 | Manual wiring in a composition root, no DI container | Accepted |
 | 0014 | Browser icons extracted once, when a browser is added | Accepted, amended by 0023 |
 | 0015 | Damaged data and interrupted writes never stop links from opening | Accepted |
@@ -31,6 +31,7 @@
 | 0027 | A removed browser's id isn't given again while the history holds it | Accepted |
 | 0028 | Choices for links excluded from pre-selection aren't recorded | Accepted |
 | 0029 | The whole pre-selection is one pure function | Accepted |
+| 0030 | The history and the exclude list behind separate ports | Accepted |
 
 ---
 
@@ -305,7 +306,7 @@ The first only reads state; the second starts a process and writes history. Mixi
 
 ## ADR-0012: Local JSON files next to the executable
 
-- **Status:** Accepted, amended by ADR-0014 (icons are stored as PNG in data/icons/) and ADR-0026 (dropping old history entries rewrites `history.jsonl`)
+- **Status:** Accepted, amended by ADR-0014 (icons are stored as PNG in data/icons/), ADR-0026 (dropping old history entries rewrites `history.jsonl`) and ADR-0030 (the history and the exclude list have separate ports)
 - **Date:** 2026-10-12
 
 ### Context
@@ -824,3 +825,24 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (+) The order exists in one place, tested with plain data, without fakes; the use cases only load and act. This replaces ADR-0028's consequence about the order being applied in two places.
 - (+) The result says what decided, so a later feature (e.g. showing why a browser is pre-selected) needs no second copy of the order.
 - (−) The query now always loads the history and the exclude list, also when a rule decides; both files are small.
+
+---
+
+## ADR-0030: The history and the exclude list behind separate ports
+
+- **Status:** Accepted, amends ADR-0012
+- **Date:** 2026-12-08
+
+### Context
+- ADR-0012 put the history and the exclude list behind one port, `IPreferenceStore`, as both were "preferences".
+- They have since grown apart. The history is written by every link click; it is trimmed (ADR-0026), can be cleared, and its reads and writes never throw. The exclude list changes only in the settings window, keeps a `.damaged` copy of a damaged file (ADR-0015), and its writes may fail and are reported.
+- Of the six use cases using the port, four needed only one half of it. The configured browsers already have their own port because they "change independently" of the preferences; the same holds between these two.
+
+### Decision
+- Two ports replace `IPreferenceStore`: `IHistoryStore` (load, append, replace) and `IExcludedDomainsStore` (load, set), each with its own JSON adapter (`JsonHistoryStore`, `JsonExcludedDomainsStore`) and its own fake for the tests. The files (`history.jsonl`, `excluded-domains.json`) don't change.
+- Each use case depends only on the port it uses; the suggestion query and the record command take both.
+
+### Consequences
+- (+) Each port states one contract; a change to how the history is kept doesn't touch the exclude list, its adapter or its tests.
+- (+) A use case's constructor shows exactly what it reads and writes.
+- (−) One more port, adapter and fake; the two use cases that need both take one more argument.

@@ -10,12 +10,12 @@ namespace LinkRouter.Core.Application.UseCases.Suggestion;
 /// </summary>
 public sealed class ClearHistoryCommand
 {
-    private readonly IPreferenceStore _preferences;
+    private readonly IHistoryStore _history;
 
-    public ClearHistoryCommand(IPreferenceStore preferences)
+    public ClearHistoryCommand(IHistoryStore history)
     {
-        _preferences = preferences;
+        _history = history;
     }
 
-    public bool Handle() => _preferences.ReplaceHistory(Array.Empty<LinkOpenedEvent>());
+    public bool Handle() => _history.ReplaceHistory(Array.Empty<LinkOpenedEvent>());
 }

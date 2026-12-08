@@ -3,11 +3,10 @@ using LinkRouter.Core.Domain.Suggestion;
 
 namespace LinkRouter.Core.Tests.Fakes;
 
-/// <summary>In-memory history and exclude list instead of files.</summary>
-public sealed class FakePreferenceStore : IPreferenceStore
+/// <summary>In-memory history instead of a file.</summary>
+public sealed class FakeHistoryStore : IHistoryStore
 {
     public List<LinkOpenedEvent> History { get; } = new();
-    public HashSet<string> Excluded { get; } = new();
 
     /// <summary>How often the whole history was rewritten (instead of appended to).</summary>
     public int ReplaceCount { get; private set; }
@@ -36,11 +35,4 @@ public sealed class FakePreferenceStore : IPreferenceStore
         return true;
     }
 
-    public IReadOnlySet<string> LoadExcludedDomains() => Excluded;
-
-    public void SetDomainExcluded(string domain, bool excluded)
-    {
-        if (excluded) Excluded.Add(domain);
-        else Excluded.Remove(domain);
-    }
 }

@@ -8,13 +8,13 @@ namespace LinkRouter.Core.Application.UseCases.ExcludedDomains;
 /// </summary>
 public sealed class ListExcludedDomainsQuery
 {
-    private readonly IPreferenceStore _preferences;
+    private readonly IExcludedDomainsStore _excludedDomains;
 
-    public ListExcludedDomainsQuery(IPreferenceStore preferences)
+    public ListExcludedDomainsQuery(IExcludedDomainsStore excludedDomains)
     {
-        _preferences = preferences;
+        _excludedDomains = excludedDomains;
     }
 
     public IReadOnlyList<string> Handle() =>
-        _preferences.LoadExcludedDomains().Order(StringComparer.Ordinal).ToList();
+        _excludedDomains.LoadExcludedDomains().Order(StringComparer.Ordinal).ToList();
 }

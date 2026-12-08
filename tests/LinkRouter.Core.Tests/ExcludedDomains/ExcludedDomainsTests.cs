@@ -12,9 +12,9 @@ public class ExcludedDomainsTests
     [Fact]
     public void ListExcludedDomains_IsSortedAlphabetically()
     {
-        var preferences = new FakePreferenceStore { Excluded = { "youtube.com", "github.com", "reddit.com" } };
+        var excludedDomains = new FakeExcludedDomainsStore { Excluded = { "youtube.com", "github.com", "reddit.com" } };
 
-        var result = new ListExcludedDomainsQuery(preferences).Handle();
+        var result = new ListExcludedDomainsQuery(excludedDomains).Handle();
 
         Assert.Equal(new[] { "github.com", "reddit.com", "youtube.com" }, result);
     }
