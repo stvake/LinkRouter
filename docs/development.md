@@ -65,9 +65,17 @@ The app keeps its data in a `data/` folder next to the executable ([data.md](dat
 
 ## Publishing
 
-Builds are published for `win-x64` and `linux-x64`.
+Releases are self-contained ReadyToRun folders for `win-x64` and `linux-x64`, one zip per platform, attached to a GitHub release ([ADR-0031](adr.md#adr-0031-releases-are-self-contained-readytorun-folders-one-zip-per-platform)). Both are built on Windows, from the repository root:
+
+```
+dotnet publish src/LinkRouter.App -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -p:DebugType=none -o publish/LinkRouter-<version>-win-x64
+dotnet publish src/LinkRouter.App -c Release -r linux-x64 --self-contained true -p:PublishReadyToRun=true -p:DebugType=none -o publish/LinkRouter-<version>-linux-x64
+```
 
 - **Trimming must stay off.** With trimming, .NET 8 disables the reflection-based `System.Text.Json` serialization that the storage adapters use.
 - **Start-up time** is the main requirement: under about 1 second from a click to the popup, measured on a published build ([spec.md](spec.md#2-goals)). A self-contained `win-x64` Release build with ReadyToRun took about 0.75 s, timed by hand.
-- **Linux:** the published executable `LinkRouter.App` needs execute permission (`chmod +x LinkRouter.App`). `Assets/link-router.png` is copied next to it by the build; the link-handler registration names it as the app's icon.
-- **Where it runs:** the published folder must be writable by the user, since `data/` is created next to the executable ([data.md](data.md#the-data-folder)).
+- **Test a copy** of each folder before zipping it: running the app creates `data/` next to it, which must not end up in the release.
+- **Zip** each folder as a whole (`Compress-Archive -Path publish/LinkRouter-<version>-win-x64 -DestinationPath publish/LinkRouter-<version>-win-x64.zip`), so it unpacks into one folder. The `publish/` folder is ignored by git.
+- **Linux:** the zip doesn't keep the execute permission, so `LinkRouter.App` needs `chmod +x` after unpacking. `Assets/link-router.png` is copied next to it by the build; the link-handler registration names it as the app's icon.
+- **Where it runs:** the unpacked folder must be writable by the user, since `data/` is created next to the executable ([data.md](data.md#the-data-folder)).
+- **The release** is tagged `v<version>` on GitHub, with the two zips attached.

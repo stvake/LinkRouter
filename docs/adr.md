@@ -32,6 +32,7 @@
 | 0028 | Choices for links excluded from pre-selection aren't recorded | Accepted |
 | 0029 | The whole pre-selection is one pure function | Accepted |
 | 0030 | The history and the exclude list behind separate ports | Accepted |
+| 0031 | Releases are self-contained ReadyToRun folders, one zip per platform | Accepted |
 
 ---
 
@@ -846,3 +847,35 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (+) Each port states one contract; a change to how the history is kept doesn't touch the exclude list, its adapter or its tests.
 - (+) A use case's constructor shows exactly what it reads and writes.
 - (−) One more port, adapter and fake; the two use cases that need both take one more argument.
+
+---
+
+## ADR-0031: Releases are self-contained ReadyToRun folders, one zip per platform
+
+- **Status:** Accepted
+- **Date:** 2026-12-09
+
+### Context
+- Link Router is distributed as GitHub releases for Windows (x64) and Linux (x64). Its users are not expected to have .NET installed.
+- Every link click starts the app (ADR-0006), so start-up time is the requirement that matters most: under about 1 second from a click to the popup. ADR-0003 requires it to be measured, and ADR-0004 keeps Native AOT for the case that measurements demand it.
+- The program needs files next to it: the `data/` folder it creates (ADR-0012) and, on Linux, the icon its link-handler registration names (ADR-0024).
+- The storage adapters use `System.Text.Json`'s reflection-based serialization, which .NET 8 disables in trimmed apps.
+- Options considered:
+  - **Framework-dependent:** smaller downloads, but every user must install the matching .NET runtime first.
+  - **Self-contained:** the runtime ships with the app; nothing else to install.
+  - **ReadyToRun:** code compiled ahead of time, so less work for the JIT at start-up; larger files.
+  - **Single file:** one executable instead of a folder.
+  - **Trimming:** smaller files, but it breaks the JSON storage.
+
+### Decision
+- Releases are published **self-contained** and **ReadyToRun**, for `win-x64` and `linux-x64`, with **trimming off**, as a **folder**, not a single file. Debug symbols are left out.
+- Both are built on Windows, which can compile ReadyToRun code for Linux too.
+- Each platform's folder is zipped as `LinkRouter-<version>-<runtime>.zip` and attached to the GitHub release, whose tag is `v<version>`.
+
+### Consequences
+- (+) A self-contained `win-x64` Release build with ReadyToRun showed its popup in about 0.75 s from the click, timed by hand: within the target, so Native AOT isn't needed (ADR-0004).
+- (+) Nothing to install: unpack into a writable folder and run.
+- (+) The same commands produce both platforms' builds on one machine.
+- (−) Large downloads: the .NET runtime is in every zip.
+- (−) A single file would not have removed the folder, since `data/` and the icon live next to the program anyway; the release stays a folder of many files.
+- (−) A zip made on Windows doesn't keep Linux's execute permission: Linux users run `chmod +x` once, as the README says.
