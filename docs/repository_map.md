@@ -1,0 +1,191 @@
+# Repository map
+
+Where everything is: each folder and file in one line, saying what it is. How the pieces work together is in [architecture.md](architecture.md) and [dependency_graph.md](dependency_graph.md); what calls what, in [flows.md](flows.md).
+
+## Top level
+
+```
+LinkRouter.sln                 the solution: the three projects and the tests
+README.md                      what Link Router is, with a pointer to these documents
+.gitignore                     build outputs, IDE files, OS files
+docs/                          these documents and the ADRs
+src/
+  LinkRouter.Core/             domain and application: pure, references nothing
+  LinkRouter.Infrastructure/   adapters for storage, launching, Windows and Linux
+  LinkRouter.App/              the Avalonia app: views, view models, composition root
+tests/
+  LinkRouter.Core.Tests/       unit tests of Core
+```
+
+## `docs/`
+
+```
+README.md                      index of the documents
+spec.md                        what the app does
+architecture.md                how the code is organised, and why
+dependency_graph.md            what depends on what
+repository_map.md              this file
+flows.md                       the main features traced through the code
+data.md                        the data folder and its file formats
+rule_language.md               the rule language
+platforms.md                   Windows and Linux specifics
+development.md                 building, running, testing, conventions
+adr.md                         the architecture decision records
+```
+
+## `src/LinkRouter.Core/`
+
+Namespaces follow the folders (`LinkRouter.Core.Domain.Browsers`, `LinkRouter.Core.Application.UseCases.Rules`, …).
+
+```
+Domain/                              entities and pure domain rules; depend on nothing else
+  Browsers/
+    Browser.cs                       a configured browser: id, name, executable path, icon path
+    DetectedBrowser.cs               a browser found by detection, before it has an id
+    BrowserIdentity.cs               browser ids, and matching an executable to configured browsers
+    BrowserName.cs                   valid names (not blank, no ") and cleaning a name
+  Suggestion/
+    LinkOpenedEvent.cs               one history entry: domain, browser id, time
+    LearnedPreference.cs             the majority of a domain's 5 recent choices
+    HistoryTrim.cs                   keeps the 5 most recent choices per domain
+    Preselection.cs                  the pre-selection order: rules, exclude list, learned preference
+  Rules/
+    Rule.cs                          the rule syntax tree: conditions and actions
+    RuleParser.cs                    rules text → rules (tokenizer and recursive-descent parser)
+    RuleSyntaxException.cs           a rule line that doesn't parse, with its column
+    GlobPattern.cs                   matching a host or path against a pattern with *
+    RuleEvaluator.cs                 the first rule that matches a link and can be applied
+    RuleRewriter.cs                  renaming a browser in the rules text
+Application/                         use cases, ports, DTOs, input parsing; may use Domain
+  LinkParser.cs                      which links are accepted; a link's domain and path; a typed site → domain
+  BrowserNameInput.cs                the browser-name check, for the dialogs
+  Dtos/
+    LinkDto.cs                       a parsed link: raw URL, domain, path, click time
+    BrowserDto.cs                    a browser in the popup's row, with "is suggested"
+    ConfiguredBrowserDto.cs          a configured browser, for the settings window
+    ManualAddPreviewDto.cs           what adding an executable by hand would match
+    EditBrowserOutcome.cs            not saved / saved / saved and renamed in the rules
+    LinkHandlerStatusDto.cs          registered: this copy, another copy, or none
+  Ports/
+    IBrowserRepository.cs            the configured browsers
+    IHistoryStore.cs                 the history of choices
+    IExcludedDomainsStore.cs         the exclude list
+    IRuleStore.cs                    the rules text
+    IBrowserLauncher.cs              starting a browser with a link
+    IBrowserAutoDetector.cs          finding installed browsers; names of known ones
+    IIconExtractor.cs                taking a browser's icon
+    IFileSystem.cs                   whether a file exists
+    ILinkHandlerRegistration.cs      registering as the system's link handler
+  UseCases/                          one class per use case, a query or a command
+    Suggestion/
+      SuggestBrowserQuery.cs         the popup's browser row, with the pre-selected browser
+      RecordChoiceCommand.cs         launch the chosen browser, then record the choice
+      ClearHistoryCommand.cs         delete the whole history
+    Browsers/
+      AddBrowsersCommand.cs          add or update browsers: from detection, or one picked by hand
+      PreviewManualAddQuery.cs       before adding by hand: the matches and a suggested name
+      EditBrowserCommand.cs          change a browser's name or program
+      ProgramInUseQuery.cs           which other browser already has this program
+      ListBrowsersQuery.cs           the configured browsers, for the settings window
+      RemoveBrowserCommand.cs        remove a browser
+      IsFirstRunQuery.cs             whether a browser list was ever saved
+    Rules/
+      GetRulesQuery.cs               the rules text
+      SaveRulesCommand.cs            save the rules text
+    ExcludedDomains/
+      ListExcludedDomainsQuery.cs    the exclude list, sorted
+      SetDomainExcludedCommand.cs    add a domain to the exclude list, or remove it
+    LinkHandling/
+      GetLinkHandlerStatusQuery.cs   which copy, if any, is registered
+      RegisterLinkHandlerCommand.cs  register this copy
+      UnregisterLinkHandlerCommand.cs  remove the registration
+      OpenDefaultAppsSettingsCommand.cs  open Windows' default-apps settings
+```
+
+## `src/LinkRouter.Infrastructure/`
+
+```
+Storage/
+  JsonBrowserRepository.cs           browsers.json
+  JsonHistoryStore.cs                history.jsonl; never throws
+  JsonExcludedDomainsStore.cs        excluded-domains.json
+  TextRuleStore.cs                   rules.txt
+  SafeFile.cs                        atomic writes and .damaged copies
+  IconFile.cs                        the icons/<id>.png naming
+Launching/
+  ProcessBrowserLauncher.cs          starts a browser with the link (both OSes)
+FileSystem/
+  LocalFileSystem.cs                 whether a file exists (both OSes)
+Windows/
+  WindowsBrowserAutoDetector.cs      well-known install locations
+  WindowsIconExtractor.cs            the icon of the executable, as a PNG
+  WindowsLinkHandlerRegistration.cs  per-user registry keys; opens the default-apps settings
+Linux/
+  DesktopEntry.cs                    reads .desktop files from the XDG data folders
+  DesktopEntryCommand.cs             the program a desktop entry runs for a link
+  LinuxBrowserAutoDetector.cs        browsers from desktop entries
+  IconTheme.cs                       finds a browser's PNG in the hicolor icon theme
+  LinuxIconExtractor.cs              copies that PNG into the data folder
+  LinuxLinkHandlerRegistration.cs    a desktop entry for the app + xdg-mime
+```
+
+## `src/LinkRouter.App/`
+
+```
+Program.cs                           entry point (Avalonia's)
+App.axaml                            theme, the shared window icon, the section frame style
+App.axaml.cs                         parses the link argument and opens the popup
+CompositionRoot.cs                   wires adapters, use cases and view models
+AppPaths.cs                          where the data folder and the app's icon are
+Assets/
+  link-router.svg                    the app icon's source
+  link-router.ico                    the app icon (executable and windows)
+  link-router.png                    the app icon for Linux's desktop entry
+Converters/
+  IconPathToBitmapConverter.cs       a browser's icon path → an image
+ViewModels/
+  ViewModelBase.cs                   hand-written change notification
+  SaveAttempt.cs                     runs a save and reports whether it failed
+  PopupViewModel.cs                  the popup
+  SettingsViewModel.cs               the settings window: holds its sections
+  BrowsersSectionViewModel.cs        Settings: the browser list
+  RulesSectionViewModel.cs           Settings: the rules
+  ExcludedSitesSectionViewModel.cs   Settings: the exclude list
+  HistorySectionViewModel.cs         Settings: clearing the history
+  LinkHandlerViewModel.cs            Settings: registration as the link handler
+  AddBrowserViewModel.cs             the add dialog
+  EditBrowserViewModel.cs            the edit dialog
+Views/                               each window as .axaml + .axaml.cs (code-behind)
+  PopupWindow                        the popup: URL bar, browser row, keys
+  SettingsWindow                     the settings window
+  AddBrowserDialog                   adding a browser by hand
+  EditBrowserDialog                  editing a browser
+  FirstRunDialog                     the first-run question
+  HelpWindow                         the help text
+  ExecutablePicker.cs                the file picker for an executable
+LinkRouter.App.csproj                also copies link-router.png next to the program
+app.manifest                         the Windows application manifest
+```
+
+## `tests/LinkRouter.Core.Tests/`
+
+Grouped by feature, the same feature names as in Core; a feature's domain tests and use-case tests sit together.
+
+```
+LinkParserTests.cs                   at the root, like LinkParser
+Browsers/                            identity, names, adding, editing, listing, the add preview
+Suggestion/                          pre-selection, learned preference, trimming, suggest and record
+Rules/                               glob patterns, parser, evaluator, rewriter
+ExcludedDomains/                     the exclude list query
+LinkHandling/                        the registration status
+Fakes/                               one hand-written fake per port
+```
+
+## Where new code goes
+
+- **A domain rule** (pure: decides something from plain data) goes into `Core/Domain/<Feature>/`, with its tests in `tests/LinkRouter.Core.Tests/<Feature>/`.
+- **A use case** goes into `Core/Application/UseCases/<Feature>/`, named `…Query` or `…Command`.
+- **A new feature folder** uses the same name in `Domain/`, `UseCases/` and the tests. The existing ones are `Browsers`, `Suggestion`, `Rules`, `ExcludedDomains` and `LinkHandling`.
+- **A port** goes into `Core/Application/Ports/`, which stays flat, and only when it earns its place ([ADR-0005](adr.md#adr-0005-hexagonal-architecture-ports--adapters-in-three-projects)). Its adapters go into Infrastructure, by OS or concern (`Storage/`, `Windows/`, `Linux/`, …), and its fake into `tests/…/Fakes/`. The composition root wires it.
+- **A DTO** goes into `Core/Application/Dtos/`, which stays flat.
+- **A window** is a view in `App/Views/`, with its view model in `App/ViewModels/` if it has state. A new section of the settings window is one more section view model, held by `SettingsViewModel`.

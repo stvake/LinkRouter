@@ -44,7 +44,7 @@
 The project is developed over a semester and will be presented to others. Reasons behind structural choices must not get lost, and code must not drift from the original intent without a written reference.
 
 ### Decision
-Keep architecture decisions as ADRs in `docs/ADR.md`, in the Context / Decision / Consequences format.
+Keep architecture decisions as ADRs in `docs/adr.md`, in the Context / Decision / Consequences format.
 
 ### Consequences
 - Every structural change can be checked against a written reason.

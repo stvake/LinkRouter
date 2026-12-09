@@ -8,4 +8,4 @@ Link Router registers as the system's handler for `http`/`https` links. When you
 - **Built with:** C# / .NET, Avalonia
 - **Status:** early development
 
-Architecture decisions are recorded in [docs/ADR.md](docs/ADR.md).
+Architecture decisions are recorded in [docs/adr.md](docs/adr.md).
