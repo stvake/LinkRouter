@@ -46,13 +46,13 @@ public sealed class SettingsViewModel : ViewModelBase
 
     /// <summary>
     /// After the edit dialog saved: loads the browsers again, and also the rules
-    /// if Core reports that the rename changed the saved ones (ADR-0025).
+    /// if the rename changed the saved ones, or may have (ADR-0025).
     /// Unsaved rule edits are then replaced, as the dialog said; otherwise they stay.
     /// </summary>
     public void ReloadAfterEdit(EditBrowserViewModel edit)
     {
         BrowsersSection.Reload();
-        if (edit.RulesRenamed)
+        if (edit.RulesMayHaveChanged)
             RulesSection.Reload();
     }
 }

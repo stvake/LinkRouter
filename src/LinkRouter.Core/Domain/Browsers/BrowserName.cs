@@ -13,6 +13,32 @@ public static class BrowserName
     public static bool IsValid(string name) => !string.IsNullOrWhiteSpace(name) && !name.Contains('"');
 
     /// <returns>
+    /// True if another browser has this name, ignoring case and surrounding
+    /// spaces. Rules can't name browsers that share a name: such a rule is
+    /// skipped (ADR-0021).
+    /// </returns>
+    public static bool IsTaken(string name, IEnumerable<string> otherNames) =>
+        otherNames.Any(other => string.Equals(other, name.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>
+    /// A name no other browser has: the name itself, or, if it is taken, the
+    /// name with the first free number (<c>Firefox (2)</c>, <c>Firefox (3)</c>…).
+    /// For detected browsers, whose names no one confirms.
+    /// </summary>
+    public static string Unique(string name, IReadOnlyCollection<string> otherNames)
+    {
+        if (!IsTaken(name, otherNames))
+            return name;
+
+        for (var number = 2; ; number++)
+        {
+            var numbered = $"{name} ({number})";
+            if (!IsTaken(numbered, otherNames))
+                return numbered;
+        }
+    }
+
+    /// <returns>
     /// The name without <c>"</c> and surrounding spaces; if nothing is left,
     /// the executable's file name.
     /// </returns>

@@ -15,14 +15,21 @@ namespace LinkRouter.App.ViewModels;
 /// </summary>
 public sealed class AddBrowserViewModel : ViewModelBase
 {
+    private readonly IReadOnlyList<string> _otherNames;
     private readonly AddBrowsersCommand _addBrowsers;
 
     private string _name;
     private ConfiguredBrowserDto? _selectedMatch;
     private string? _warning;
 
-    public AddBrowserViewModel(string executablePath, ManualAddPreviewDto preview, AddBrowsersCommand addBrowsers)
+    /// <param name="otherNames">The names of the configured browsers, to warn about a name one of them already has.</param>
+    public AddBrowserViewModel(
+        string executablePath,
+        ManualAddPreviewDto preview,
+        IReadOnlyList<string> otherNames,
+        AddBrowsersCommand addBrowsers)
     {
+        _otherNames = otherNames;
         _addBrowsers = addBrowsers;
         ExecutablePath = executablePath;
         _name = preview.SuggestedName;
@@ -38,8 +45,10 @@ public sealed class AddBrowserViewModel : ViewModelBase
         get => _name;
         set
         {
-            if (SetField(ref _name, value))
-                OnPropertyChanged(nameof(CanConfirm));
+            if (!SetField(ref _name, value))
+                return;
+            OnPropertyChanged(nameof(CanConfirm));
+            OnPropertyChanged(nameof(SameNameWarning));
         }
     }
 
@@ -70,6 +79,15 @@ public sealed class AddBrowserViewModel : ViewModelBase
 
     /// <summary>A name Core accepts (<see cref="BrowserNameInput"/>), needed for adding.</summary>
     public bool CanConfirm => BrowserNameInput.IsValid(Name);
+
+    /// <summary>
+    /// Shown when a configured browser has the same name (ignoring case): after
+    /// adding this one, rules couldn't name either of them. Null otherwise, and
+    /// when <see cref="IsSamePath"/>: nothing is added then.
+    /// </summary>
+    public string? SameNameWarning => !IsSamePath && BrowserNameInput.IsTaken(Name, _otherNames)
+        ? "Another browser has this name too, so rules can't name either of them."
+        : null;
 
     public string AddButtonText => IsSameExecutableName ? "Add as separate browser" : "Add";
 

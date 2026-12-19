@@ -220,6 +220,22 @@ public class AddBrowsersCommandTests
     }
 
     [Fact]
+    public void NewBrowserWhoseNameIsTaken_GetsANumber()
+    {
+        // Firefox installed twice on Linux: the distribution's package, then Flatpak's.
+        // With one name for both, rules naming "Firefox" would stop working.
+        var package = new Browser("firefox", "Firefox", "/usr/bin/firefox", null);
+        var flatpak = new DetectedBrowser("Firefox", "/var/lib/flatpak/exports/bin/org.mozilla.firefox");
+        var (browsers, _, _, command) = Setup(new[] { package }, flatpak);
+
+        command.AddDetected();
+
+        Assert.Equal(
+            new[] { package, new Browser("org.mozilla.firefox", "Firefox (2)", flatpak.ExecutablePath, null) },
+            browsers.Browsers);
+    }
+
+    [Fact]
     public void IdStillInTheHistory_IsNotGivenAgain()
     {
         // Chrome was removed, but its choices are still in the history: a newly

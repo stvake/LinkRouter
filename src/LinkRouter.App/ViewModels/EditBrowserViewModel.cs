@@ -6,8 +6,8 @@ namespace LinkRouter.App.ViewModels;
 
 /// <summary>
 /// View model for the edit-browser dialog: a configured browser's name and the
-/// program it starts. The rules come from Core: whether a name can be saved
-/// (<see cref="BrowserNameInput"/>), whether another browser already has the
+/// program it starts. The rules come from Core: whether a name can be saved or
+/// is taken (<see cref="BrowserNameInput"/>), whether another browser already has the
 /// chosen program (<see cref="ProgramInUseQuery"/>), and whether saving also
 /// changed the rules (<see cref="EditBrowserCommand"/>, ADR-0025).
 /// </summary>
@@ -91,16 +91,19 @@ public sealed class EditBrowserViewModel : ViewModelBase
     /// Shown when another browser has the same name (ignoring case): rules name
     /// browsers by name, so they can't name either of them. Null otherwise.
     /// </summary>
-    public string? SameNameWarning =>
-        _otherNames.Any(n => string.Equals(n, Name.Trim(), StringComparison.OrdinalIgnoreCase))
-            ? "Another browser has this name too, so rules can't name either of them."
-            : null;
+    public string? SameNameWarning => BrowserNameInput.IsTaken(Name, _otherNames)
+        ? "Another browser has this name too, so rules can't name either of them."
+        : null;
 
     /// <summary>A name Core accepts, and a program no other browser has.</summary>
     public bool CanSave => BrowserNameInput.IsValid(Name) && ProgramConflictMessage is null;
 
-    /// <summary>After <see cref="Save"/>: whether saving also changed the saved rules (the browser was renamed in them).</summary>
-    public bool RulesRenamed { get; private set; }
+    /// <summary>
+    /// After <see cref="Save"/>: whether the saved rules changed (the browser
+    /// was renamed in them), or may have: the rules are saved before the
+    /// browser, so a rename that failed may already be in them.
+    /// </summary>
+    public bool RulesMayHaveChanged { get; private set; }
 
     /// <summary>Uses another program for this browser; nothing is saved until <see cref="Save"/>.</summary>
     public void ChangeProgram(string executablePath)
@@ -128,11 +131,12 @@ public sealed class EditBrowserViewModel : ViewModelBase
         var outcome = EditBrowserOutcome.NotSaved;
         if (!SaveAttempt.Run(() => outcome = _editBrowser.Handle(_browserId, Name, ExecutablePath)))
         {
+            RulesMayHaveChanged |= IsRename;
             Warning = SaveAttempt.FailedMessage;
             return false;
         }
 
-        RulesRenamed = outcome == EditBrowserOutcome.SavedAndRulesRenamed;
+        RulesMayHaveChanged |= outcome == EditBrowserOutcome.SavedAndRulesRenamed;
         Warning = outcome == EditBrowserOutcome.NotSaved
             ? "Couldn't save: another browser has this program now, or this browser was removed."
             : null;

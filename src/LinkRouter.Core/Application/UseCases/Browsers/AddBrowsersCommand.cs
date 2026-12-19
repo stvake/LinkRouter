@@ -49,7 +49,9 @@ public sealed class AddBrowsersCommand
     ///   <item>otherwise it is added with a new id. That includes a browser
     ///   with the same executable name as a configured one whose executable
     ///   still exists: that is a different browser (Tor Browser and Firefox
-    ///   are both firefox.exe), ADR-0018.</item>
+    ///   are both firefox.exe), ADR-0018. If its name is taken, it gets a
+    ///   number (<see cref="BrowserName.Unique"/>), so that rules naming the
+    ///   configured browser keep working.</item>
     /// </list>
     /// Updated browsers keep their id, name and place in the list.
     /// </summary>
@@ -88,7 +90,8 @@ public sealed class AddBrowsersCommand
             else if (moved.Count == 0)
             {
                 var id = BrowserIdentity.NewId(detected.ExecutablePath, current.Select(b => b.Id), historyIds);
-                var added = Add(new Browser(id, detected.Name, detected.ExecutablePath, IconPath: null));
+                var name = BrowserName.Unique(detected.Name, current.Select(b => b.Name).ToList());
+                var added = Add(new Browser(id, name, detected.ExecutablePath, IconPath: null));
                 current.Add(added);
                 handledIds.Add(added.Id);
             }

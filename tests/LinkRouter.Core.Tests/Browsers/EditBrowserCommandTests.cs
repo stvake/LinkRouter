@@ -119,4 +119,41 @@ public class EditBrowserCommandTests
 
         Assert.Equal("host(a) -> \"Mozilla Firefox\"", rules.Text);
     }
+
+    // ---- A save that fails: saving again finishes the rename ----
+
+    [Fact]
+    public void Rename_RulesCantBeSaved_NothingChanges_AndSavingAgainRenamesBoth()
+    {
+        var (browsers, _, rules, command) = Setup();
+        rules.Text = "host(a) -> \"Mozilla Firefox\"";
+        rules.FailSaves = true;
+
+        Assert.Throws<IOException>(() => command.Handle("firefox", "Play", "/usr/bin/firefox"));
+
+        Assert.Equal(new[] { Chrome, Firefox }, browsers.Browsers);
+
+        rules.FailSaves = false;
+        var outcome = command.Handle("firefox", "Play", "/usr/bin/firefox");
+
+        Assert.Equal(EditBrowserOutcome.SavedAndRulesRenamed, outcome);
+        Assert.Equal("Play", browsers.Browsers[1].Name);
+        Assert.Equal("host(a) -> \"Play\"", rules.Text);
+    }
+
+    [Fact]
+    public void Rename_BrowserCantBeSaved_SavingAgainEndsWithBothRenamed()
+    {
+        var (browsers, _, rules, command) = Setup();
+        rules.Text = "host(a) -> \"Mozilla Firefox\"";
+        browsers.FailSaves = true;
+
+        Assert.Throws<IOException>(() => command.Handle("firefox", "Play", "/usr/bin/firefox"));
+
+        browsers.FailSaves = false;
+        command.Handle("firefox", "Play", "/usr/bin/firefox");
+
+        Assert.Equal("Play", browsers.Browsers[1].Name);
+        Assert.Equal("host(a) -> \"Play\"", rules.Text);
+    }
 }

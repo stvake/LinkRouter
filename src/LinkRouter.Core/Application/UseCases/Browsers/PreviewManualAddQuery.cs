@@ -24,18 +24,20 @@ public sealed class PreviewManualAddQuery
     /// <returns>
     /// The matches: the browser with the same path if there is one (then
     /// IsSamePath is true: it is already configured), otherwise every browser
-    /// with the same executable name. The suggested name is the
-    /// first match's name (the user most likely wants to update it), otherwise
-    /// the known name of a well-known browser, otherwise the file name.
+    /// with the same executable name. The suggested name is the name of the
+    /// browser with the same path, otherwise the known name of a well-known
+    /// browser, otherwise the file name. Not the name of a browser that only
+    /// shares the executable name: the name is used for adding a separate
+    /// browser, and rules can't name two browsers with one name (ADR-0021).
     /// </returns>
     public ManualAddPreviewDto Handle(string executablePath)
     {
         var matches = BrowserIdentity.FindMatches(_browsers.GetAll(), executablePath);
         var matched = matches.SamePath is not null ? new[] { matches.SamePath } : matches.SameExecutableName;
 
-        var suggestedName = matched.Count > 0
-            ? matched[0].Name
-            : _autoDetector.KnownName(executablePath) ?? Path.GetFileNameWithoutExtension(executablePath);
+        var suggestedName = matches.SamePath?.Name
+                            ?? _autoDetector.KnownName(executablePath)
+                            ?? Path.GetFileNameWithoutExtension(executablePath);
 
         return new ManualAddPreviewDto(
             suggestedName,

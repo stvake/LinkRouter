@@ -104,7 +104,7 @@ The code is split into three projects, plus tests ([ADR-0005](adr.md#adr-0005-he
 - **Domain** depends on nothing else in Core. **Application** may use Domain.
 - **Ports** are interfaces in `Core/Application/Ports`, all of them driven (outbound): storage, launching, detection, icons, the file system, link-handler registration. A port must earn its place: it exists only if its implementation differs per OS or storage technology, or if tests need a fake ([ADR-0005](adr.md#adr-0005-hexagonal-architecture-ports--adapters-in-three-projects)). There are no driving-port interfaces: the App calls the use-case classes directly.
 - **Adapters** in Infrastructure implement the ports. The OS-specific ones come in a Windows and a Linux version; the composition root picks them for the running OS.
-- **The App never touches domain types.** It calls use cases and gets DTOs back ([ADR-0007](adr.md#adr-0007-dtos-between-the-app-and-the-use-cases)). Two exceptions, on purpose: `LinkParser` (the link argument, the edited URL bar, a typed excluded site) and `BrowserNameInput` (the name check in the browser dialogs). Both are pure, static input helpers in Application, neither a port nor a domain type; wrapping them in use cases would only add pass-throughs.
+- **The App never touches domain types.** It calls use cases and gets DTOs back ([ADR-0007](adr.md#adr-0007-dtos-between-the-app-and-the-use-cases)). Two exceptions, on purpose: `LinkParser` (the link argument, the edited URL bar, a typed excluded site) and `BrowserNameInput` (the name checks in the browser dialogs). Both are pure, static input helpers in Application, neither a port nor a domain type; wrapping them in use cases would only add pass-throughs.
 
 ### Composition root
 
@@ -122,7 +122,7 @@ Every rule that decides something is a pure function in Core: no I/O, plain data
 | `RuleParser`, `RuleEvaluator`, `GlobPattern` | Parsing the rules and matching a link against them ([ADR-0021](adr.md#adr-0021-a-rule-language-for-pre-selection-checked-before-the-learned-preference)) |
 | `RuleRewriter.RenameBrowser` | Renaming a browser in the rules text ([ADR-0025](adr.md#adr-0025-renaming-a-browser-renames-it-in-the-rules)) |
 | `BrowserIdentity` | Browser ids, and matching an executable to a configured browser ([ADR-0017](adr.md#adr-0017-browser-ids-are-given-once-browsers-are-matched-by-path-then-by-executable-name), [ADR-0027](adr.md#adr-0027-a-removed-browsers-id-isnt-given-again-while-the-history-holds-it)) |
-| `BrowserName` | Which names are valid, and cleaning a name |
+| `BrowserName` | Which names are valid or taken, cleaning a name, and numbering a detected browser's name that is taken |
 | `LinkParser` | Which links are accepted, and a link's domain and path |
 
 A use case is the imperative shell around them: it loads data through ports, calls the pure functions, and saves or launches through ports.

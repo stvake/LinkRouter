@@ -114,18 +114,20 @@ Started by the first-run question (`PopupViewModel.DetectBrowsers`) or by **Dete
 2. For each browser found, `BrowserIdentity.FindMatches` against the configured browsers:
    - **same path:** the configured browser is updated (a fresh icon);
    - **otherwise, configured browsers with the same executable name whose executable is gone** (`IFileSystem.FileExists`) have moved: the only one, or the only one among several with the detected name, gets the new path and a fresh icon, keeping its id and name ([ADR-0018](adr.md#adr-0018-re-detection-treats-a-browser-as-moved-only-if-its-executable-is-gone)); if none of several has that name, nothing changes;
-   - **no such browser:** a new browser, with an id from `BrowserIdentity.NewId` (ids in the configured list and in the history are taken).
+   - **no such browser:** a new browser, with an id from `BrowserIdentity.NewId` (ids in the configured list and in the history are taken) and, if its name is taken, a number (`BrowserName.Unique`).
 3. Every added or updated browser gets its icon through `IIconExtractor.ExtractIcon`, then `IBrowserRepository.Add` or `Replace`.
 4. The row or the list is reloaded and shows what was saved; a failed save shows a warning.
 
 ## 5. Adding a browser by hand
 
 1. **Add…** in the settings window → `SettingsWindow.OnAddClick` → `ExecutablePicker.PickAsync` (the file picker).
-2. `BrowsersSectionViewModel.CreateAddBrowser(path)` → `PreviewManualAddQuery.Handle(path)`: the configured browsers it matches (`BrowserIdentity.FindMatches`) and a suggested name (the first match's name, else `IBrowserAutoDetector.KnownName`, else the file name).
+2. `BrowsersSectionViewModel.CreateAddBrowser(path)` → `PreviewManualAddQuery.Handle(path)`: the configured browsers it matches (`BrowserIdentity.FindMatches`) and a suggested name (the name of the browser with the same path, else `IBrowserAutoDetector.KnownName`, else the file name).
 3. `AddBrowserDialog` with an `AddBrowserViewModel`:
    - **same path** as a configured browser: only Cancel; the message points to Edit;
    - **same executable name only:** Update one of the matches, or Add as a separate browser;
    - **no match:** Add.
+
+   A name another browser already has shows a warning (`BrowserNameInput.IsTaken`), as in the edit dialog.
 4. `AddBrowserViewModel.Add` or `Update` → `SaveAttempt.Run` → `AddBrowsersCommand.AddManually(path, name, id to update)` → icon, then `IBrowserRepository.Add` or `Replace`. A failed save keeps the dialog open with a warning.
 5. The dialog closes with `true` → `BrowsersSectionViewModel.Reload` (`ListBrowsersQuery`).
 
@@ -187,9 +189,9 @@ Details per OS are in [platforms.md](platforms.md).
 3. **Save** → `EditBrowserViewModel.Save` → `SaveAttempt.Run` → `EditBrowserCommand.Handle(id, name, path)`:
    - refuses (`NotSaved`) if the browser is gone or another browser has the program;
    - takes the icon again only for a new program, keeping the old icon if none can be taken;
-   - `IBrowserRepository.Replace`, keeping the id (so the history) and the place in the list;
-   - on a rename: `IRuleStore.LoadRulesText` → `RuleRewriter.RenameBrowser` → `SaveRulesText` if the text changed ([ADR-0025](adr.md#adr-0025-renaming-a-browser-renames-it-in-the-rules)) → `SavedAndRulesRenamed`.
-4. Saved: the dialog closes with `true` → `SettingsViewModel.ReloadAfterEdit` → the browser list, and the rules box too if the rules were renamed. Not saved: the dialog stays open with a warning.
+   - on a rename: `IRuleStore.LoadRulesText` → `RuleRewriter.RenameBrowser` → `SaveRulesText` if the text changed ([ADR-0025](adr.md#adr-0025-renaming-a-browser-renames-it-in-the-rules)) → `SavedAndRulesRenamed`;
+   - last, `IBrowserRepository.Replace`, keeping the id (so the history) and the place in the list. The rules are saved first, so that saving again after a failure still finishes the rename.
+4. Saved: the dialog closes with `true` → `SettingsViewModel.ReloadAfterEdit` → the browser list, and the rules box too if the rules were renamed, or may have been by an earlier attempt that failed. Not saved: the dialog stays open with a warning.
 
 ## 13. Clearing the history
 

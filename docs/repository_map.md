@@ -43,7 +43,7 @@ Domain/                              entities and pure domain rules; depend on n
     Browser.cs                       a configured browser: id, name, executable path, icon path
     DetectedBrowser.cs               a browser found by detection, before it has an id
     BrowserIdentity.cs               browser ids, and matching an executable to configured browsers
-    BrowserName.cs                   valid names (not blank, no ") and cleaning a name
+    BrowserName.cs                   valid names (not blank, no "), taken names, cleaning and numbering a name
   Suggestion/
     LinkOpenedEvent.cs               one history entry: domain, browser id, time
     LearnedPreference.cs             the majority of a domain's 5 recent choices
@@ -58,7 +58,7 @@ Domain/                              entities and pure domain rules; depend on n
     RuleRewriter.cs                  renaming a browser in the rules text
 Application/                         use cases, ports, DTOs, input parsing; may use Domain
   LinkParser.cs                      which links are accepted; a link's domain and path; a typed site → domain
-  BrowserNameInput.cs                the browser-name check, for the dialogs
+  BrowserNameInput.cs                the browser-name checks, for the dialogs
   Dtos/
     LinkDto.cs                       a parsed link: raw URL, domain, path, click time
     BrowserDto.cs                    a browser in the popup's row, with "is suggested"

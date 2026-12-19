@@ -24,6 +24,12 @@
     <StackPanel Spacing="10" IsVisible="{Binding !IsSamePath}">
       <TextBlock Text="Name" FontWeight="SemiBold" />
       <TextBox x:Name="NameBox" Text="{Binding Name, Mode=TwoWay}" />
+
+      <!-- Rules name browsers by name, so two browsers with one name can't be told apart. -->
+      <TextBlock Foreground="OrangeRed"
+                 TextWrapping="Wrap"
+                 IsVisible="{Binding SameNameWarning, Converter={x:Static ObjectConverters.IsNotNull}}"
+                 Text="{Binding SameNameWarning}" />
     </StackPanel>
 
     <!-- The program is already configured (same path): it is changed with Edit, not added again. -->

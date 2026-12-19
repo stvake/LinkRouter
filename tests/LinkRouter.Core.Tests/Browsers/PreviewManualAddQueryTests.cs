@@ -56,7 +56,18 @@ public class PreviewManualAddQueryTests
         var preview = Query(new FakeBrowserAutoDetector(), Chrome, Chromium).Handle("/fake/elsewhere/chrome.exe");
 
         Assert.Equal(new[] { "chrome", "chrome-2" }, preview.Matches.Select(m => m.Id));
-        Assert.Equal("Google Chrome", preview.SuggestedName); // the first match's name
+        Assert.Equal("chrome", preview.SuggestedName); // the file name, not a match's name: two browsers mustn't share one
         Assert.False(preview.IsSamePath); // only the file name matches: can be added separately
+    }
+
+    [Fact]
+    public void SameExecutableName_KnownBrowser_SuggestsItsKnownName()
+    {
+        var detector = new FakeBrowserAutoDetector { KnownNamesByPath = { ["/fake/google/chrome.exe"] = "Google Chrome" } };
+
+        var preview = Query(detector, Chromium).Handle("/fake/google/chrome.exe");
+
+        Assert.Equal(new[] { "chrome-2" }, preview.Matches.Select(m => m.Id));
+        Assert.Equal("Google Chrome", preview.SuggestedName); // not "Chromium"
     }
 }

@@ -89,7 +89,8 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
     /// be (nothing is changed yet); the dialog saves the user's choice itself.
     /// </summary>
     public AddBrowserViewModel CreateAddBrowser(string executablePath) =>
-        new(executablePath, _previewManualAdd.Handle(executablePath), _addBrowsers);
+        new(executablePath, _previewManualAdd.Handle(executablePath), 
+            Browsers.Select(b => b.Name).ToList(), _addBrowsers);
 
     /// <summary>
     /// The view model for the edit-browser dialog, for the selected browser;

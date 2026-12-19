@@ -53,11 +53,15 @@ public sealed class EditBrowserCommand
         if (!sameProgram)
             edited = edited with { IconPath = _iconExtractor.ExtractIcon(edited) ?? browser.IconPath };
 
-        _browsers.Replace(edited);
-
         // Any change counts, also of case only: rules ignore case, but then
         // they show the name as it is now written.
+        // The rules are saved before the browser. If either save fails, the
+        // browser still has its old name, so saving again is still a rename
+        // and finishes whatever is missing.
         var rulesRenamed = edited.Name != browser.Name && RenameInRules(configured, browser, edited.Name);
+
+        _browsers.Replace(edited);
+
         return rulesRenamed ? EditBrowserOutcome.SavedAndRulesRenamed : EditBrowserOutcome.Saved;
     }
 
