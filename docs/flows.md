@@ -156,7 +156,7 @@ Started by the first-run question (`PopupViewModel.DetectBrowsers`) or by **Dete
 ## 9. Writing the data files
 
 - `JsonBrowserRepository` and `JsonExcludedDomainsStore`: if the last read found damage, `SafeFile.BackUpDamaged` first; then `SafeFile.WriteAllTextAtomically`.
-- `JsonHistoryStore`: a new entry is appended (`File.AppendAllText`); trimming and clearing rewrite the file with `SafeFile.WriteAllTextAtomically`, with no backup. Its reads and writes never throw.
+- `JsonHistoryStore`: a new entry is appended, on a new line even if the last one was cut off; trimming and clearing rewrite the file with `SafeFile.WriteAllTextAtomically`, with no backup. Its reads and writes never throw.
 - `TextRuleStore`: `SafeFile.WriteAllTextAtomically` only.
 - The data folder is created by the first write. In all but `JsonHistoryStore`, `StorageErrors.Wrap` turns a file error into a `StorageException`.
 

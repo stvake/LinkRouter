@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using LinkRouter.Core.Application.Ports;
 using LinkRouter.Core.Domain.Suggestion;
@@ -68,14 +69,35 @@ public sealed class JsonHistoryStore : IHistoryStore
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(_historyFilePath)!);
+            using var file = new FileStream(_historyFilePath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
+
             // One compact JSON object per line; nothing already in the file is rewritten.
-            File.AppendAllText(_historyFilePath, JsonSerializer.Serialize(entry) + "\n");
+            var line = JsonSerializer.Serialize(entry) + "\n";
+            if (EndsMidLine(file))
+                line = "\n" + line;
+
+            file.Seek(0, SeekOrigin.End);
+            file.Write(Encoding.UTF8.GetBytes(line));
             return true;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return false; // e.g. another popup is reading or rewriting the file right now
         }
+    }
+
+    /// <summary>
+    /// The last line has no line break: the app was killed while appending it,
+    /// or the file was edited by hand. An entry written right after it would
+    /// become part of that line, and both would be unreadable.
+    /// </summary>
+    private static bool EndsMidLine(FileStream file)
+    {
+        if (file.Length == 0)
+            return false;
+
+        file.Seek(-1, SeekOrigin.End);
+        return file.ReadByte() != '\n';
     }
 
     public bool ReplaceHistory(IReadOnlyList<LinkOpenedEvent> entries)

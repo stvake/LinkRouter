@@ -43,6 +43,30 @@ public class JsonHistoryStoreTests : StorageTests
     }
 
     [Fact]
+    public void LineCutOffMidWrite_DoesNotSpoilTheNextEntry()
+    {
+        Store().AppendHistoryEntry(Github);
+        File.AppendAllText(DataFile(FileName), "{\"Domain\":\"exam"); // killed while appending: no line break
+
+        Store().AppendHistoryEntry(Reddit);
+
+        Assert.Equal(new[] { Github, Reddit }, Store().LoadHistory());
+    }
+
+    [Fact]
+    public void LastLineWithoutALineBreak_IsKept_AndSoIsTheNextEntry()
+    {
+        // E.g. after editing the file by hand.
+        Store().AppendHistoryEntry(Github);
+        File.WriteAllText(DataFile(FileName), File.ReadAllText(DataFile(FileName)).TrimEnd());
+
+        Store().AppendHistoryEntry(Reddit);
+
+        Assert.Equal(new[] { Github, Reddit }, Store().LoadHistory());
+        Assert.Equal(2, File.ReadAllLines(DataFile(FileName)).Length);
+    }
+
+    [Fact]
     public void Replace_KeepsOnlyTheGivenEntries_WithoutACopyOfTheOldOnes()
     {
         Store().AppendHistoryEntry(Github);

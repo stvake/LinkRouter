@@ -107,7 +107,7 @@ One PNG per browser, named after the browser's id (`icons/chrome.png`), so `Icon
 ## Writing safely
 
 - **Atomic rewrites.** A file that is rewritten (`browsers.json`, `excluded-domains.json`, `rules.txt`, and `history.jsonl` when trimmed or cleared) is written to `<name>.tmp` next to it, flushed to disk, then moved over the original in one step (`SafeFile.WriteAllTextAtomically`). An interrupted write leaves either the old file or the new one, never half of each. A leftover `.tmp` file is overwritten by the next write.
-- **Appends.** A new history entry is appended to `history.jsonl` with nothing else rewritten. An append cut off halfway leaves one damaged line, which is skipped when reading.
+- **Appends.** A new history entry is appended to `history.jsonl` with nothing else rewritten. An append cut off halfway leaves one damaged line, which is skipped when reading; the next entry starts on a new line, so it isn't affected.
 - **Reads never change a file.** Damage found while reading is only noted.
 - **`.damaged` copies.** Before a damaged `browsers.json` or `excluded-domains.json` is overwritten, a copy is kept as `<name>.damaged` (replacing an older copy), so its contents can still be recovered by hand. The history gets no such copy: it would keep old history around. `rules.txt` is plain text and has no damaged state.
 
