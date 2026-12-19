@@ -33,6 +33,19 @@ public class JsonExcludedDomainsStoreTests : StorageTests
         Assert.Equal(new[] { "youtube.com" }, Sorted(Store()));
     }
 
+    [Fact]
+    public void DomainsWrittenByHand_AreNormalized_SoTheyMatchLinks_AndCanBeRemoved()
+    {
+        WriteDataFile(FileName, "[ \"www.YouTube.com\", \"xn--80aikifvh.xn--j1amh\" ]");
+
+        Assert.Equal(new[] { "youtube.com", "приклад.укр" }, Sorted(Store()));
+
+        Store().SetDomainExcluded("приклад.укр", false);
+
+        Assert.Equal(new[] { "youtube.com" }, Sorted(Store()));
+        Assert.False(File.Exists(DataFile(FileName + ".damaged"))); // unusual, but not damaged
+    }
+
     [Theory]
     [InlineData("[ \"youtube.com\", ", new string[0])]                     // cut off: nothing can be read
     [InlineData("[ \"youtube.com\", \"  \", null ]", new[] { "youtube.com" })] // blank entries are skipped

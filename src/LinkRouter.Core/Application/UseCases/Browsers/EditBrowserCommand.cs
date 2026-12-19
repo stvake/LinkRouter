@@ -74,7 +74,7 @@ public sealed class EditBrowserCommand
     /// <returns>Whether the saved rules changed.</returns>
     private bool RenameInRules(IReadOnlyList<Browser> configured, Browser before, string newName)
     {
-        if (configured.Any(b => b.Id != before.Id && string.Equals(b.Name, before.Name, StringComparison.OrdinalIgnoreCase)))
+        if (configured.Any(b => b.Id != before.Id && BrowserName.AreSame(b.Name, before.Name)))
             return false;
 
         var text = _rules.LoadRulesText();

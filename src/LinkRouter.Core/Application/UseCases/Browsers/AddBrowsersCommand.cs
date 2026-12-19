@@ -145,7 +145,7 @@ public sealed class AddBrowsersCommand
             return moved[0];
 
         var sameName = moved
-            .Where(b => string.Equals(b.Name, detectedName, StringComparison.OrdinalIgnoreCase))
+            .Where(b => BrowserName.AreSame(b.Name, detectedName))
             .ToList();
         return sameName.Count == 1 ? sameName[0] : null;
     }

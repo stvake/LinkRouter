@@ -1,4 +1,5 @@
 using LinkRouter.Core.Application.Dtos;
+using LinkRouter.Core.Domain.Links;
 
 namespace LinkRouter.Core.Application;
 
@@ -26,14 +27,14 @@ public static class LinkParser
         var rawUrl = text.Trim();
         var uri = ParseHttpUri(rawUrl);
 
-        return uri is null ? null : new LinkDto(rawUrl, NormalizeDomain(uri.Host), DecodedPath(uri), clickedAtUtc);
+        return uri is null ? null : new LinkDto(rawUrl, SiteDomain.Normalize(uri.Host), DecodedPath(uri), clickedAtUtc);
     }
 
     /// <summary>
     /// The domain of a site the user typed, e.g. for the exclude list. Accepts a
     /// bare domain (<c>youtube.com</c>, <c>www.YouTube.com</c>), optionally with
     /// a path, or a whole http/https link. The domain is normalized exactly as
-    /// a clicked link's is, so the two always compare equal.
+    /// a clicked link's is (<see cref="SiteDomain"/>), so the two always compare equal.
     /// </summary>
     /// <returns>The normalized domain, or null if the text isn't a site.</returns>
     public static string? ParseDomain(string? text)
@@ -51,7 +52,7 @@ public static class LinkParser
             return null;
 
         // "www." alone normalizes to nothing.
-        var domain = NormalizeDomain(uri.Host);
+        var domain = SiteDomain.Normalize(uri.Host);
         return domain.Length == 0 ? null : domain;
     }
 
@@ -77,11 +78,4 @@ public static class LinkParser
     /// "/wiki/%D0%9A..."). A link without a path has "/".
     /// </summary>
     private static string DecodedPath(Uri uri) => Uri.UnescapeDataString(uri.AbsolutePath);
-
-    /// <summary>Lowercase, without a leading "www." (sub-domains are otherwise kept).</summary>
-    private static string NormalizeDomain(string host)
-    {
-        var domain = host.ToLowerInvariant();
-        return domain.StartsWith("www.") ? domain["www.".Length..] : domain;
-    }
 }

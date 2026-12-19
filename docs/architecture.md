@@ -124,6 +124,7 @@ Every rule that decides something is a pure function in Core: no I/O, plain data
 | `RuleRewriter.RenameBrowser` | Renaming a browser in the rules text ([ADR-0025](adr.md#adr-0025-renaming-a-browser-renames-it-in-the-rules)) |
 | `BrowserIdentity` | Browser ids, and matching an executable to a configured browser ([ADR-0017](adr.md#adr-0017-browser-ids-are-given-once-browsers-are-matched-by-path-then-by-executable-name), [ADR-0027](adr.md#adr-0027-a-removed-browsers-id-isnt-given-again-while-the-history-holds-it)) |
 | `BrowserName` | Which names are valid or taken, cleaning a name, and numbering a detected browser's name that is taken |
+| `SiteDomain.Normalize` | The one form in which the history, the exclude list and the rules compare a site's domain |
 | `LinkParser` | Which links are accepted, and a link's domain and path |
 
 A use case is the imperative shell around them: it loads data through ports, calls the pure functions, and saves or launches through ports.
@@ -167,7 +168,7 @@ Core is unit-tested with xUnit and hand-written fakes, one per port, with no moc
 Choices that shape the code but have no ADR:
 
 - **No empty stubs or unused code.** Plans don't become empty classes or interfaces; a port and its adapters are added when they are built.
-- **Feature folders inside the layers.** Domain, use cases and tests are grouped by feature: `Browsers`, `Suggestion`, `Rules`, `ExcludedDomains`, `LinkHandling`. `Ports/` and `Dtos/` stay flat, so the hexagon's boundary reads as one list. Infrastructure is grouped by OS and concern, the App by Avalonia's usual folders. See [repository_map.md](repository_map.md).
+- **Feature folders inside the layers.** Domain, use cases and tests are grouped by feature: `Browsers`, `Links`, `Suggestion`, `Rules`, `ExcludedDomains`, `LinkHandling`. `Ports/` and `Dtos/` stay flat, so the hexagon's boundary reads as one list. Infrastructure is grouped by OS and concern, the App by Avalonia's usual folders. See [repository_map.md](repository_map.md).
 - **One-line use cases are kept.** Some use cases only pass a call to a port. The App talks only to use cases, and a consistent boundary is worth a one-liner.
 - **`ConfiguredBrowserDto` has the same fields as `Browser`.** It is the boundary, not the shape.
 - **Similar code in two storage adapters stays.** The browser list and the exclude list both read "a JSON array, reporting damage"; the code is extracted only if a third copy appears.

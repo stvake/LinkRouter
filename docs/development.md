@@ -29,7 +29,7 @@ The app keeps its data in a `data/` folder next to the executable ([data.md](dat
   - in Core, the domain rules (pure functions, tested with plain data) and the use cases (tested with fakes);
   - in Infrastructure, the storage adapters (missing, damaged and locked files) and the reading of desktop entries. Each test gets its own temporary folder, and all of them run on Windows and Linux.
 - **Fakes, not mocks:** `Fakes/` has one hand-written fake per port, keeping its data in memory; some can be told to fail (for example `FakeRuleStore.FailLoads`). There is no mocking library.
-- **Core's tests are grouped by feature**, with the same feature names as Core: `Browsers/`, `Suggestion/`, `Rules/`, `ExcludedDomains/`, `LinkHandling/`, and `LinkParserTests.cs` at the root. Infrastructure's tests follow its folders: `Storage/`, `Linux/`.
+- **Core's tests are grouped by feature**, with the same feature names as Core: `Browsers/`, `Links/`, `Suggestion/`, `Rules/`, `ExcludedDomains/`, `LinkHandling/`, and `LinkParserTests.cs` at the root. Infrastructure's tests follow its folders: `Storage/`, `Linux/`.
 - **Not unit-tested:**
   - the other adapters (registry, `xdg-mime`, icons, starting browsers, Windows detection) and the UI in App ([ADR-0011](adr.md#adr-0011-unit-tests-on-core-with-hand-written-fakes)); they are tested by hand, on Windows and on Linux;
   - use cases that only pass a call on to a port: a test of them would only exercise the fake.

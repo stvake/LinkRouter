@@ -1,3 +1,5 @@
+using LinkRouter.Core.Domain.Browsers;
+
 namespace LinkRouter.Core.Domain.Rules;
 
 /// <summary>
@@ -43,7 +45,7 @@ public static class RuleRewriter
         }
 
         if (rule.Action is not PreselectBrowser browser
-            || !string.Equals(browser.BrowserName, oldName, StringComparison.OrdinalIgnoreCase))
+            || !BrowserName.AreSame(browser.BrowserName, oldName))
             return line;
 
         // A valid rule has exactly one name: its action. The token starts at the

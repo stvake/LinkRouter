@@ -16,7 +16,7 @@ public static class LearnedPreference
     /// domain: the one with a strict majority of the domain's most recent
     /// choices. If the recent choices are split, there is no suggestion.
     /// </summary>
-    /// <param name="domain">Domain of the clicked link, already normalized (lowercase, no "www.").</param>
+    /// <param name="domain">Domain of the clicked link, already normalized (<see cref="Links.SiteDomain"/>).</param>
     /// <param name="history">The history log (ADR-0009, trimmed by <see cref="HistoryTrim"/>), in any order.</param>
     /// <param name="knownBrowserIds">Ids of the browsers still configured; history for removed browsers is ignored.</param>
     /// <returns>The id of the browser to pre-select, or null if none should be.</returns>

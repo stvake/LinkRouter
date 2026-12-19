@@ -52,11 +52,20 @@ public class RuleParserTests
     }
 
     [Fact]
-    public void Spaces_AreTrimmed_AndALeadingWwwIsDroppedFromHosts()
+    public void Spaces_AreTrimmed_AndHostPatternsAreNormalized()
     {
         var rule = RuleParser.Parse("host( www.GitHub.com ) -> \"  Tor Browser \"");
 
-        Assert.Equal(new Rule(new HostIs("GitHub.com"), new PreselectBrowser("Tor Browser")), rule);
+        Assert.Equal(new Rule(new HostIs("github.com"), new PreselectBrowser("Tor Browser")), rule);
+    }
+
+    [Fact]
+    public void HostPattern_InPunycode_IsReadInReadableLetters()
+    {
+        // A link's host has readable letters by the time it is compared (SiteDomain).
+        var rule = RuleParser.Parse("host(*.xn--80aikifvh.xn--j1amh) -> exclude");
+
+        Assert.Equal(new Rule(new HostIs("*.приклад.укр"), new Exclude()), rule);
     }
 
     [Fact]

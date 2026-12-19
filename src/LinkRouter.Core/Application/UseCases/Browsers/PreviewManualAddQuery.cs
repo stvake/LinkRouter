@@ -41,7 +41,7 @@ public sealed class PreviewManualAddQuery
 
         return new ManualAddPreviewDto(
             suggestedName,
-            matched.Select(b => new ConfiguredBrowserDto(b.Id, b.Name, b.ExecutablePath, b.IconPath)).ToList(),
+            matched.Select(b => b.ToConfiguredDto()).ToList(),
             IsSamePath: matches.SamePath is not null);
     }
 }

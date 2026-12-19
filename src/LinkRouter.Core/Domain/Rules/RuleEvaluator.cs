@@ -17,7 +17,7 @@ public sealed record RuleMatch(Rule Rule, string? BrowserId);
 public static class RuleEvaluator
 {
     /// <param name="rules">In the user's order: the first rule that matches and can be applied wins.</param>
-    /// <param name="host">The link's host, normalized like everywhere else (lowercase, no leading "www.").</param>
+    /// <param name="host">The link's host, normalized (<see cref="Links.SiteDomain"/>).</param>
     /// <param name="path">The link's path, without the query or fragment.</param>
     /// <param name="configuredBrowsers">Rules name browsers by display name; it is resolved to an id here.</param>
     /// <returns>
@@ -67,7 +67,7 @@ public static class RuleEvaluator
     private static string? OnlyBrowserNamed(string name, IReadOnlyList<Browser> browsers)
     {
         var named = browsers
-            .Where(b => string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase))
+            .Where(b => BrowserName.AreSame(b.Name, name))
             .Take(2)
             .ToList();
         return named.Count == 1 ? named[0].Id : null;

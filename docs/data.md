@@ -58,7 +58,7 @@ The history of choices, in [JSON Lines](https://jsonlines.org/): one JSON object
 
 | Field | Meaning |
 |---|---|
-| `Domain` | The link's host, lowercase, without a leading `www.` |
+| `Domain` | The link's host, lowercase, without a leading `www.`, international domains in readable letters (`SiteDomain`), which JSON writes as `\u` codes |
 | `BrowserId` | The id of the browser it was opened in |
 | `OpenedAtUtc` | When the link was clicked, in UTC |
 
@@ -79,7 +79,7 @@ The domains that never get a pre-selection from the history, as an indented JSON
 ]
 ```
 
-- Each entry is normalized like a clicked link's domain: lowercase, without a leading `www.`. The settings window normalizes what the user types or pastes (`LinkParser.ParseDomain`).
+- Each entry is normalized like a clicked link's domain (`SiteDomain`): lowercase, without a leading `www.`, international domains in readable letters. The settings window normalizes what the user types or pastes (`LinkParser.ParseDomain`), and reading the file normalizes entries written by hand.
 - The order in the file has no meaning; the settings window shows the list sorted.
 
 ## `rules.txt`

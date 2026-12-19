@@ -1,3 +1,5 @@
+using LinkRouter.Core.Domain.Links;
+
 namespace LinkRouter.Core.Domain.Rules;
 
 /// <summary>
@@ -151,9 +153,9 @@ public static class RuleParser
             throw new RuleSyntaxException(openParen, $"\"{word}(\" has no closing \")\"");
 
         var pattern = line[(openParen + 1)..closeParen].Trim();
-        // Hosts are compared without a leading "www." (LinkParser), so patterns are too.
-        if (word == "host" && pattern.StartsWith("www.", StringComparison.OrdinalIgnoreCase))
-            pattern = pattern["www.".Length..];
+        // A link's host is compared in its normalized form, so the pattern must have it too.
+        if (word == "host")
+            pattern = SiteDomain.Normalize(pattern);
         if (pattern.Length == 0)
             throw new RuleSyntaxException(openParen + 1, $"\"{word}()\" needs a pattern");
 

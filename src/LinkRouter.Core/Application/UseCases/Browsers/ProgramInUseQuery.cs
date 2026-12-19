@@ -23,7 +23,5 @@ public sealed class ProgramInUseQuery
     /// <param name="browserId">The browser being edited: its own program doesn't count.</param>
     /// <returns>The other browser with this program, or null if there is none.</returns>
     public ConfiguredBrowserDto? Handle(string executablePath, string browserId) =>
-        BrowserIdentity.OtherWithSamePath(_browsers.GetAll(), executablePath, browserId) is { } other
-            ? new ConfiguredBrowserDto(other.Id, other.Name, other.ExecutablePath, other.IconPath)
-            : null;
+        BrowserIdentity.OtherWithSamePath(_browsers.GetAll(), executablePath, browserId)?.ToConfiguredDto();
 }

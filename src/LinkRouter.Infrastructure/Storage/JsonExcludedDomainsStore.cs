@@ -1,5 +1,6 @@
 using System.Text.Json;
 using LinkRouter.Core.Application.Ports;
+using LinkRouter.Core.Domain.Links;
 
 namespace LinkRouter.Infrastructure.Storage;
 
@@ -40,7 +41,8 @@ public sealed class JsonExcludedDomainsStore : IExcludedDomainsStore
     /// Reads the exclude list without ever changing the file.
     /// Unreadable JSON gives an empty set; blank entries are
     /// skipped. Either way the file is reported as damaged,
-    /// so the next write backs it up first.
+    /// so the next write backs it up first. Domains written by hand, or by a
+    /// version that normalized them differently, get today's normalized form.
     /// </summary>
     private (HashSet<string> Domains, bool Damaged) ReadExcludedDomains()
     {
@@ -60,7 +62,11 @@ public sealed class JsonExcludedDomainsStore : IExcludedDomainsStore
         if (parsed is null) // the file contains just "null"
             return (new HashSet<string>(), true);
 
-        var valid = parsed.Where(d => !string.IsNullOrWhiteSpace(d)).Select(d => d!).ToList();
+        var valid = parsed
+            .Where(d => !string.IsNullOrWhiteSpace(d))
+            .Select(d => SiteDomain.Normalize(d!))
+            .Where(d => d.Length > 0)
+            .ToList();
         return (valid.ToHashSet(), valid.Count != parsed.Count);
     }
 }

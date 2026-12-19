@@ -39,7 +39,7 @@ atom      := host(pattern) | path(pattern) | "(" condition ")"
 
 | Condition | Matches against |
 |---|---|
-| `host(pattern)` | The link's host: lowercase, without a leading `www.` (the same domain the history and the exclude list use). A leading `www.` in the pattern is dropped too, so `host(www.github.com)` and `host(github.com)` are the same. |
+| `host(pattern)` | The link's host: lowercase, without a leading `www.` (the same domain the history and the exclude list use). A leading `www.` in the pattern is dropped too, so `host(www.github.com)` and `host(github.com)` are the same. An international domain can be written in either spelling: `host(приклад.укр)` and `host(xn--80aikifvh.xn--j1amh)` are the same. |
 | `path(pattern)` | The link's path: without the query (`?…`) or the fragment (`#…`), with `%`-escapes decoded; `/` when the link has none. |
 
 **Patterns** are globs:
@@ -81,6 +81,7 @@ The parser reports the column of the problem (`RuleSyntaxException.Column`); the
 ## Details and edge cases
 
 - **A pattern runs to the first `)`**, so a pattern can't contain `)`. Spaces around a pattern are ignored; spaces between `host` or `path` and `(` are allowed.
+- **International domains** are compared in readable letters, so a pattern with part of the other spelling, like `host(xn--*)`, matches nothing. Write `host(*.укр)`.
 - **`#` inside a pattern** is part of the pattern; it starts a comment only between other parts of the rule.
 - **Browser names** are written in double quotes and can't contain `"`; the settings window doesn't accept such a name for a browser. Spaces at the ends of a quoted name are ignored. `-> "exclude"` names a browser called *exclude*; `-> exclude` is the keyword.
 - **Line endings:** Windows (`\r\n`) and Unix (`\n`) line endings both work.

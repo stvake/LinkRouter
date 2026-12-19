@@ -9,7 +9,7 @@ namespace LinkRouter.Core.Application.Ports;
 /// </summary>
 public interface IExcludedDomainsStore
 {
-    /// <returns>The domains; empty if there are none. Never empty because the list couldn't be read.</returns>
+    /// <returns>The domains, normalized (<see cref="Domain.Links.SiteDomain"/>); empty if there are none. Never empty because the list couldn't be read.</returns>
     /// <exception cref="StorageException">The list can't be read right now.</exception>
     IReadOnlySet<string> LoadExcludedDomains();
 

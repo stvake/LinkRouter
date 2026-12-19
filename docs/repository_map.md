@@ -44,7 +44,9 @@ Domain/                              entities and pure domain rules; depend on n
     Browser.cs                       a configured browser: id, name, executable path, icon path
     DetectedBrowser.cs               a browser found by detection, before it has an id
     BrowserIdentity.cs               browser ids, and matching an executable to configured browsers
-    BrowserName.cs                   valid names (not blank, no "), taken names, cleaning and numbering a name
+    BrowserName.cs                   valid, same and taken names; cleaning and numbering a name
+  Links/
+    SiteDomain.cs                    a site's domain in its normalized form: lowercase, no www., readable letters
   Suggestion/
     LinkOpenedEvent.cs               one history entry: domain, browser id, time
     LearnedPreference.cs             the majority of a domain's 5 recent choices
@@ -91,6 +93,7 @@ Application/                         use cases, ports, DTOs, input parsing; may 
       ListBrowsersQuery.cs           the configured browsers, for the settings window
       RemoveBrowserCommand.cs        remove a browser
       IsFirstRunQuery.cs             whether a browser list was ever saved
+      BrowserMapping.cs              a domain browser → ConfiguredBrowserDto, for these queries
     Rules/
       GetRulesQuery.cs               the rules text
       SaveRulesCommand.cs            save the rules text
@@ -177,6 +180,7 @@ Grouped by feature, the same feature names as in Core; a feature's domain tests 
 ```
 LinkParserTests.cs                   at the root, like LinkParser
 Browsers/                            identity, names, adding, editing, listing, the add preview
+Links/                               a site's normalized domain
 Suggestion/                          pre-selection, learned preference, trimming, suggest and record
 Rules/                               glob patterns, parser, evaluator, rewriter
 ExcludedDomains/                     the exclude list query
@@ -198,7 +202,7 @@ Linux/                               reading desktop entries, and the program an
 
 - **A domain rule** (pure: decides something from plain data) goes into `Core/Domain/<Feature>/`, with its tests in `tests/LinkRouter.Core.Tests/<Feature>/`.
 - **A use case** goes into `Core/Application/UseCases/<Feature>/`, named `…Query` or `…Command`.
-- **A new feature folder** uses the same name in `Domain/`, `UseCases/` and the tests. The existing ones are `Browsers`, `Suggestion`, `Rules`, `ExcludedDomains` and `LinkHandling`.
+- **A new feature folder** uses the same name in `Domain/`, `UseCases/` and the tests. The existing ones are `Browsers`, `Links` (only in `Domain/`), `Suggestion`, `Rules`, `ExcludedDomains` and `LinkHandling`.
 - **A port** goes into `Core/Application/Ports/`, which stays flat, and only when it earns its place ([ADR-0005](adr.md#adr-0005-hexagonal-architecture-ports--adapters-in-three-projects)). Its adapters go into Infrastructure, by OS or concern (`Storage/`, `Windows/`, `Linux/`, …), and its fake into `tests/LinkRouter.Core.Tests/Fakes/`. An adapter that holds logic of its own gets tests in `tests/LinkRouter.Infrastructure.Tests/` ([ADR-0033](adr.md#adr-0033-unit-tests-for-the-adapters-that-hold-logic)). The composition root wires it.
 - **A DTO** goes into `Core/Application/Dtos/`, which stays flat.
 - **A window** is a view in `App/Views/`, with its view model in `App/ViewModels/` if it has state. A new section of the settings window is one more section view model, held by `SettingsViewModel`.

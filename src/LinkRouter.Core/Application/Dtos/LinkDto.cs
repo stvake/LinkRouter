@@ -6,7 +6,7 @@ namespace LinkRouter.Core.Application.Dtos;
 /// </summary>
 public sealed record LinkDto(
     string RawUrl,
-    string Domain, // derived from RawUrl by LinkParser: lowercase, without a leading "www."
+    string Domain, // derived from RawUrl by LinkParser, in its normalized form (SiteDomain)
     string Path,   // derived from RawUrl by LinkParser: without query or fragment, decoded (e.g. "/wiki/Київ"); for rules
     DateTimeOffset ClickedAtUtc
 );

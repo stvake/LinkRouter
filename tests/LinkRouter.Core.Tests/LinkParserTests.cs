@@ -35,6 +35,8 @@ public class LinkParserTests
     [InlineData("https://m.youtube.com/", "m.youtube.com")]      // other sub-domains are kept
     [InlineData("https://wwwexample.com/", "wwwexample.com")]    // only "www." with the dot
     [InlineData("https://github.com:8080/", "github.com")]       // the port isn't part of the domain
+    [InlineData("https://приклад.укр/a", "приклад.укр")]         // an international domain, in both spellings
+    [InlineData("https://xn--80aikifvh.xn--j1amh/a", "приклад.укр")]
     public void Domain_IsNormalizedHost(string url, string expectedDomain)
     {
         var link = LinkParser.Parse(url, Now);
@@ -88,6 +90,7 @@ public class LinkParserTests
     [InlineData("  m.youtube.com  ", "m.youtube.com")]                // sub-domains are kept
     [InlineData("youtube.com/watch?v=1", "youtube.com")]              // a path is ignored
     [InlineData("https://www.youtube.com/watch?v=1", "youtube.com")]  // a whole link works too
+    [InlineData("xn--80aikifvh.xn--j1amh", "приклад.укр")]            // the same as the readable spelling
     public void ParseDomain_AcceptsADomainOrALink(string text, string expectedDomain)
     {
         Assert.Equal(expectedDomain, LinkParser.ParseDomain(text));

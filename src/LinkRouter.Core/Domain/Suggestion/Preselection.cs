@@ -31,7 +31,7 @@ public sealed record Preselection(PreselectedBy DecidedBy, string? BrowserId)
     /// <param name="rules">The user's rules, in their order (already parsed; invalid lines skipped).</param>
     /// <param name="excludedDomains">Domains on the exclude list.</param>
     /// <param name="history">The history log, in any order.</param>
-    /// <param name="domain">The link's domain (lowercase, no leading "www."), also the host the rules match.</param>
+    /// <param name="domain">The link's domain, normalized (<see cref="Links.SiteDomain"/>); also the host the rules match.</param>
     /// <param name="path">The link's path, for <c>path(…)</c> rules.</param>
     /// <param name="configured">The configured browsers: rules name them, and history of removed ones is ignored.</param>
     public static Preselection Decide(

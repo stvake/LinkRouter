@@ -59,7 +59,7 @@ It is built for daily use by someone who keeps different browsers for different 
   host(*youtu*be*) -> exclude
   host(*reddit.com) and not path(/r/programming/*) -> "Mozilla Firefox"
   ```
-  - `host(…)` matches the link's host (lowercase, without a leading `www.`, like a domain below), `path(…)` its path (without the query or fragment, %-escapes decoded). In patterns, `*` stands for any characters (dots and `/` included) or none, and the whole host or path must match.
+  - `host(…)` matches the link's host (normalized like a domain below), `path(…)` its path (without the query or fragment, %-escapes decoded). In patterns, `*` stands for any characters (dots and `/` included) or none, and the whole host or path must match.
   - Conditions combine with `and`, `or`, `not` and parentheses (`not` binds tightest, then `and`, then `or`).
   - `-> "Browser name"` pre-selects the configured browser with that display name; `-> exclude` pre-selects nothing, whatever the history says.
   - The first rule that matches and can be applied decides. A rule naming no configured browser, or a name several browsers share, is skipped. Keywords, patterns and names ignore case; `#` starts a comment.
@@ -67,7 +67,7 @@ It is built for daily use by someone who keeps different browsers for different 
   - Renaming a browser (Edit, §3.2) renames it in the rules that name it; only the quoted name changes. Not if another browser had the same name: which one those rules meant is unknown.
   - Only if no rule decides is the learned preference below used.
 - For each **domain**, the app remembers which browser the user chose. When a domain has a clear preference, that browser is pre-selected.
-- **Domain:** the link's host, lowercase, without a leading `www.`. Sub-domains count as separate domains (e.g. `m.youtube.com` ≠ `youtube.com`).
+- **Domain:** the link's host, lowercase, without a leading `www.`. An international domain counts as one in both its spellings (`приклад.укр` and `xn--80aikifvh.xn--j1amh`) and is shown in the readable one. Sub-domains count as separate domains (e.g. `m.youtube.com` ≠ `youtube.com`).
 - **Clear preference:**
   - A browser with a strict majority of the domain's **5 most recent choices** (3 of 5; with fewer choices so far, a majority of those, e.g. 1 of 1 or 2 of 3), so the suggestion follows a changed habit after a few choices.
   - If the recent choices are split, nothing is pre-selected.

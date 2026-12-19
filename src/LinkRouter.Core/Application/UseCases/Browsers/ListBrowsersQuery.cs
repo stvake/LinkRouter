@@ -18,6 +18,6 @@ public sealed class ListBrowsersQuery
 
     public IReadOnlyList<ConfiguredBrowserDto> Handle() =>
         _browsers.GetAll()
-            .Select(b => new ConfiguredBrowserDto(b.Id, b.Name, b.ExecutablePath, b.IconPath))
+            .Select(b => b.ToConfiguredDto())
             .ToList();
 }
