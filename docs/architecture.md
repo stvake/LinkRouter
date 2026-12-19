@@ -104,7 +104,7 @@ The code is split into three projects, plus tests ([ADR-0005](adr.md#adr-0005-he
 - **Domain** depends on nothing else in Core. **Application** may use Domain.
 - **Ports** are interfaces in `Core/Application/Ports`, all of them driven (outbound): storage, launching, detection, icons, the file system, link-handler registration. A port must earn its place: it exists only if its implementation differs per OS or storage technology, or if tests need a fake ([ADR-0005](adr.md#adr-0005-hexagonal-architecture-ports--adapters-in-three-projects)). There are no driving-port interfaces: the App calls the use-case classes directly.
 - **Adapters** in Infrastructure implement the ports. The OS-specific ones come in a Windows and a Linux version; the composition root picks them for the running OS.
-- **The App never touches domain types.** It calls use cases and gets DTOs back ([ADR-0007](adr.md#adr-0007-dtos-between-the-app-and-the-use-cases)). Two exceptions, on purpose: `LinkParser` (the link argument, the edited URL bar, a typed excluded site) and `BrowserNameInput` (the name checks in the browser dialogs). Both are pure, static input helpers in Application, neither a port nor a domain type; wrapping them in use cases would only add pass-throughs.
+- **The App never touches domain types.** It calls use cases and gets DTOs back ([ADR-0007](adr.md#adr-0007-dtos-between-the-app-and-the-use-cases)). Two exceptions, on purpose: `LinkParser` (the link argument, the edited URL bar, a typed excluded site) and `BrowserNameInput` (the name checks in the browser dialogs). Both are pure, static input helpers in Application, neither a port nor a domain type; wrapping them in use cases would only add pass-throughs. The App also catches `StorageException`, the application layer's one exception (see [Errors](#errors)).
 
 ### Composition root
 
@@ -148,12 +148,14 @@ Each use case is one class, named `…Query` or `…Command` ([ADR-0010](adr.md#
 
 ## Errors
 
-- **What a link click reads or writes never throws.** The storage adapters handle it: an unreadable history counts as empty and a failed history write is skipped (the browser is already open); unreadable rules count as no rules; damaged files are read as far as possible ([ADR-0015](adr.md#adr-0015-damaged-data-and-interrupted-writes-never-stop-links-from-opening)).
-- **A change the user makes may fail, and is reported.** Settings sections, the add and edit dialogs and the first-run detection save through `SaveAttempt`, which catches the standard .NET I/O exceptions; the view model then shows a warning. A dialog stays open and typed text is kept. These are standard .NET exceptions, not Infrastructure types, and only the App can tell the user.
+- **Damaged data isn't an error.** Files are read as far as possible ([ADR-0015](adr.md#adr-0015-damaged-data-and-interrupted-writes-never-stop-links-from-opening)).
+- **Data that can't be read or written right now is a `StorageException`** ([ADR-0032](adr.md#adr-0032-storage-failures-are-one-core-exception-handled-where-their-meaning-is-known)): one exception type in Core, thrown by the adapters of the browser list, the exclude list and the rules instead of .NET's file exceptions. The history port never throws: an unreadable history counts as empty, and a failed write is skipped.
+- **A link click goes on without the data, where it can.** The use cases decide: if the rules or the exclude list can't be read, nothing is pre-selected and the choice isn't recorded. Without the browser list there is nothing to choose, so the popup opens with a warning.
+- **In the settings window, a failure is shown.** The sections, the add and edit dialogs and the first-run detection save through `SaveAttempt`, which catches the exception; the view model then shows a warning. A dialog stays open and typed text is kept. A section whose data couldn't be read says so, and rules that couldn't be read can't be edited, since saving would replace them.
 
 ## Storage
 
-Plain files in `data/` next to the executable ([ADR-0012](adr.md#adr-0012-local-json-files-next-to-the-executable)): a JSON array per list, JSON Lines for the history, the rules as plain text, PNG icons. Reads never change a file; rewrites are atomic; a damaged list is kept as a `.damaged` copy before it is overwritten ([ADR-0015](adr.md#adr-0015-damaged-data-and-interrupted-writes-never-stop-links-from-opening)). The history and the exclude list are behind separate ports ([ADR-0030](adr.md#adr-0030-the-history-and-the-exclude-list-behind-separate-ports)). Formats and details: [data.md](data.md).
+Plain files in `data/` next to the executable ([ADR-0012](adr.md#adr-0012-local-json-files-next-to-the-executable)): a JSON array per list, JSON Lines for the history, the rules as plain text, PNG icons. The folder is created by the first write. Reads never change a file; rewrites are atomic; a damaged list is kept as a `.damaged` copy before it is overwritten ([ADR-0015](adr.md#adr-0015-damaged-data-and-interrupted-writes-never-stop-links-from-opening)). The history and the exclude list are behind separate ports ([ADR-0030](adr.md#adr-0030-the-history-and-the-exclude-list-behind-separate-ports)). Formats and details: [data.md](data.md).
 
 ## Testing
 

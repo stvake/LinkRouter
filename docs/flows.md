@@ -51,6 +51,7 @@ sequenceDiagram
    1. `RuleEvaluator.FindMatch`: the first rule that matches the host and path and can be applied decides;
    2. otherwise, a domain on the exclude list gets no pre-selection;
    3. otherwise, `LearnedPreference.SuggestBrowserId`: the majority of the domain's 5 recent choices, or nothing.
+   If the rules or the exclude list can't be read (`StorageException`), nothing is pre-selected ([ADR-0032](adr.md#adr-0032-storage-failures-are-one-core-exception-handled-where-their-meaning-is-known)). If the browser list can't be read, the view model shows an empty row and a warning.
 4. The query returns a `BrowserDto` per configured browser, in the configured order, the decided one marked `IsSuggested`.
 5. The view model selects the suggested browser, or the first one. The tiles show their icons through `IconPathToBitmapConverter`, or the name when there is no icon.
 
@@ -100,7 +101,7 @@ sequenceDiagram
    - no browsers, an empty URL bar, or a URL bar that `LinkParser.Parse` rejects: a warning, nothing launched;
    - otherwise `RecordChoiceCommand.Handle(link, browser id)`.
 3. `RecordChoiceCommand` looks the browser up among the configured ones (`IBrowserRepository.GetAll`) → `IBrowserLauncher.TryLaunch` (`ProcessBrowserLauncher`). If the browser is no longer configured, or didn't start, it returns false and nothing is recorded.
-4. After a successful launch it loads the history, the rules and the exclude list, and calls `Preselection.Decide`. If the link is excluded from pre-selection (`IsExcluded`), nothing is recorded ([ADR-0028](adr.md#adr-0028-choices-for-links-excluded-from-pre-selection-arent-recorded)).
+4. After a successful launch it loads the history, the rules and the exclude list, and calls `Preselection.Decide`. If the link is excluded from pre-selection (`IsExcluded`), nothing is recorded ([ADR-0028](adr.md#adr-0028-choices-for-links-excluded-from-pre-selection-arent-recorded)). Nor if the rules or the exclude list can't be read: the link may be excluded.
 5. Otherwise the new entry is added and `HistoryTrim.KeepRecent` keeps the 5 most recent choices per domain. If nothing had to go: `IHistoryStore.AppendHistoryEntry`; else `ReplaceHistory` with what is kept ([ADR-0026](adr.md#adr-0026-the-history-keeps-only-the-recent-choices-per-domain)). A failed write is ignored: the browser is already open.
 6. `ConfirmSelection` returns true → the window closes, and the process ends.
 
@@ -157,6 +158,7 @@ Started by the first-run question (`PopupViewModel.DetectBrowsers`) or by **Dete
 - `JsonBrowserRepository` and `JsonExcludedDomainsStore`: if the last read found damage, `SafeFile.BackUpDamaged` first; then `SafeFile.WriteAllTextAtomically`.
 - `JsonHistoryStore`: a new entry is appended (`File.AppendAllText`); trimming and clearing rewrite the file with `SafeFile.WriteAllTextAtomically`, with no backup. Its reads and writes never throw.
 - `TextRuleStore`: `SafeFile.WriteAllTextAtomically` only.
+- The data folder is created by the first write. In all but `JsonHistoryStore`, `StorageErrors.Wrap` turns a file error into a `StorageException`.
 
 Formats and the reasons are in [data.md](data.md).
 
@@ -177,7 +179,7 @@ Details per OS are in [platforms.md](platforms.md).
 
 ## 11. Editing the rules
 
-1. `RulesSectionViewModel` loads the text (`GetRulesQuery` → `IRuleStore.LoadRulesText`) into the rules box.
+1. `RulesSectionViewModel` loads the text (`GetRulesQuery` → `IRuleStore.LoadRulesText`) into the rules box. If it can't be read, the box is empty and disabled (`CanEdit`), with a warning.
 2. Editing enables **Save rules** (`HasUnsavedRules`) → `SettingsWindow.OnSaveRulesClick` → `RulesSectionViewModel.Save` → `SaveAttempt.Run(SaveRulesCommand)` → `TextRuleStore.SaveRulesText` → `Reload`.
 3. A failed save shows a warning, and the edits stay in the box. Unsaved edits are lost when the window closes.
 4. When the settings window closes, the popup's row is reloaded (flow 2), so the rules apply to the current link.

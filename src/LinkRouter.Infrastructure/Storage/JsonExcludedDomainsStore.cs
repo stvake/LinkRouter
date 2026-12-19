@@ -8,7 +8,8 @@ namespace LinkRouter.Infrastructure.Storage;
 /// <c>excluded-domains.json</c> (a JSON array). A damaged file never stops the
 /// app: it reads as the domains that could be read (possibly none), and the
 /// next write keeps a copy of it as <c>excluded-domains.json.damaged</c> before
-/// replacing it (ADR-0015).
+/// replacing it (ADR-0015). A file that can't be read or written at all is
+/// reported (<see cref="StorageErrors"/>).
 /// </summary>
 public sealed class JsonExcludedDomainsStore : IExcludedDomainsStore
 {
@@ -17,13 +18,13 @@ public sealed class JsonExcludedDomainsStore : IExcludedDomainsStore
 
     public JsonExcludedDomainsStore(string dataDirectory)
     {
-        Directory.CreateDirectory(dataDirectory);
         _excludeFilePath = Path.Combine(dataDirectory, "excluded-domains.json");
     }
 
-    public IReadOnlySet<string> LoadExcludedDomains() => ReadExcludedDomains().Domains;
+    public IReadOnlySet<string> LoadExcludedDomains() =>
+        StorageErrors.Wrap(_excludeFilePath, () => ReadExcludedDomains().Domains);
 
-    public void SetDomainExcluded(string domain, bool excluded)
+    public void SetDomainExcluded(string domain, bool excluded) => StorageErrors.Wrap(_excludeFilePath, () =>
     {
         var (domains, damaged) = ReadExcludedDomains();
         if (excluded) domains.Add(domain);
@@ -33,7 +34,7 @@ public sealed class JsonExcludedDomainsStore : IExcludedDomainsStore
             SafeFile.BackUpDamaged(_excludeFilePath);
 
         SafeFile.WriteAllTextAtomically(_excludeFilePath, JsonSerializer.Serialize(domains.ToList(), WriteOptions));
-    }
+    });
 
     /// <summary>
     /// Reads the exclude list without ever changing the file.

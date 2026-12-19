@@ -74,7 +74,10 @@ public partial class SettingsWindow : Window
         if (executablePath is null)
             return; // the picker was cancelled
 
-        var dialog = new AddBrowserDialog { DataContext = viewModel.BrowsersSection.CreateAddBrowser(executablePath) };
+        if (viewModel.BrowsersSection.CreateAddBrowser(executablePath) is not { } addViewModel)
+            return; // the browser list couldn't be read; the section says so
+
+        var dialog = new AddBrowserDialog { DataContext = addViewModel };
         var saved = await dialog.ShowDialog<bool>(this);
 
         if (saved)

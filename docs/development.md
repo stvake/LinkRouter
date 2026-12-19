@@ -26,7 +26,7 @@ The app keeps its data in a `data/` folder next to the executable ([data.md](dat
 `tests/LinkRouter.Core.Tests` holds xUnit tests of Core ([ADR-0011](adr.md#adr-0011-unit-tests-on-core-with-hand-written-fakes)). Run them from the IDE or with `dotnet test`.
 
 - **What is tested:** the domain rules (pure functions, tested with plain data) and the use cases (tested with fakes).
-- **Fakes, not mocks:** `Fakes/` has one hand-written fake per port, keeping its data in memory; some can be told to fail (for example `FakeHistoryStore.FailHistoryWrites`). There is no mocking library.
+- **Fakes, not mocks:** `Fakes/` has one hand-written fake per port, keeping its data in memory; some can be told to fail (for example `FakeRuleStore.FailLoads`). There is no mocking library.
 - **Grouped by feature**, with the same feature names as Core: `Browsers/`, `Suggestion/`, `Rules/`, `ExcludedDomains/`, `LinkHandling/`, and `LinkParserTests.cs` at the root.
 - **Not unit-tested:**
   - the adapters in Infrastructure and the UI in App ([ADR-0011](adr.md#adr-0011-unit-tests-on-core-with-hand-written-fakes)); they are tested by hand, on Windows and on Linux;
@@ -41,7 +41,7 @@ The app keeps its data in a `data/` folder next to the executable ([data.md](dat
 - **No empty stubs or unused code.** A port and its adapters are added when they are built, and only if the port earns its place ([ADR-0005](adr.md#adr-0005-hexagonal-architecture-ports--adapters-in-three-projects)).
 - **New dependencies are wired in `CompositionRoot`** by hand ([ADR-0013](adr.md#adr-0013-manual-wiring-in-a-composition-root-no-di-container)).
 - **Use cases** are one class each, named `…Query` or `…Command` ([ADR-0010](adr.md#adr-0010-commandquery-separation-for-the-use-cases)).
-- **Errors:** anything a link click reads or writes must not throw; a change the user makes is saved through `SaveAttempt`, which reports a failure ([architecture.md](architecture.md#errors)).
+- **Errors:** stored data that can't be read or written is a `StorageException`. On a link click, the use case goes on without the data where it can; a change the user makes is saved through `SaveAttempt`, which reports a failure ([architecture.md](architecture.md#errors)).
 
 ### Commits
 

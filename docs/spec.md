@@ -97,9 +97,14 @@ It is built for daily use by someone who keeps different browsers for different 
 - If no browsers are configured, the popup says so.
 - Damaged data must not stop links from opening:
   - a damaged history line is skipped;
-  - a rule line that isn't valid is skipped, and a `rules.txt` that can't be read counts as no rules;
+  - a rule line that isn't valid is skipped;
   - a damaged browser list or exclude list is read as far as possible (unusable entries are skipped; unreadable content counts as empty) and is never changed by reading; before it is next overwritten, a copy is kept as `<name>.damaged`. A damaged browser list is not treated as a first run: the popup says no browsers are configured;
   - a file is never left half-written: changes are written to a temporary file that then replaces the original in one step.
+- A file that can't be read right now (in use by another program, no permission) must not stop the popup from opening either, and is never taken for an empty one:
+  - rules or an exclude list: nothing is pre-selected, and the choice isn't recorded, since the link may be excluded;
+  - the browser list: the popup opens and says so;
+  - in the settings window, the section says so, and rules that couldn't be read can't be edited.
+- A change that can't be saved (e.g. the data folder isn't writable) shows a warning, and nothing typed is lost.
 - Two popups using the history file at the same moment must not stop a link from opening: a history that can't be read right now counts as empty for that popup, and a choice that can't be recorded is skipped (the browser is already open). Clearing the history that fails says so in the settings window.
 - If the app is started with an argument that isn't a valid `http`/`https` URL, it exits without showing a popup. Started without any argument, it shows the popup with an empty URL bar (§3.1).
 

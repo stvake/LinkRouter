@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using LinkRouter.Core.Application;
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.UseCases.Browsers;
 
@@ -12,6 +13,8 @@ namespace LinkRouter.App.ViewModels;
 /// </summary>
 public sealed class BrowsersSectionViewModel : ViewModelBase
 {
+    private const string UnreadableMessage = "Couldn't read the browser list. Close the settings and open them again.";
+
     private readonly ListBrowsersQuery _listBrowsers;
     private readonly PreviewManualAddQuery _previewManualAdd;
     private readonly AddBrowsersCommand _addBrowsers;
@@ -20,6 +23,7 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
     private readonly RemoveBrowserCommand _removeBrowser;
 
     private ConfiguredBrowserDto? _selectedBrowser;
+    private bool _isEmpty;
     private string? _warning;
 
     public BrowsersSectionViewModel(
@@ -42,6 +46,13 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
 
     public ObservableCollection<ConfiguredBrowserDto> Browsers { get; } = new();
 
+    /// <summary>No browsers are configured. Not the same as a list that couldn't be read: <see cref="Warning"/> says that.</summary>
+    public bool IsEmpty
+    {
+        get => _isEmpty;
+        private set => SetField(ref _isEmpty, value);
+    }
+
     public ConfiguredBrowserDto? SelectedBrowser
     {
         get => _selectedBrowser;
@@ -55,7 +66,7 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
     /// <summary>Edit and Remove act on the selected browser, so they need one.</summary>
     public bool HasSelectedBrowser => SelectedBrowser is not null;
 
-    /// <summary>Shown under the buttons when a change couldn't be saved. Null = nothing to show.</summary>
+    /// <summary>Shown under the buttons when a change couldn't be saved, or the list couldn't be read. Null = nothing to show.</summary>
     public string? Warning
     {
         get => _warning;
@@ -88,9 +99,20 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
     /// picked. It already knows which configured browsers the executable may
     /// be (nothing is changed yet); the dialog saves the user's choice itself.
     /// </summary>
-    public AddBrowserViewModel CreateAddBrowser(string executablePath) =>
-        new(executablePath, _previewManualAdd.Handle(executablePath), 
-            Browsers.Select(b => b.Name).ToList(), _addBrowsers);
+    /// <returns>Null if the browser list can't be read right now; <see cref="Warning"/> then says so.</returns>
+    public AddBrowserViewModel? CreateAddBrowser(string executablePath)
+    {
+        try
+        {
+            return new AddBrowserViewModel(executablePath, _previewManualAdd.Handle(executablePath),
+                Browsers.Select(b => b.Name).ToList(), _addBrowsers);
+        }
+        catch (StorageException)
+        {
+            Warning = UnreadableMessage;
+            return null;
+        }
+    }
 
     /// <summary>
     /// The view model for the edit-browser dialog, for the selected browser;
@@ -110,10 +132,19 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
     public void Reload()
     {
         Browsers.Clear();
-        foreach (var browser in _listBrowsers.Handle())
-            Browsers.Add(browser);
-
         SelectedBrowser = null;
         Warning = null;
+
+        try
+        {
+            foreach (var browser in _listBrowsers.Handle())
+                Browsers.Add(browser);
+            IsEmpty = Browsers.Count == 0;
+        }
+        catch (StorageException)
+        {
+            IsEmpty = false; // unknown
+            Warning = UnreadableMessage;
+        }
     }
 }

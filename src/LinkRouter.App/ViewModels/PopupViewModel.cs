@@ -15,6 +15,7 @@ namespace LinkRouter.App.ViewModels;
 public sealed class PopupViewModel : ViewModelBase
 {
     private const string NoBrowsersMessage = "No browsers configured. Add them in Settings.";
+    private const string UnreadableBrowsersMessage = "Couldn't read the browser list. Close this window and try again.";
 
     private readonly LinkDto? _link; // null = started directly, without a link
     private readonly SuggestBrowserQuery _suggestBrowser;
@@ -25,6 +26,7 @@ public sealed class PopupViewModel : ViewModelBase
     private string _editableUrl;
     private int _selectedIndex = -1;
     private string? _warningMessage;
+    private string _emptyRowMessage = NoBrowsersMessage; // why the browser row is empty, when it is
 
     /// <param name="createSettings">Makes the view model for a settings window, each time one is opened.</param>
     public PopupViewModel(
@@ -94,11 +96,22 @@ public sealed class PopupViewModel : ViewModelBase
     /// <summary>
     /// Loads the browser row (again, e.g. after the settings window was
     /// closed) and selects the suggested browser, or the first one, so the
-    /// arrow keys always have a starting point.
+    /// arrow keys always have a starting point. If the browser list can't be
+    /// read, the row is empty and a warning says so.
     /// </summary>
     public void ReloadBrowsers()
     {
-        var browsers = _suggestBrowser.Handle(_link);
+        IReadOnlyList<BrowserDto> browsers;
+        try
+        {
+            browsers = _suggestBrowser.Handle(_link);
+            _emptyRowMessage = NoBrowsersMessage;
+        }
+        catch (StorageException)
+        {
+            browsers = Array.Empty<BrowserDto>();
+            _emptyRowMessage = UnreadableBrowsersMessage;
+        }
 
         Browsers.Clear();
         foreach (var browser in browsers)
@@ -109,7 +122,7 @@ public sealed class PopupViewModel : ViewModelBase
         // Announced even if the number is unchanged: the list itself was replaced.
         OnPropertyChanged(nameof(SelectedIndex));
 
-        WarningMessage = browsers.Count == 0 ? NoBrowsersMessage : null;
+        WarningMessage = browsers.Count == 0 ? _emptyRowMessage : null;
     }
 
     /// <summary>Launches the selected browser with the (possibly edited) URL. Called on Enter.</summary>
@@ -121,7 +134,7 @@ public sealed class PopupViewModel : ViewModelBase
     {
         if (SelectedIndex < 0)
         {
-            WarningMessage = NoBrowsersMessage;
+            WarningMessage = _emptyRowMessage;
             return false;
         }
 
@@ -142,7 +155,16 @@ public sealed class PopupViewModel : ViewModelBase
         }
 
         var chosen = Browsers[SelectedIndex];
-        var launched = _recordChoice.Handle(linkToOpen, chosen.Id);
+        bool launched;
+        try
+        {
+            launched = _recordChoice.Handle(linkToOpen, chosen.Id);
+        }
+        catch (StorageException)
+        {
+            WarningMessage = UnreadableBrowsersMessage; // nothing was launched
+            return false;
+        }
 
         if (!launched)
             WarningMessage = $"Couldn't launch {chosen.Name}. Is it still installed at its configured path?";

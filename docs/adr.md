@@ -33,6 +33,7 @@
 | 0029 | The whole pre-selection is one pure function | Accepted |
 | 0030 | The history and the exclude list behind separate ports | Accepted |
 | 0031 | Releases are self-contained ReadyToRun folders, one zip per platform | Accepted |
+| 0032 | Storage failures are one Core exception, handled where their meaning is known | Accepted |
 
 ---
 
@@ -879,3 +880,41 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (−) Large downloads: the .NET runtime is in every zip.
 - (−) A single file would not have removed the folder, since `data/` and the icon live next to the program anyway; the release stays a folder of many files.
 - (−) A zip made on Windows doesn't keep Linux's execute permission: Linux users run `chmod +x` once, as the README says.
+
+---
+
+## ADR-0032: Storage failures are one Core exception, handled where their meaning is known
+
+- **Status:** Accepted
+- **Date:** 2026-12-19
+
+### Context
+- ADR-0015 covers damaged data. A file that can't be read or written at all (in use by another program, no permission, a full disk) was handled differently by each storage port: the history returns "empty" or `false`; the rules read as empty; the browser list and the exclude list let .NET's file exceptions through, which their ports didn't mention.
+- This had three consequences:
+  - an unreadable browser list or exclude list stopped a link from opening, since nothing caught the exception while the popup was being built;
+  - the settings window showed unreadable rules as an empty box, and saving then replaced all of them;
+  - the adapters created the data folder when they were constructed, so in a folder that isn't writable the app closed before it could say so.
+- The App caught .NET's file exceptions itself. It therefore depended on the data being in files, although ADR-0012 keeps the format replaceable behind the ports.
+- What a failed read means depends on who asks: for a link click the link matters more than the pre-selection; for editing, "couldn't be read" must not look like "empty".
+- Options considered:
+  - **Each adapter returns a harmless value:** callers stay simple, but can't tell "empty" from "unreadable", which is how the rules could be lost.
+  - **A result type or `bool` on every method:** explicit, but every use case would pass it on by hand.
+  - **.NET's file exceptions as part of the contract:** nothing to add, but the ports would promise that the data is in files.
+  - **One exception type in Core:** the adapters translate, and only the places that can do something about it catch it.
+
+### Decision
+- `StorageException`, in Core's application layer, means that stored data couldn't be read or written right now. It is part of the contract of `IBrowserRepository`, `IExcludedDomainsStore` and `IRuleStore`, whose adapters throw it in place of .NET's file exceptions.
+- `IHistoryStore` stays as it is: its reads and writes never throw. A missing history only means no learned preference.
+- **On a link click, the use cases decide:**
+  - the rules or the exclude list can't be read: nothing is pre-selected, and the choice isn't recorded. Going on without them could pre-select or record what the user excluded;
+  - the browser list can't be read: the popup opens and says so.
+- **In the settings window and its dialogs, the failure is shown.** A failed save is reported as before. Rules that couldn't be read can't be edited.
+- The data folder is created by the first write, not when the adapters are constructed.
+
+### Consequences
+- (+) An unreadable file can no longer keep the popup from opening, close the app after a launch, or lead to the rules being saved over.
+- (+) In a folder that isn't writable, the app starts and reports the first save that fails.
+- (+) The App and the use cases don't know that the data is in files; other storage only has to throw the same exception.
+- (+) The behaviour on a failure is in the use cases, tested with fakes that can be told to fail.
+- (−) C# doesn't check that an exception is handled: a new call to these ports has to be handled by whoever adds it.
+- (−) While the rules can't be read, the learned preference isn't used either; before, it was used as if there were no rules.

@@ -1,12 +1,13 @@
+using LinkRouter.Core.Application;
+
 namespace LinkRouter.App.ViewModels;
 
 /// <summary>
 /// Runs a change the user made in the settings window, a dialog or the
-/// first-run prompt, which Core saves to the data folder. Saving can fail: the
-/// folder isn't writable, the disk is full, or a file is in use for a moment.
-/// The caller then shows <see cref="FailedMessage"/> as a warning, instead of
-/// the app closing with the change lost unnoticed. (What a link click reads
-/// or writes is handled in the storage adapters and never throws.)
+/// first-run prompt, which Core saves to the data folder. Saving can fail
+/// (<see cref="StorageException"/>, ADR-0032). The caller then shows
+/// <see cref="FailedMessage"/> as a warning, instead of the app closing with
+/// the change lost unnoticed.
 /// </summary>
 internal static class SaveAttempt
 {
@@ -20,7 +21,7 @@ internal static class SaveAttempt
             save();
             return true;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (StorageException)
         {
             return false;
         }

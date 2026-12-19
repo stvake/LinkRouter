@@ -1,3 +1,4 @@
+using LinkRouter.Core.Application;
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.UseCases.Suggestion;
 using LinkRouter.Core.Domain.Browsers;
@@ -160,5 +161,40 @@ public class RecordChoiceCommandTests
         Assert.True(command.Handle(Link, "chrome"));
         Assert.Equal(Chrome, launcher.LastLaunch?.Browser);
         Assert.Empty(history.History);
+    }
+
+    // ---- Data that can't be read right now (ADR-0032) ----
+
+    [Theory]
+    [InlineData(true, false)] // the rules
+    [InlineData(false, true)] // the exclude list
+    public void ExclusionsCantBeRead_IsOpened_ButNotRecorded(bool rulesFail, bool excludeListFails)
+    {
+        // Whether the user excluded the link is unknown, so it isn't recorded, to be safe.
+        var browsers = new FakeBrowserRepository { Browsers = { Chrome } };
+        var history = new FakeHistoryStore();
+        var launcher = new FakeBrowserLauncher();
+        var command = new RecordChoiceCommand(
+            browsers,
+            history,
+            new FakeExcludedDomainsStore { FailLoads = excludeListFails },
+            new FakeRuleStore { FailLoads = rulesFail },
+            launcher);
+
+        Assert.True(command.Handle(Link, "chrome")); // the browser is open: the popup closes as usual
+        Assert.Equal(Chrome, launcher.LastLaunch?.Browser);
+        Assert.Empty(history.History);
+    }
+
+    [Fact]
+    public void BrowserListCantBeRead_IsReported_AndNothingIsLaunched()
+    {
+        var browsers = new FakeBrowserRepository { Browsers = { Chrome }, FailLoads = true };
+        var launcher = new FakeBrowserLauncher();
+        var command = new RecordChoiceCommand(
+            browsers, new FakeHistoryStore(), new FakeExcludedDomainsStore(), new FakeRuleStore(), launcher);
+
+        Assert.Throws<StorageException>(() => command.Handle(Link, "chrome"));
+        Assert.Null(launcher.LastLaunch);
     }
 }

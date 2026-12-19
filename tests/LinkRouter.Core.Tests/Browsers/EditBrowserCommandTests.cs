@@ -1,3 +1,4 @@
+using LinkRouter.Core.Application;
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.UseCases.Browsers;
 using LinkRouter.Core.Domain.Browsers;
@@ -129,7 +130,7 @@ public class EditBrowserCommandTests
         rules.Text = "host(a) -> \"Mozilla Firefox\"";
         rules.FailSaves = true;
 
-        Assert.Throws<IOException>(() => command.Handle("firefox", "Play", "/usr/bin/firefox"));
+        Assert.Throws<StorageException>(() => command.Handle("firefox", "Play", "/usr/bin/firefox"));
 
         Assert.Equal(new[] { Chrome, Firefox }, browsers.Browsers);
 
@@ -142,13 +143,24 @@ public class EditBrowserCommandTests
     }
 
     [Fact]
+    public void Rename_RulesCantBeRead_NothingChanges()
+    {
+        var (browsers, _, rules, command) = Setup();
+        rules.FailLoads = true; // renaming only the browser would leave its rules with the old name
+
+        Assert.Throws<StorageException>(() => command.Handle("firefox", "Play", "/usr/bin/firefox"));
+
+        Assert.Equal(new[] { Chrome, Firefox }, browsers.Browsers);
+    }
+
+    [Fact]
     public void Rename_BrowserCantBeSaved_SavingAgainEndsWithBothRenamed()
     {
         var (browsers, _, rules, command) = Setup();
         rules.Text = "host(a) -> \"Mozilla Firefox\"";
         browsers.FailSaves = true;
 
-        Assert.Throws<IOException>(() => command.Handle("firefox", "Play", "/usr/bin/firefox"));
+        Assert.Throws<StorageException>(() => command.Handle("firefox", "Play", "/usr/bin/firefox"));
 
         browsers.FailSaves = false;
         command.Handle("firefox", "Play", "/usr/bin/firefox");

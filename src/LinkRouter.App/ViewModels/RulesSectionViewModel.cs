@@ -1,3 +1,4 @@
+using LinkRouter.Core.Application;
 using LinkRouter.Core.Application.UseCases.Rules;
 
 namespace LinkRouter.App.ViewModels;
@@ -14,6 +15,7 @@ public sealed class RulesSectionViewModel : ViewModelBase
 
     private string _rulesText = "";
     private string _savedRulesText = "";
+    private bool _canEdit;
     private string? _warning;
 
     public RulesSectionViewModel(GetRulesQuery getRules, SaveRulesCommand saveRules)
@@ -35,10 +37,20 @@ public sealed class RulesSectionViewModel : ViewModelBase
         }
     }
 
+    /// <summary>
+    /// False when the stored rules couldn't be read: the box is then empty and
+    /// disabled, since saving its text would replace rules the user can't see.
+    /// </summary>
+    public bool CanEdit
+    {
+        get => _canEdit;
+        private set => SetField(ref _canEdit, value);
+    }
+
     /// <summary>The text differs from what is stored; only then can it be saved.</summary>
     public bool HasUnsavedRules => RulesText != _savedRulesText;
 
-    /// <summary>Shown under the Save button when the rules couldn't be saved. Null = nothing to show.</summary>
+    /// <summary>Shown under the Save button when the rules couldn't be saved or read. Null = nothing to show.</summary>
     public string? Warning
     {
         get => _warning;
@@ -66,9 +78,20 @@ public sealed class RulesSectionViewModel : ViewModelBase
     /// </summary>
     public void Reload()
     {
-        _savedRulesText = _getRules.Handle();
+        try
+        {
+            _savedRulesText = _getRules.Handle();
+            CanEdit = true;
+            Warning = null;
+        }
+        catch (StorageException)
+        {
+            _savedRulesText = "";
+            CanEdit = false;
+            Warning = "Couldn't read the rules, so they can't be edited now. Close the settings and open them again.";
+        }
+
         RulesText = _savedRulesText;
         OnPropertyChanged(nameof(HasUnsavedRules)); // also when the text itself didn't change
-        Warning = null;
     }
 }

@@ -6,7 +6,8 @@ namespace LinkRouter.Core.Application.Ports;
 /// Stores the history log (ADR-0009): the recent choices per domain
 /// (ADR-0026). Separate from <see cref="IExcludedDomainsStore"/> (ADR-0030):
 /// the history is written by every link click, so its reads and writes never
-/// throw; the exclude list changes only in the settings window.
+/// throw, unlike the other storage ports' (ADR-0032); the exclude list changes
+/// only in the settings window.
 /// </summary>
 public interface IHistoryStore
 {

@@ -33,6 +33,7 @@ public sealed class SuggestBrowserQuery
 
     /// <param name="link">The clicked link; null when the app was started without one.</param>
     /// <returns>All configured browsers, in configured order; at most one has IsSuggested = true.</returns>
+    /// <exception cref="StorageException">The browser list can't be read right now, so there is nothing to choose from.</exception>
     public IReadOnlyList<BrowserDto> Handle(LinkDto? link)
     {
         var configured = _browsers.GetAll();
@@ -46,12 +47,24 @@ public sealed class SuggestBrowserQuery
             .ToList();
     }
 
-    private string? SuggestedBrowserId(LinkDto link, IReadOnlyList<Browser> configured) =>
-        Preselection.Decide(
-            RuleParser.ParseRules(_rules.LoadRulesText()), // lines that don't parse are skipped
-            _excludedDomains.LoadExcludedDomains(),
-            _history.LoadHistory(),
-            link.Domain,
-            link.Path,
-            configured).BrowserId;
+    private string? SuggestedBrowserId(LinkDto link, IReadOnlyList<Browser> configured)
+    {
+        try
+        {
+            return Preselection.Decide(
+                RuleParser.ParseRules(_rules.LoadRulesText()), // lines that don't parse are skipped
+                _excludedDomains.LoadExcludedDomains(),
+                _history.LoadHistory(),
+                link.Domain,
+                link.Path,
+                configured).BrowserId;
+        }
+        catch (StorageException)
+        {
+            // The rules or the exclude list can't be read right now. Deciding
+            // without them could pre-select what the user ruled out, so nothing
+            // is pre-selected; the link can still be opened (ADR-0032).
+            return null;
+        }
+    }
 }

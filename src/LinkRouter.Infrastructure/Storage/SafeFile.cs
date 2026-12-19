@@ -11,9 +11,13 @@ internal static class SafeFile
     /// it, flushes it to disk, then moves it over the original. If the app is
     /// killed (or the power goes) mid-write, the file holds either the old
     /// contents or the new ones, never half of each.
+    /// Creates the file's folder if it is missing: the data folder appears with
+    /// the first save, so reading never needs a writable folder.
     /// </summary>
     public static void WriteAllTextAtomically(string path, string contents)
     {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+
         var tempPath = path + ".tmp";
 
         using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write))

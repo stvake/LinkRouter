@@ -49,7 +49,7 @@ public sealed class ExcludedSitesSectionViewModel : ViewModelBase
         set => SetField(ref _newExcludedDomain, value);
     }
 
-    /// <summary>Shown under the box when the typed text isn't a site, or a change couldn't be saved. Null = nothing to show.</summary>
+    /// <summary>Shown under the box when the typed text isn't a site, or a change couldn't be saved, or the list couldn't be read. Null = nothing to show.</summary>
     public string? ExcludeWarning
     {
         get => _excludeWarning;
@@ -76,7 +76,6 @@ public sealed class ExcludedSitesSectionViewModel : ViewModelBase
         }
 
         NewExcludedDomain = "";
-        ExcludeWarning = null;
         Reload();
     }
 
@@ -87,15 +86,24 @@ public sealed class ExcludedSitesSectionViewModel : ViewModelBase
 
         var saved = SaveAttempt.Run(() => _setDomainExcluded.Handle(selected, excluded: false));
         Reload();
-        ExcludeWarning = saved ? null : SaveAttempt.FailedMessage;
+        if (!saved)
+            ExcludeWarning = SaveAttempt.FailedMessage;
     }
 
     private void Reload()
     {
         ExcludedDomains.Clear();
-        foreach (var domain in _listExcludedDomains.Handle())
-            ExcludedDomains.Add(domain);
-
         SelectedExcludedDomain = null;
+        ExcludeWarning = null;
+
+        try
+        {
+            foreach (var domain in _listExcludedDomains.Handle())
+                ExcludedDomains.Add(domain);
+        }
+        catch (StorageException)
+        {
+            ExcludeWarning = "Couldn't read the excluded sites. Close the settings and open them again.";
+        }
     }
 }

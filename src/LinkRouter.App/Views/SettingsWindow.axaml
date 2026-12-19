@@ -53,9 +53,9 @@
               </ListBox.ItemTemplate>
             </ListBox>
 
-            <!-- "!" turns the count into "is it zero": shown only when the list is empty. -->
+            <!-- Shown only when the list is empty, not when it couldn't be read. -->
             <TextBlock Text="No browsers configured. Detect them, or add one by choosing its program."
-                       IsVisible="{Binding !BrowsersSection.Browsers.Count}"
+                       IsVisible="{Binding BrowsersSection.IsEmpty}"
                        Opacity="0.7"
                        TextWrapping="Wrap" />
 
@@ -82,8 +82,10 @@
                        Opacity="0.7"
                        TextWrapping="Wrap" />
 
-            <!-- Monospace and not wrapped, so each rule stays on one line; long lines scroll sideways. -->
+            <!-- Monospace and not wrapped, so each rule stays on one line; long lines scroll sideways.
+                 Disabled when the rules couldn't be read: saving would replace them. -->
             <TextBox Text="{Binding RulesSection.RulesText, Mode=TwoWay}"
+                     IsEnabled="{Binding RulesSection.CanEdit}"
                      AcceptsReturn="True"
                      TextWrapping="NoWrap"
                      Height="110"

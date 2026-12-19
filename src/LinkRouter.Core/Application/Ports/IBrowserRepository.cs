@@ -7,9 +7,13 @@ namespace LinkRouter.Core.Application.Ports;
 /// (<see cref="IHistoryStore"/>) and the exclude list
 /// (<see cref="IExcludedDomainsStore"/>) because they change independently:
 /// how one is stored can change without touching the others.
+/// Reading the list and changing it throw <see cref="StorageException"/> if it
+/// can't be read or written right now (ADR-0032).
 /// </summary>
 public interface IBrowserRepository
 {
+    /// <returns>The browsers, in configured order; empty if there are none. Never empty because the list couldn't be read.</returns>
+    /// <exception cref="StorageException">The list can't be read right now.</exception>
     IReadOnlyList<Browser> GetAll();
 
     /// <summary>

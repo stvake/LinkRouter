@@ -1,5 +1,6 @@
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.Ports;
+using LinkRouter.Core.Domain.Browsers;
 using LinkRouter.Core.Domain.Rules;
 using LinkRouter.Core.Domain.Suggestion;
 
@@ -40,6 +41,7 @@ public sealed class RecordChoiceCommand
     /// True once the browser was launched, even if the choice couldn't be
     /// recorded: the link is open, and only this one entry is missing.
     /// </returns>
+    /// <exception cref="StorageException">The browser list can't be read right now; nothing was launched.</exception>
     public bool Handle(LinkDto link, string chosenBrowserId)
     {
         var configured = _browsers.GetAll();
@@ -51,6 +53,22 @@ public sealed class RecordChoiceCommand
         if (!launched)
             return false;
 
+        try
+        {
+            Record(link, browser, configured);
+        }
+        catch (StorageException)
+        {
+            // The rules or the exclude list can't be read right now, so it's
+            // unknown whether the user excluded this link: not recorded, to be
+            // safe (ADR-0028, ADR-0032). The browser is already open.
+        }
+        return true;
+    }
+
+    /// <summary>Adds the choice to the history, unless the user excluded the link from pre-selection.</summary>
+    private void Record(LinkDto link, Browser browser, IReadOnlyList<Browser> configured)
+    {
         // Loaded once: deciding whether the link was excluded needs it, and so does trimming.
         var history = _history.LoadHistory();
 
@@ -65,7 +83,7 @@ public sealed class RecordChoiceCommand
             link.Path,
             configured);
         if (preselection.IsExcluded)
-            return true;
+            return;
 
         var entry = new LinkOpenedEvent(link.Domain, browser.Id, link.ClickedAtUtc);
 
@@ -79,7 +97,5 @@ public sealed class RecordChoiceCommand
             _history.AppendHistoryEntry(entry);
         else
             _history.ReplaceHistory(kept);
-
-        return true;
     }
 }

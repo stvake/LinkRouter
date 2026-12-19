@@ -17,7 +17,6 @@ public sealed class JsonHistoryStore : IHistoryStore
 
     public JsonHistoryStore(string dataDirectory)
     {
-        Directory.CreateDirectory(dataDirectory);
         _historyFilePath = Path.Combine(dataDirectory, "history.jsonl");
     }
 
@@ -68,6 +67,7 @@ public sealed class JsonHistoryStore : IHistoryStore
     {
         try
         {
+            Directory.CreateDirectory(Path.GetDirectoryName(_historyFilePath)!);
             // One compact JSON object per line; nothing already in the file is rewritten.
             File.AppendAllText(_historyFilePath, JsonSerializer.Serialize(entry) + "\n");
             return true;

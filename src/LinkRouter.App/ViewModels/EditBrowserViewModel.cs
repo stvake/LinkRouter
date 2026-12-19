@@ -109,9 +109,17 @@ public sealed class EditBrowserViewModel : ViewModelBase
     public void ChangeProgram(string executablePath)
     {
         ExecutablePath = executablePath;
-        ProgramConflictMessage = _programInUse.Handle(executablePath, _browserId) is { } other
-            ? $"This program is already configured as {other.Name}."
-            : null;
+        try
+        {
+            ProgramConflictMessage = _programInUse.Handle(executablePath, _browserId) is { } other
+                ? $"This program is already configured as {other.Name}."
+                : null;
+        }
+        catch (StorageException)
+        {
+            // Can't be checked right now. Core checks it again when saving.
+            ProgramConflictMessage = null;
+        }
     }
 
     /// <summary>Shown above the buttons when the change couldn't be saved. Null = nothing to show.</summary>

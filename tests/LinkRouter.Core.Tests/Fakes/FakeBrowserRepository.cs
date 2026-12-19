@@ -1,3 +1,4 @@
+using LinkRouter.Core.Application;
 using LinkRouter.Core.Application.Ports;
 using LinkRouter.Core.Domain.Browsers;
 
@@ -11,7 +12,11 @@ public sealed class FakeBrowserRepository : IBrowserRepository
     /// <summary>A list that can't be saved, e.g. the file is in use: every change throws, like the real repository.</summary>
     public bool FailSaves { get; set; }
 
-    public IReadOnlyList<Browser> GetAll() => Browsers;
+    /// <summary>A list that can't be read.</summary>
+    public bool FailLoads { get; set; }
+
+    public IReadOnlyList<Browser> GetAll() =>
+        FailLoads ? throw new StorageException("The browser list can't be read.") : Browsers;
 
     public bool HasStoredList() => throw new NotSupportedException();
 
@@ -38,6 +43,6 @@ public sealed class FakeBrowserRepository : IBrowserRepository
     private void ThrowIfSavesFail()
     {
         if (FailSaves)
-            throw new IOException("The browser list can't be saved.");
+            throw new StorageException("The browser list can't be saved.");
     }
 }

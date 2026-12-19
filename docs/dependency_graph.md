@@ -83,6 +83,7 @@ Helpers inside Infrastructure, used by adapters only:
 | Helper | Used by |
 |---|---|
 | `SafeFile` (atomic writes, `.damaged` copies) | the four storage adapters, `LinuxLinkHandlerRegistration` |
+| `StorageErrors` (file errors → Core's `StorageException`) | the storage adapters, except `JsonHistoryStore` |
 | `IconFile` (the `icons/<id>.png` naming) | both icon extractors |
 | `DesktopEntry` (reading `.desktop` files, the XDG data folders) | `LinuxBrowserAutoDetector`, `LinuxIconExtractor`, `LinuxLinkHandlerRegistration`, `IconTheme` |
 | `DesktopEntryCommand` (the program a desktop entry runs) | `LinuxBrowserAutoDetector`, `LinuxIconExtractor` |

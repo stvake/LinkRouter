@@ -59,6 +59,7 @@ Domain/                              entities and pure domain rules; depend on n
 Application/                         use cases, ports, DTOs, input parsing; may use Domain
   LinkParser.cs                      which links are accepted; a link's domain and path; a typed site → domain
   BrowserNameInput.cs                the browser-name checks, for the dialogs
+  StorageException.cs                stored data that can't be read or written right now
   Dtos/
     LinkDto.cs                       a parsed link: raw URL, domain, path, click time
     BrowserDto.cs                    a browser in the popup's row, with "is suggested"
@@ -111,6 +112,7 @@ Storage/
   JsonExcludedDomainsStore.cs        excluded-domains.json
   TextRuleStore.cs                   rules.txt
   SafeFile.cs                        atomic writes and .damaged copies
+  StorageErrors.cs                   file errors → Core's StorageException
   IconFile.cs                        the icons/<id>.png naming
 Launching/
   ProcessBrowserLauncher.cs          starts a browser with the link (both OSes)

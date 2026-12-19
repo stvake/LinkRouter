@@ -14,7 +14,7 @@ All data lives in a `data/` folder **next to the executable**, not in the user p
 | `rules.txt` | the rules, as the user wrote them | `TextRuleStore` |
 | `icons/<id>.png` | one icon per browser | `WindowsIconExtractor`, `LinuxIconExtractor` |
 
-Nothing else is stored: no settings file, no usage statistics, no logs. Every file is created when it is first written; a missing file means "nothing saved yet". Outside the data folder, the app writes only its registration as the link handler (registry keys on Windows, a desktop entry on Linux; see [platforms.md](platforms.md)).
+Nothing else is stored: no settings file, no usage statistics, no logs. The folder and every file in it are created when something is first written; a missing file means "nothing saved yet". Outside the data folder, the app writes only its registration as the link handler (registry keys on Windows, a desktop entry on Linux; see [platforms.md](platforms.md)).
 
 ## `browsers.json`
 
@@ -117,12 +117,12 @@ Damaged data never stops a link from opening ([ADR-0015](adr.md#adr-0015-damaged
 
 | File | Missing | Damaged | Can't be read or written right now |
 |---|---|---|---|
-| `browsers.json` | first run | the readable entries are used: an entry without id, name or path is skipped, and invalid JSON reads as an empty list (not a first run) | a failed save in the settings window or a dialog shows a warning |
+| `browsers.json` | first run | the readable entries are used: an entry without id, name or path is skipped, and invalid JSON reads as an empty list (not a first run) | reading: the popup or the settings window opens and says so; a failed save shows a warning |
 | `history.jsonl` | no history | a damaged line is skipped | reading: counts as no history for this popup; recording: the choice is skipped (the browser is already open); clearing: the settings window says it failed |
-| `excluded-domains.json` | empty list | the readable entries are used: blank entries are skipped, and invalid JSON reads as an empty list | a failed save in the settings window shows a warning |
-| `rules.txt` | no rules | an invalid line is ignored | reading: counts as no rules; saving: a warning, and the edits stay in the box |
+| `excluded-domains.json` | empty list | the readable entries are used: blank entries are skipped, and invalid JSON reads as an empty list | reading: nothing is pre-selected and the choice isn't recorded, and the settings window says so; a failed save shows a warning |
+| `rules.txt` | no rules | an invalid line is ignored | reading: nothing is pre-selected and the choice isn't recorded, and the settings window says so and doesn't let the rules be edited; saving: a warning, and the edits stay in the box |
 
-Two popups can be open at once (one per click). Only `history.jsonl` is written in place, so it is the one file whose reads and writes can collide; the table's last column covers that case. The other files are replaced through a `.tmp` file, so a read never meets a half-written one.
+Two popups can be open at once (one per click). Only `history.jsonl` is written in place, so it is the one file whose reads and writes by the app itself can collide. The other files are replaced through a `.tmp` file, so a read never meets a half-written one; they can still be unreadable for a moment because of another program, e.g. an editor. The table's last column covers both cases ([ADR-0032](adr.md#adr-0032-storage-failures-are-one-core-exception-handled-where-their-meaning-is-known)).
 
 ## Privacy
 

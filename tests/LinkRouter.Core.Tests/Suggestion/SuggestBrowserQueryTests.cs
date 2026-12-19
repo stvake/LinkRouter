@@ -1,3 +1,4 @@
+using LinkRouter.Core.Application;
 using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.UseCases.Suggestion;
 using LinkRouter.Core.Domain.Browsers;
@@ -115,5 +116,36 @@ public class SuggestBrowserQueryTests
 
         Assert.Equal("chrome", SuggestedId(query.Handle(Link)));
         Assert.Null(SuggestedId(query.Handle(otherLink)));
+    }
+
+    // ---- Data that can't be read right now (ADR-0032) ----
+
+    [Theory]
+    [InlineData(true, false)] // the rules
+    [InlineData(false, true)] // the exclude list
+    public void RulesOrExcludeListCantBeRead_AllBrowsersReturned_NothingMarkedSuggested(bool rulesFail, bool excludeListFails)
+    {
+        // The history alone would suggest Firefox, but the user may have excluded the link.
+        var query = new SuggestBrowserQuery(
+            ChromeAndFirefox(),
+            FirefoxHistory(),
+            new FakeExcludedDomainsStore { FailLoads = excludeListFails },
+            new FakeRuleStore { FailLoads = rulesFail });
+
+        var result = query.Handle(Link);
+
+        Assert.Equal(new[] { "chrome", "firefox" }, result.Select(b => b.Id));
+        Assert.All(result, b => Assert.False(b.IsSuggested));
+    }
+
+    [Fact]
+    public void BrowserListCantBeRead_IsReported()
+    {
+        var browsers = ChromeAndFirefox();
+        browsers.FailLoads = true;
+        var query = new SuggestBrowserQuery(
+            browsers, new FakeHistoryStore(), new FakeExcludedDomainsStore(), new FakeRuleStore());
+
+        Assert.Throws<StorageException>(() => query.Handle(Link)); // not an empty list: that means "none configured"
     }
 }

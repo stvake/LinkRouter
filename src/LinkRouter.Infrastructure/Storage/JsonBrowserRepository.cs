@@ -9,7 +9,8 @@ namespace LinkRouter.Infrastructure.Storage;
 /// as a JSON array in <c>browsers.json</c>.
 /// A damaged file never stops the app: reading returns the browsers that could
 /// be read (possibly none), and the next write keeps a copy of the damaged file
-/// as <c>browsers.json.damaged</c> before replacing it.
+/// as <c>browsers.json.damaged</c> before replacing it. A file that can't be
+/// read or written at all is reported (<see cref="StorageErrors"/>).
 /// </summary>
 public sealed class JsonBrowserRepository : IBrowserRepository
 {
@@ -18,24 +19,23 @@ public sealed class JsonBrowserRepository : IBrowserRepository
 
     public JsonBrowserRepository(string dataDirectory)
     {
-        Directory.CreateDirectory(dataDirectory);
         _filePath = Path.Combine(dataDirectory, "browsers.json");
     }
 
-    public IReadOnlyList<Browser> GetAll() => Read().Browsers;
+    public IReadOnlyList<Browser> GetAll() => StorageErrors.Wrap(_filePath, () => Read().Browsers);
 
     // The file is written by the first Add, and every later write keeps it
     // (even as an empty list), so its existence says whether one was ever saved.
     public bool HasStoredList() => File.Exists(_filePath);
 
-    public void Add(Browser browser)
+    public void Add(Browser browser) => StorageErrors.Wrap(_filePath, () =>
     {
         var (browsers, damaged) = Read();
         browsers.Add(browser);
         Save(browsers, damaged);
-    }
+    });
 
-    public void Replace(Browser browser)
+    public void Replace(Browser browser) => StorageErrors.Wrap(_filePath, () =>
     {
         var (browsers, damaged) = Read();
         var index = browsers.FindIndex(b => b.Id == browser.Id);
@@ -44,14 +44,14 @@ public sealed class JsonBrowserRepository : IBrowserRepository
 
         browsers[index] = browser;
         Save(browsers, damaged);
-    }
+    });
 
-    public void Remove(string browserId)
+    public void Remove(string browserId) => StorageErrors.Wrap(_filePath, () =>
     {
         var (browsers, damaged) = Read();
         browsers.RemoveAll(b => b.Id == browserId);
         Save(browsers, damaged);
-    }
+    });
 
     /// <summary>
     /// Reads the file without ever changing it (reads have no side effects,
