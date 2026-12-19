@@ -12,7 +12,7 @@
 | 0008 | Functional core: browser suggestion as a pure function | Accepted, amended by 0016, 0029 |
 | 0009 | Append-only history log as the source of truth for preferences | Accepted, amended by 0026, 0028 |
 | 0010 | Command/Query Separation for the use cases | Accepted |
-| 0011 | Unit tests on Core with hand-written fakes | Accepted |
+| 0011 | Unit tests on Core with hand-written fakes | Accepted, amended by 0033 |
 | 0012 | Local JSON files next to the executable | Accepted, amended by 0014, 0026, 0030 |
 | 0013 | Manual wiring in a composition root, no DI container | Accepted |
 | 0014 | Browser icons extracted once, when a browser is added | Accepted, amended by 0023 |
@@ -23,7 +23,7 @@
 | 0019 | A first run is when no browser list has been saved yet | Accepted |
 | 0020 | Per-user registration as the link handler on Windows | Accepted, amended by 0024 |
 | 0021 | A rule language for pre-selection, checked before the learned preference | Accepted |
-| 0022 | Browsers on Linux are detected from desktop entries | Accepted |
+| 0022 | Browsers on Linux are detected from desktop entries | Accepted, amended by 0033 |
 | 0023 | Browser icons on Linux come from the hicolor icon theme | Accepted |
 | 0024 | Per-user registration as the link handler on Linux, which makes the app the default | Accepted |
 | 0025 | Renaming a browser renames it in the rules | Accepted |
@@ -34,6 +34,7 @@
 | 0030 | The history and the exclude list behind separate ports | Accepted |
 | 0031 | Releases are self-contained ReadyToRun folders, one zip per platform | Accepted |
 | 0032 | Storage failures are one Core exception, handled where their meaning is known | Accepted |
+| 0033 | Unit tests for the adapters that hold logic | Accepted |
 
 ---
 
@@ -283,7 +284,7 @@ The first only reads state; the second starts a process and writes history. Mixi
 
 ## ADR-0011: Unit tests on Core with hand-written fakes
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0033 (the storage adapters and the desktop-entry code are unit-tested too)
 - **Date:** 2026-10-11
 
 ### Context
@@ -607,7 +608,7 @@ The first only reads state; the second starts a process and writes history. Mixi
 
 ## ADR-0022: Browsers on Linux are detected from desktop entries
 
-- **Status:** Accepted, amends ADR-0017
+- **Status:** Accepted, amends ADR-0017; amended by ADR-0033 (reading desktop entries is unit-tested)
 - **Date:** 2026-11-11
 
 ### Context
@@ -918,3 +919,34 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (+) The behaviour on a failure is in the use cases, tested with fakes that can be told to fail.
 - (−) C# doesn't check that an exception is handled: a new call to these ports has to be handled by whoever adds it.
 - (−) While the rules can't be read, the learned preference isn't used either; before, it was used as if there were no rules.
+
+---
+
+## ADR-0033: Unit tests for the adapters that hold logic
+
+- **Status:** Accepted, amends ADR-0011, ADR-0022
+- **Date:** 2026-12-19
+
+### Context
+- ADR-0011 left all adapters without unit tests because they were thin. Since then, some have come to hold logic of their own: the storage adapters recover damaged files, replace files atomically and translate failures (ADR-0015, ADR-0032); the Linux adapters parse desktop entries and their command lines (ADR-0022).
+- The fakes in Core's tests can't show whether a real adapter keeps its port's promises. Two faults of this kind had gone unnoticed: unreadable rules read as "no rules", and an unreadable browser list stopped a link from opening (ADR-0032).
+- The reasons against testing adapters still hold where a test would touch the real registry, real browsers or the desktop's settings. They don't hold for files: a temporary folder is fast, the same on every machine, and leaves nothing behind.
+- Options considered:
+  - **Keep testing all adapters by hand:** nothing to maintain, but locked and damaged files are awkward to reproduce by hand, so they rarely are.
+  - **Put a port for file access under the storage adapters and fake it:** no real files, but the fake would then have to imitate the behaviour in question (locks, atomic moves).
+  - **Test the adapters that hold logic against real temporary files.**
+
+### Decision
+- A second xUnit project, `LinkRouter.Infrastructure.Tests`, tests:
+  - the four storage adapters, on a temporary data folder per test: missing, damaged and locked files, and a folder that can't be created;
+  - the reading of desktop entries and their command lines (`DesktopEntry`, `DesktopEntryCommand`), on sample files.
+- Both run on Windows and Linux. `DesktopEntry` takes the data folders to read as a parameter for this, with the XDG folders as the default.
+- `LinkRouter.Core.Tests` still references only Core (ADR-0011).
+- Still tested by hand: the registry, `xdg-mime`, icons, starting browsers, the Windows browser detection, and the UI.
+
+### Consequences
+- (+) The storage ports' contracts are checked against the real adapters, not only assumed by the fakes.
+- (+) The Linux parsing can be checked while developing on Windows.
+- (−) One more project, and tests that use the disk, slower than Core's.
+- (−) The helpers in Infrastructure are internal, so the project makes them visible to its tests (`InternalsVisibleTo`).
+- (−) Looking a program up in `PATH` and the XDG variables isn't covered: both split lists at `:`, which Windows paths contain.

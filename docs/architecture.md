@@ -99,6 +99,7 @@ The code is split into three projects, plus tests ([ADR-0005](adr.md#adr-0005-he
 | `LinkRouter.Infrastructure` | Adapters: storage, launching, file system, and the Windows and Linux implementations | Core |
 | `LinkRouter.App` | Avalonia views, view models, the composition root | Core, Infrastructure |
 | `LinkRouter.Core.Tests` | xUnit tests of Core, with hand-written fakes | Core |
+| `LinkRouter.Infrastructure.Tests` | xUnit tests of the storage adapters and the desktop-entry code, on temporary files | Infrastructure |
 
 - Dependencies point inward, and the project references enforce it at compile time: Core references nothing, so its code can't use an adapter even by accident.
 - **Domain** depends on nothing else in Core. **Application** may use Domain.
@@ -159,7 +160,7 @@ Plain files in `data/` next to the executable ([ADR-0012](adr.md#adr-0012-local-
 
 ## Testing
 
-Core is unit-tested with xUnit and hand-written fakes, one per port, with no mocking library. Adapters and the UI aren't unit-tested ([ADR-0011](adr.md#adr-0011-unit-tests-on-core-with-hand-written-fakes)). Details: [development.md](development.md).
+Core is unit-tested with xUnit and hand-written fakes, one per port, with no mocking library. The adapters that hold logic, storage and the reading of Linux desktop entries, are tested on temporary files ([ADR-0033](adr.md#adr-0033-unit-tests-for-the-adapters-that-hold-logic)). The other adapters and the UI aren't unit-tested ([ADR-0011](adr.md#adr-0011-unit-tests-on-core-with-hand-written-fakes)). Details: [development.md](development.md).
 
 ## Smaller decisions
 

@@ -12,11 +12,13 @@ flowchart BT
     infra["<b>LinkRouter.Infrastructure</b><br/>Adapters"]
     app["<b>LinkRouter.App</b><br/>Avalonia UI, composition root"]
     tests["<b>LinkRouter.Core.Tests</b><br/>xUnit, hand-written fakes"]
+    infraTests["<b>LinkRouter.Infrastructure.Tests</b><br/>xUnit, temporary files"]
 
     infra --> core
-    app --> infra
     app --> core
     tests --> core
+    infraTests --> infra
+    app --> infra
 ```
 
 | Project | Target | Packages |
@@ -25,8 +27,9 @@ flowchart BT
 | `LinkRouter.Infrastructure` | `net8.0` | `System.Drawing.Common` (Windows icons only) |
 | `LinkRouter.App` | `net8.0` | Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Fonts.Inter |
 | `LinkRouter.Core.Tests` | `net8.0` | xUnit |
+| `LinkRouter.Infrastructure.Tests` | `net8.0` | xUnit |
 
-Core references nothing, so the compiler keeps it free of OS, storage and UI code. The tests reference Core only: adapters and the UI aren't unit-tested.
+Core references nothing, so the compiler keeps it free of OS, storage and UI code. Core's tests reference Core only, so they can't reach a real adapter.
 
 ## Layers
 

@@ -15,6 +15,7 @@ src/
   LinkRouter.App/              the Avalonia app: views, view models, composition root
 tests/
   LinkRouter.Core.Tests/       unit tests of Core
+  LinkRouter.Infrastructure.Tests/  unit tests of the storage adapters and the desktop-entry code
 ```
 
 ## `docs/`
@@ -183,11 +184,21 @@ LinkHandling/                        the registration status
 Fakes/                               one hand-written fake per port
 ```
 
+## `tests/LinkRouter.Infrastructure.Tests/`
+
+Grouped by Infrastructure's folders. The tests use real files in a temporary folder.
+
+```
+TempFolderTests.cs                   base class: a temporary folder per test, and locking a file
+Storage/                             the four storage adapters; StorageTests.cs is their base class
+Linux/                               reading desktop entries, and the program an entry runs
+```
+
 ## Where new code goes
 
 - **A domain rule** (pure: decides something from plain data) goes into `Core/Domain/<Feature>/`, with its tests in `tests/LinkRouter.Core.Tests/<Feature>/`.
 - **A use case** goes into `Core/Application/UseCases/<Feature>/`, named `…Query` or `…Command`.
 - **A new feature folder** uses the same name in `Domain/`, `UseCases/` and the tests. The existing ones are `Browsers`, `Suggestion`, `Rules`, `ExcludedDomains` and `LinkHandling`.
-- **A port** goes into `Core/Application/Ports/`, which stays flat, and only when it earns its place ([ADR-0005](adr.md#adr-0005-hexagonal-architecture-ports--adapters-in-three-projects)). Its adapters go into Infrastructure, by OS or concern (`Storage/`, `Windows/`, `Linux/`, …), and its fake into `tests/…/Fakes/`. The composition root wires it.
+- **A port** goes into `Core/Application/Ports/`, which stays flat, and only when it earns its place ([ADR-0005](adr.md#adr-0005-hexagonal-architecture-ports--adapters-in-three-projects)). Its adapters go into Infrastructure, by OS or concern (`Storage/`, `Windows/`, `Linux/`, …), and its fake into `tests/LinkRouter.Core.Tests/Fakes/`. An adapter that holds logic of its own gets tests in `tests/LinkRouter.Infrastructure.Tests/` ([ADR-0033](adr.md#adr-0033-unit-tests-for-the-adapters-that-hold-logic)). The composition root wires it.
 - **A DTO** goes into `Core/Application/Dtos/`, which stays flat.
 - **A window** is a view in `App/Views/`, with its view model in `App/ViewModels/` if it has state. A new section of the settings window is one more section view model, held by `SettingsViewModel`.

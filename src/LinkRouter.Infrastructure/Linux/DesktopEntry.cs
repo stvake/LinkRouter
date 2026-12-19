@@ -31,12 +31,15 @@ internal sealed record DesktopEntry(
     /// entry is included, so that it still hides the later ones. Files and
     /// folders that can't be read are skipped.
     /// </summary>
-    public static IReadOnlyList<DesktopEntry> ReadAll()
+    public static IReadOnlyList<DesktopEntry> ReadAll() => ReadFrom(DataDirectories());
+
+    /// <summary><see cref="ReadAll"/> for the given data folders, the first having priority.</summary>
+    internal static IReadOnlyList<DesktopEntry> ReadFrom(IEnumerable<string> dataDirectories)
     {
         var entries = new List<DesktopEntry>();
         var seenIds = new HashSet<string>();
 
-        foreach (var dataDirectory in DataDirectories())
+        foreach (var dataDirectory in dataDirectories)
         {
             var applications = Path.Combine(dataDirectory, "applications");
             if (!Directory.Exists(applications))

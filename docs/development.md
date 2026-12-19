@@ -23,13 +23,15 @@ The app keeps its data in a `data/` folder next to the executable ([data.md](dat
 
 ## Tests
 
-`tests/LinkRouter.Core.Tests` holds xUnit tests of Core ([ADR-0011](adr.md#adr-0011-unit-tests-on-core-with-hand-written-fakes)). Run them from the IDE or with `dotnet test`.
+`tests/LinkRouter.Core.Tests` holds xUnit tests of Core ([ADR-0011](adr.md#adr-0011-unit-tests-on-core-with-hand-written-fakes)), and `tests/LinkRouter.Infrastructure.Tests` those of the adapters that hold logic ([ADR-0033](adr.md#adr-0033-unit-tests-for-the-adapters-that-hold-logic)). Run them from the IDE or with `dotnet test`.
 
-- **What is tested:** the domain rules (pure functions, tested with plain data) and the use cases (tested with fakes).
+- **What is tested:**
+  - in Core, the domain rules (pure functions, tested with plain data) and the use cases (tested with fakes);
+  - in Infrastructure, the storage adapters (missing, damaged and locked files) and the reading of desktop entries. Each test gets its own temporary folder, and all of them run on Windows and Linux.
 - **Fakes, not mocks:** `Fakes/` has one hand-written fake per port, keeping its data in memory; some can be told to fail (for example `FakeRuleStore.FailLoads`). There is no mocking library.
-- **Grouped by feature**, with the same feature names as Core: `Browsers/`, `Suggestion/`, `Rules/`, `ExcludedDomains/`, `LinkHandling/`, and `LinkParserTests.cs` at the root.
+- **Core's tests are grouped by feature**, with the same feature names as Core: `Browsers/`, `Suggestion/`, `Rules/`, `ExcludedDomains/`, `LinkHandling/`, and `LinkParserTests.cs` at the root. Infrastructure's tests follow its folders: `Storage/`, `Linux/`.
 - **Not unit-tested:**
-  - the adapters in Infrastructure and the UI in App ([ADR-0011](adr.md#adr-0011-unit-tests-on-core-with-hand-written-fakes)); they are tested by hand, on Windows and on Linux;
+  - the other adapters (registry, `xdg-mime`, icons, starting browsers, Windows detection) and the UI in App ([ADR-0011](adr.md#adr-0011-unit-tests-on-core-with-hand-written-fakes)); they are tested by hand, on Windows and on Linux;
   - use cases that only pass a call on to a port: a test of them would only exercise the fake.
 - **A rule that decides something belongs in Core**, where it can be tested. A view model holds display state only ([architecture.md](architecture.md#mvvm)).
 

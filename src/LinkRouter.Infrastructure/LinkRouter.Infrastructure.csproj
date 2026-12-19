@@ -12,6 +12,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The helpers are internal; the tests of the desktop-entry code use them directly. -->
+    <InternalsVisibleTo Include="LinkRouter.Infrastructure.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\LinkRouter.Core\LinkRouter.Core.csproj" />
   </ItemGroup>
 
