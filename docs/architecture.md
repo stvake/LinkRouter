@@ -146,7 +146,7 @@ Each use case is one class, named `…Query` or `…Command` ([ADR-0010](adr.md#
 
 - Views (Avalonia XAML with code-behind) bind to view models. `ViewModelBase` implements change notification by hand; there is no MVVM library.
 - **Parent view models create their children.** `PopupViewModel` creates the settings window's `SettingsViewModel`, through a function the composition root gives it. That one holds a view model per section of the window (browsers, rules, excluded sites, history, link handling), and the browsers section creates the add and edit dialogs' view models. The sections don't know each other; the one step that spans two of them (a rename that changes the rules) is in the parent.
-- **View models call use cases themselves.** Code-behind only opens windows and file pickers, routes clicks and keys, and moves focus.
+- **View models call use cases themselves.** A button that does nothing else is bound to a view model's method in the XAML (`Command="{Binding RulesSection.Save}"`). Code-behind only opens and closes windows and file pickers, routes keys and the clicks that lead to those, and moves focus.
 - **View models stay thin on purpose.** What is valid, what conflicts and what changed is decided in Core, where it is unit-tested. The UI isn't unit-tested ([ADR-0011](adr.md#adr-0011-unit-tests-on-core-with-hand-written-fakes)), so a rule kept in a view model would be an untested rule. View models keep display state only.
 
 ## Errors

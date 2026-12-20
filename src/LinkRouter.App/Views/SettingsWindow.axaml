@@ -16,6 +16,10 @@
         WindowStartupLocation="CenterOwner"
         Background="{DynamicResource SystemAltHighColor}">
 
+  <!-- Buttons: Command is bound straight to a view model method where pressing
+       the button does nothing else (the compiler checks that the method exists).
+       Click goes to the code-behind where a window has to be opened or closed. -->
+
   <StackPanel Margin="12" Spacing="10">
 
     <!-- The sections scroll when they are taller than the limit; Help and Close stay below them. -->
@@ -62,8 +66,8 @@
             <StackPanel Orientation="Horizontal" Spacing="8">
               <Button Content="Add" Click="OnAddClick" />
               <Button Content="Edit" IsEnabled="{Binding BrowsersSection.HasSelectedBrowser}" Click="OnEditClick" />
-              <Button Content="Remove" IsEnabled="{Binding BrowsersSection.HasSelectedBrowser}" Click="OnRemoveClick" />
-              <Button Content="Detect browsers" Click="OnDetectClick" />
+              <Button Content="Remove" IsEnabled="{Binding BrowsersSection.HasSelectedBrowser}" Command="{Binding BrowsersSection.RemoveSelected}" />
+              <Button Content="Detect browsers" Command="{Binding BrowsersSection.DetectBrowsers}" />
             </StackPanel>
 
             <TextBlock Text="{Binding BrowsersSection.Warning}"
@@ -97,7 +101,7 @@
 
             <Button Content="Save rules"
                     IsEnabled="{Binding RulesSection.HasUnsavedRules}"
-                    Click="OnSaveRulesClick" />
+                    Command="{Binding RulesSection.Save}" />
 
             <TextBlock Text="{Binding RulesSection.Warning}"
                        IsVisible="{Binding RulesSection.Warning, Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -124,12 +128,12 @@
                        Grid.Column="0"
                        Text="{Binding ExcludedSitesSection.NewExcludedDomain, Mode=TwoWay}"
                        PlaceholderText="Site to exclude, e.g. youtube.com" />
-              <Button Grid.Column="1" Margin="8,0,0,0" Content="Exclude" Click="OnExcludeClick" />
+              <Button Grid.Column="1" Margin="8,0,0,0" Content="Exclude" Command="{Binding ExcludedSitesSection.ExcludeNewDomain}" />
               <Button Grid.Column="2"
                       Margin="8,0,0,0"
                       Content="Remove"
                       IsEnabled="{Binding ExcludedSitesSection.CanRemoveExcludedDomain}"
-                      Click="OnRemoveExcludedClick" />
+                      Command="{Binding ExcludedSitesSection.RemoveSelected}" />
             </Grid>
 
             <TextBlock Text="{Binding ExcludedSitesSection.ExcludeWarning}"
@@ -146,7 +150,7 @@
             <TextBlock Text="Link Router keeps your last five choices for each site, to select a browser in advance. Clearing them doesn't change the browsers, rules or excluded sites."
                        Opacity="0.7"
                        TextWrapping="Wrap" />
-            <Button Content="Clear history" Click="OnClearHistoryClick" />
+            <Button Content="Clear history" Command="{Binding HistorySection.Clear}" />
             <TextBlock Text="{Binding HistorySection.Message}"
                        IsVisible="{Binding HistorySection.Message, Converter={x:Static ObjectConverters.IsNotNull}}"
                        TextWrapping="Wrap" />
@@ -168,7 +172,7 @@
               <Button Content="Register this copy" Click="OnRegisterClick" />
               <Button Content="Unregister"
                       IsEnabled="{Binding LinkHandler.IsRegistered}"
-                      Click="OnUnregisterClick" />
+                      Command="{Binding LinkHandler.Unregister}" />
               <Button Content="Open Windows default apps"
                       IsVisible="{Binding LinkHandler.OffersDefaultAppsSettings}"
                       IsEnabled="{Binding LinkHandler.IsRegistered}"

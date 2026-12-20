@@ -14,8 +14,9 @@ public static class GlobPattern
     {
         // Escape every character a regex would treat specially (".", "+", ...),
         // then turn the escaped "*" back into "any characters". \A and \z anchor
-        // the match to the whole value.
+        // the match to the whole value. Singleline makes "." match a line break
+        // too: a decoded path can contain one ("%0A").
         var regex = @"\A" + Regex.Escape(pattern).Replace(@"\*", ".*") + @"\z";
-        return Regex.IsMatch(value, regex, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return Regex.IsMatch(value, regex, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Singleline);
     }
 }

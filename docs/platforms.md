@@ -94,7 +94,7 @@ SVG icons are skipped: the UI can't load them. A browser with only an SVG icon s
 - **If step 4 fails** (for example `xdg-mime` is missing), the entry is put back as it was (the earlier registration, or none) and the settings window says registering failed.
 - **Unregistering** gives `http` and `https` back to the remembered browser, unless the user has chosen another one since, and then deletes the entry. If giving the links back fails, the app stays registered, so links still work.
 - **Status, moving and updating** work as on Windows.
-- An executable path containing `"`, `` ` ``, `$` or `\` is refused: it would need escaping in the entry.
+- An executable path containing `"`, `` ` ``, `$`, `\` or `%` is refused: it would need escaping in the entry.
 - The external programs are run with their arguments passed one by one, never through a shell.
 
 ### Look

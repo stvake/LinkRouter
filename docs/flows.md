@@ -180,7 +180,7 @@ Details per OS are in [platforms.md](platforms.md).
 ## 11. Editing the rules
 
 1. `RulesSectionViewModel` loads the text (`GetRulesQuery` → `IRuleStore.LoadRulesText`) into the rules box. If it can't be read, the box is empty and disabled (`CanEdit`), with a warning.
-2. Editing enables **Save rules** (`HasUnsavedRules`) → `SettingsWindow.OnSaveRulesClick` → `RulesSectionViewModel.Save` → `SaveAttempt.Run(SaveRulesCommand)` → `TextRuleStore.SaveRulesText` → `Reload`.
+2. Editing enables **Save rules** (`HasUnsavedRules`) → `RulesSectionViewModel.Save` → `SaveAttempt.Run(SaveRulesCommand)` → `TextRuleStore.SaveRulesText` → `Reload`.
 3. A failed save shows a warning, and the edits stay in the box. Unsaved edits are lost when the window closes.
 4. When the settings window closes, the popup's row is reloaded (flow 2), so the rules apply to the current link.
 
@@ -197,6 +197,6 @@ Details per OS are in [platforms.md](platforms.md).
 
 ## 13. Clearing the history
 
-1. **Clear history** → `SettingsWindow.OnClearHistoryClick` → `HistorySectionViewModel.Clear` → `ClearHistoryCommand` → `IHistoryStore.ReplaceHistory` with no entries.
+1. **Clear history** → `HistorySectionViewModel.Clear` → `ClearHistoryCommand` → `IHistoryStore.ReplaceHistory` with no entries.
 2. The section says "History cleared.", or that it couldn't be cleared.
 3. When the settings window closes, the row is reloaded (flow 2) without the learned pre-selection.

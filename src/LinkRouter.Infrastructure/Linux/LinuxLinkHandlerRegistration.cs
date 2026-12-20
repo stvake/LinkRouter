@@ -59,9 +59,10 @@ public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
 
     public bool Register(string executablePath)
     {
-        // These would need escaping inside the quoted Exec= path; an unusual
+        // These would need escaping inside the quoted Exec= path ("%" starts a
+        // placeholder like %u); an unusual
         // folder name is better refused than written wrongly.
-        if (executablePath.IndexOfAny(new[] { '"', '`', '$', '\\', '\n', '\r' }) >= 0)
+        if (executablePath.IndexOfAny(new[] { '"', '`', '$', '\\', '%', '\n', '\r' }) >= 0)
             return false;
 
         string? entryBefore; // the entry as it was, to put back if this fails; null = there was none

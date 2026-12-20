@@ -18,6 +18,7 @@ public class GlobPatternTests
     [InlineData("/My-Org/*", "/my-org/repo")]
     [InlineData("c++.example", "c++.example")]       // regex characters stand for themselves
     [InlineData("*", "")]                            // "*" can stand for nothing
+    [InlineData("/my-org/*", "/my-org/a\nb")]        // "*" also stands for a line break ("%0A" in the link)
     public void Pattern_Matches(string pattern, string value)
     {
         Assert.True(GlobPattern.IsMatch(pattern, value));

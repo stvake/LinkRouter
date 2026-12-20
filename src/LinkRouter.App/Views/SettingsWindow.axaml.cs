@@ -6,8 +6,9 @@ using LinkRouter.App.ViewModels;
 namespace LinkRouter.App.Views;
 
 /// <summary>
-/// Code-behind stays thin: it routes button clicks to the view model and owns
-/// what only a window can do: the file picker and the add and edit dialogs.
+/// Code-behind stays thin: it owns what only a window can do, the file picker,
+/// the dialogs and closing. Buttons that need none of that are bound to the
+/// view model's methods in the XAML.
 /// Closes with true when Windows Settings was opened for the link-handler
 /// registration: the popup then closes the app, whose windows are topmost and
 /// would cover Windows Settings. Otherwise (Close, Esc) it closes with false.
@@ -29,30 +30,16 @@ public partial class SettingsWindow : Window
 
     private SettingsViewModel? ViewModel => DataContext as SettingsViewModel;
 
-    private void OnRemoveClick(object? sender, RoutedEventArgs e) => ViewModel?.BrowsersSection.RemoveSelected();
-
-    private void OnDetectClick(object? sender, RoutedEventArgs e) => ViewModel?.BrowsersSection.DetectBrowsers();
-
     private void OnCloseClick(object? sender, RoutedEventArgs e) => Close();
 
     // Static text, so no view model; closing it returns to the settings window.
     private async void OnHelpClick(object? sender, RoutedEventArgs e) => await new HelpWindow().ShowDialog(this);
-
-    private void OnExcludeClick(object? sender, RoutedEventArgs e) => ViewModel?.ExcludedSitesSection.ExcludeNewDomain();
-
-    private void OnRemoveExcludedClick(object? sender, RoutedEventArgs e) => ViewModel?.ExcludedSitesSection.RemoveSelected();
-
-    private void OnSaveRulesClick(object? sender, RoutedEventArgs e) => ViewModel?.RulesSection.Save();
-
-    private void OnClearHistoryClick(object? sender, RoutedEventArgs e) => ViewModel?.HistorySection.Clear();
 
     private void OnRegisterClick(object? sender, RoutedEventArgs e)
     {
         if (ViewModel?.LinkHandler?.Register() == true)
             Close(true);
     }
-
-    private void OnUnregisterClick(object? sender, RoutedEventArgs e) => ViewModel?.LinkHandler?.Unregister();
 
     private void OnOpenDefaultAppsClick(object? sender, RoutedEventArgs e)
     {
