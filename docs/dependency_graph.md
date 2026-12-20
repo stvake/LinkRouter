@@ -97,7 +97,7 @@ Helpers inside Infrastructure, used by adapters only:
 
 ## Components
 
-C4 level 3, one diagram per feature. As in C4, a component is functionality behind an interface, so a port and its adapters are drawn as one box: the interface first, then the classes behind it.
+C4 level 3, one diagram per feature (two for adding browsers). As in C4, a component is functionality behind an interface, so a port and its adapters are drawn as one box: the interface first, then the classes behind it.
 
 ### Popup: suggestion and choice
 
@@ -142,44 +142,64 @@ flowchart LR
 
 ### Adding browsers
 
-Detecting browsers and adding one by hand are two commands. Both take the icon and save the browser through the same helper, `BrowserSaving` ([ADR-0034](adr.md#adr-0034-what-detection-changes-is-one-pure-function-detecting-and-adding-are-separate-commands)).
+Detecting browsers and adding one by hand are two commands. Both take the icon and save the browser through the same helper, `BrowserSaving`, and read the ids in the history, so that a new browser never gets an id the history still holds ([ADR-0034](adr.md#adr-0034-what-detection-changes-is-one-pure-function-detecting-and-adding-are-separate-commands)).
+
+**Detecting:**
 
 ```mermaid
 flowchart LR
-    section["<b>BrowsersSectionViewModel</b><br/>[Component: view model]<br/>Detect browsers, Add…"]
-    addVm["<b>AddBrowserViewModel</b><br/>[Component: view model]<br/>The add dialog"]
-    preview["<b>PreviewManualAddQuery</b><br/>[Component: use case]<br/>Matches and a<br/>suggested name"]
+    section["<b>BrowsersSectionViewModel</b><br/>[Component: view model]<br/>Detect browsers"]
+    popup["<b>PopupViewModel</b><br/>[Component: view model]<br/>The first-run prompt"]
     detect["<b>DetectBrowsersCommand</b><br/>[Component: use case]"]
-    add["<b>AddBrowserCommand</b><br/>[Component: use case]"]
-    identity["<b>Browser identity</b><br/>[Component: pure domain]<br/>DetectionPlan,<br/>BrowserIdentity, BrowserName"]
-    browserStore["<b>Browser list</b><br/>IBrowserRepository<br/>JsonBrowserRepository"]
-    historyStore["<b>History</b><br/>IHistoryStore<br/>JsonHistoryStore"]
     detector["<b>Browser detector</b><br/>IBrowserAutoDetector<br/>WindowsBrowserAutoDetector<br/>LinuxBrowserAutoDetector"]
-    icons["<b>Icon extractor</b><br/>IIconExtractor<br/>WindowsIconExtractor<br/>LinuxIconExtractor"]
     fileSystem["<b>File system</b><br/>IFileSystem<br/>LocalFileSystem"]
+    historyStore["<b>History</b><br/>IHistoryStore<br/>JsonHistoryStore"]
+    plan["<b>Detection plan</b><br/>[Component: pure domain]<br/>DetectionPlan,<br/>BrowserIdentity, BrowserName"]
+    icons["<b>Icon extractor</b><br/>IIconExtractor<br/>WindowsIconExtractor<br/>LinuxIconExtractor"]
+    browserStore["<b>Browser list</b><br/>IBrowserRepository<br/>JsonBrowserRepository"]
 
-    section -- "before the dialog" --> preview
-    section -- "Detect browsers" --> detect
-    addVm -- "Add or Update" --> add
-    preview --> identity
-    detect --> identity
-    add --> identity
-    preview --> browserStore
-    preview --> detector
-    detect --> browserStore
-    add --> browserStore
-    detect -- "ids still in use" --> historyStore
-    add -- "ids still in use" --> historyStore
+    section --> detect
+    popup --> detect
     detect -- "finds browsers" --> detector
-    detect -- "takes icons" --> icons
-    add -- "takes the icon" --> icons
     detect -- "is a program gone?" --> fileSystem
+    detect -- "ids still in use" --> historyStore
+    detect -- "what to add or update?" --> plan
+    detect -- "takes icons" --> icons
+    detect -- "reads, saves" --> browserStore
 
     classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
-    class section,addVm,preview,detect,add,identity,browserStore,historyStore,detector,icons,fileSystem component
+    class section,popup,detect,detector,fileSystem,historyStore,plan,icons,browserStore component
 ```
 
-`PreviewManualAddQuery` looks for configured browsers that match the picked executable, and asks the detector for the name of a well-known browser. Both commands also read the ids in the history, so that a new browser never gets an id the history still holds.
+**Adding by hand:**
+
+```mermaid
+flowchart LR
+    section["<b>BrowsersSectionViewModel</b><br/>[Component: view model]<br/>Add…"]
+    addVm["<b>AddBrowserViewModel</b><br/>[Component: view model]<br/>The add dialog"]
+    preview["<b>PreviewManualAddQuery</b><br/>[Component: use case]<br/>Matches and a<br/>suggested name"]
+    add["<b>AddBrowserCommand</b><br/>[Component: use case]"]
+    detector["<b>Browser detector</b><br/>IBrowserAutoDetector<br/>WindowsBrowserAutoDetector<br/>LinuxBrowserAutoDetector"]
+    identity["<b>Browser identity</b><br/>[Component: pure domain]<br/>BrowserIdentity, BrowserName"]
+    browserStore["<b>Browser list</b><br/>IBrowserRepository<br/>JsonBrowserRepository"]
+    historyStore["<b>History</b><br/>IHistoryStore<br/>JsonHistoryStore"]
+    icons["<b>Icon extractor</b><br/>IIconExtractor<br/>WindowsIconExtractor<br/>LinuxIconExtractor"]
+
+    section -- "before the dialog" --> preview
+    addVm -- "Add or Update" --> add
+    preview -- "a known name?" --> detector
+    preview --> identity
+    preview --> browserStore
+    add --> identity
+    add --> browserStore
+    add -- "ids still in use" --> historyStore
+    add -- "takes the icon" --> icons
+
+    classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
+    class section,addVm,preview,add,detector,identity,browserStore,historyStore,icons component
+```
+
+`PreviewManualAddQuery` looks for configured browsers that match the picked executable, and asks the detector for the name of a well-known browser.
 
 ### Editing, listing and removing browsers
 
