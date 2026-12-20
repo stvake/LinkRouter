@@ -123,6 +123,7 @@ Every rule that decides something is a pure function in Core: no I/O, plain data
 | `RuleParser`, `RuleEvaluator`, `GlobPattern` | Parsing the rules and matching a link against them ([ADR-0021](adr.md#adr-0021-a-rule-language-for-pre-selection-checked-before-the-learned-preference)) |
 | `RuleRewriter.RenameBrowser` | Renaming a browser in the rules text ([ADR-0025](adr.md#adr-0025-renaming-a-browser-renames-it-in-the-rules)) |
 | `BrowserIdentity` | Browser ids, and matching an executable to a configured browser ([ADR-0017](adr.md#adr-0017-browser-ids-are-given-once-browsers-are-matched-by-path-then-by-executable-name), [ADR-0027](adr.md#adr-0027-a-removed-browsers-id-isnt-given-again-while-the-history-holds-it)) |
+| `DetectionPlan.Decide` | Which configured browsers detection updates, and which it adds ([ADR-0034](adr.md#adr-0034-what-detection-changes-is-one-pure-function-detecting-and-adding-are-separate-commands)) |
 | `BrowserName` | Which names are valid or taken, cleaning a name, and numbering a detected browser's name that is taken |
 | `SiteDomain.Normalize` | The one form in which the history, the exclude list and the rules compare a site's domain |
 | `LinkParser` | Which links are accepted, and a link's domain and path |
@@ -131,7 +132,7 @@ A use case is the imperative shell around them: it loads data through ports, cal
 
 ### Pre-selection order
 
-Rules first, then the exclude list, then the learned preference. This order exists in exactly one place, `Preselection.Decide`, which both the browser row (`SuggestBrowserQuery`) and recording a choice (`RecordChoiceCommand`) use ([ADR-0021](adr.md#adr-0021-a-rule-language-for-pre-selection-checked-before-the-learned-preference), [ADR-0029](adr.md#adr-0029-the-whole-pre-selection-is-one-pure-function)). A choice for a link that the rules or the exclude list exclude from pre-selection isn't recorded ([ADR-0028](adr.md#adr-0028-choices-for-links-excluded-from-pre-selection-arent-recorded)).
+Rules first, then the exclude list, then the learned preference. This order exists in exactly one place, `Preselection.Decide`, which both the browser row (`SuggestBrowserQuery`) and recording a choice (`OpenLinkCommand`) use ([ADR-0021](adr.md#adr-0021-a-rule-language-for-pre-selection-checked-before-the-learned-preference), [ADR-0029](adr.md#adr-0029-the-whole-pre-selection-is-one-pure-function)). A choice for a link that the rules or the exclude list exclude from pre-selection isn't recorded ([ADR-0028](adr.md#adr-0028-choices-for-links-excluded-from-pre-selection-arent-recorded)).
 
 ### The history as a light event log
 

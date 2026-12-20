@@ -102,7 +102,7 @@ C4 level 3, one diagram per feature. As in C4, a component is functionality behi
 flowchart LR
     popup["<b>PopupViewModel</b><br/>[Component: view model]"]
     suggest["<b>SuggestBrowserQuery</b><br/>[Component: use case]<br/>The browser row and<br/>the pre-selected browser"]
-    record["<b>RecordChoiceCommand</b><br/>[Component: use case]<br/>Launches, then<br/>records the choice"]
+    record["<b>OpenLinkCommand</b><br/>[Component: use case]<br/>Launches, then<br/>records the choice"]
     decide["<b>Pre-selection</b><br/>[Component: pure domain]<br/>Preselection, RuleParser,<br/>RuleEvaluator, LearnedPreference"]
     trim["<b>History trim</b><br/>[Component: pure domain]<br/>HistoryTrim"]
     subgraph stores["Storage [Components: port + adapter]"]
@@ -134,20 +134,21 @@ flowchart LR
     class browsers external
 ```
 
-- Both use cases call the same `Preselection.Decide`. `RecordChoiceCommand` uses it to skip recording a link that is excluded from pre-selection.
-- On opening, the popup also asks `IsFirstRunQuery` (does a saved browser list exist?), and its first-run prompt can run `AddBrowsersCommand.AddDetected` (next diagram).
+- Both use cases call the same `Preselection.Decide`. `OpenLinkCommand` uses it to skip recording a link that is excluded from pre-selection.
+- On opening, the popup also asks `IsFirstRunQuery` (does a saved browser list exist?), and its first-run prompt can run `DetectBrowsersCommand` (next diagram).
 
 ### Adding browsers
 
-Detection and manual adding both go through `AddBrowsersCommand`, the single entry point for adding browsers.
+Detecting browsers and adding one by hand are two commands. Both take the icon and save the browser through the same helper, `BrowserSaving` ([ADR-0034](adr.md#adr-0034-what-detection-changes-is-one-pure-function-detecting-and-adding-are-separate-commands)).
 
 ```mermaid
 flowchart LR
     section["<b>BrowsersSectionViewModel</b><br/>[Component: view model]<br/>Detect browsers, Add…"]
     addVm["<b>AddBrowserViewModel</b><br/>[Component: view model]<br/>The add dialog"]
     preview["<b>PreviewManualAddQuery</b><br/>[Component: use case]<br/>Matches and a<br/>suggested name"]
-    add["<b>AddBrowsersCommand</b><br/>[Component: use case]<br/>AddDetected, AddManually"]
-    identity["<b>Browser identity</b><br/>[Component: pure domain]<br/>BrowserIdentity, BrowserName"]
+    detect["<b>DetectBrowsersCommand</b><br/>[Component: use case]"]
+    add["<b>AddBrowserCommand</b><br/>[Component: use case]"]
+    identity["<b>Browser identity</b><br/>[Component: pure domain]<br/>DetectionPlan,<br/>BrowserIdentity, BrowserName"]
     browserStore["<b>Browser list</b><br/>IBrowserRepository<br/>JsonBrowserRepository"]
     historyStore["<b>History</b><br/>IHistoryStore<br/>JsonHistoryStore"]
     detector["<b>Browser detector</b><br/>IBrowserAutoDetector<br/>WindowsBrowserAutoDetector<br/>LinuxBrowserAutoDetector"]
@@ -155,23 +156,27 @@ flowchart LR
     fileSystem["<b>File system</b><br/>IFileSystem<br/>LocalFileSystem"]
 
     section -- "before the dialog" --> preview
-    section -- "Detect browsers" --> add
+    section -- "Detect browsers" --> detect
     addVm -- "Add or Update" --> add
     preview --> identity
+    detect --> identity
     add --> identity
     preview --> browserStore
     preview --> detector
+    detect --> browserStore
     add --> browserStore
+    detect -- "ids still in use" --> historyStore
     add -- "ids still in use" --> historyStore
-    add -- "finds browsers" --> detector
-    add -- "takes icons" --> icons
-    add -- "is the old program gone?" --> fileSystem
+    detect -- "finds browsers" --> detector
+    detect -- "takes icons" --> icons
+    add -- "takes the icon" --> icons
+    detect -- "is a program gone?" --> fileSystem
 
     classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
-    class section,addVm,preview,add,identity,browserStore,historyStore,detector,icons,fileSystem component
+    class section,addVm,preview,detect,add,identity,browserStore,historyStore,detector,icons,fileSystem component
 ```
 
-`PreviewManualAddQuery` looks for configured browsers that match the picked executable, and asks the detector for the name of a well-known browser. `AddBrowsersCommand` also reads the ids in the history, so that a new browser never gets an id the history still holds.
+`PreviewManualAddQuery` looks for configured browsers that match the picked executable, and asks the detector for the name of a well-known browser. Both commands also read the ids in the history, so that a new browser never gets an id the history still holds.
 
 ### Editing, listing and removing browsers
 

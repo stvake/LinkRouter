@@ -11,7 +11,7 @@ namespace LinkRouter.Core.Tests.Suggestion;
 /// <summary>
 /// Tests the command through fakes.
 /// </summary>
-public class RecordChoiceCommandTests
+public class OpenLinkCommandTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 15, 12, 0, 0, TimeSpan.Zero);
     private static readonly Browser Chrome = new("chrome", "Chrome", "/fake/chrome", null);
@@ -24,7 +24,7 @@ public class RecordChoiceCommandTests
         browsers.Add(Chrome);
         var historyStore = new FakeHistoryStore();
         var launcher = new FakeBrowserLauncher { ShouldSucceed = true };
-        var command = new RecordChoiceCommand(browsers, historyStore, new FakeExcludedDomainsStore(), new FakeRuleStore(), launcher);
+        var command = new OpenLinkCommand(browsers, historyStore, new FakeExcludedDomainsStore(), new FakeRuleStore(), launcher);
 
         var result = command.Handle(Link, "chrome");
 
@@ -48,7 +48,7 @@ public class RecordChoiceCommandTests
         browsers.Add(Chrome);
         var historyStore = new FakeHistoryStore();
         var launcher = new FakeBrowserLauncher { ShouldSucceed = false }; // e.g. the executable was removed
-        var command = new RecordChoiceCommand(browsers, historyStore, new FakeExcludedDomainsStore(), new FakeRuleStore(), launcher);
+        var command = new OpenLinkCommand(browsers, historyStore, new FakeExcludedDomainsStore(), new FakeRuleStore(), launcher);
 
         var result = command.Handle(Link, "chrome");
 
@@ -62,7 +62,7 @@ public class RecordChoiceCommandTests
         var browsers = new FakeBrowserRepository(); // empty: "chrome" isn't configured
         var historyStore = new FakeHistoryStore();
         var launcher = new FakeBrowserLauncher();
-        var command = new RecordChoiceCommand(browsers, historyStore, new FakeExcludedDomainsStore(), new FakeRuleStore(), launcher);
+        var command = new OpenLinkCommand(browsers, historyStore, new FakeExcludedDomainsStore(), new FakeRuleStore(), launcher);
 
         var result = command.Handle(Link, "chrome");
 
@@ -78,7 +78,7 @@ public class RecordChoiceCommandTests
         browsers.Add(Chrome);
         var historyStore = new FakeHistoryStore { FailHistoryWrites = true }; // e.g. another popup is using the file
         var launcher = new FakeBrowserLauncher();
-        var command = new RecordChoiceCommand(browsers, historyStore, new FakeExcludedDomainsStore(), new FakeRuleStore(), launcher);
+        var command = new OpenLinkCommand(browsers, historyStore, new FakeExcludedDomainsStore(), new FakeRuleStore(), launcher);
 
         var result = command.Handle(Link, "chrome");
 
@@ -97,7 +97,7 @@ public class RecordChoiceCommandTests
         var historyStore = new FakeHistoryStore();
         var earlier = new LinkOpenedEvent("github.com", "chrome", Now.AddDays(-1));
         historyStore.History.Add(earlier);
-        var command = new RecordChoiceCommand(browsers, historyStore, new FakeExcludedDomainsStore(), new FakeRuleStore(), new FakeBrowserLauncher());
+        var command = new OpenLinkCommand(browsers, historyStore, new FakeExcludedDomainsStore(), new FakeRuleStore(), new FakeBrowserLauncher());
 
         command.Handle(Link, "chrome");
 
@@ -117,7 +117,7 @@ public class RecordChoiceCommandTests
         var reddit = new LinkOpenedEvent("reddit.com", "chrome", Now.AddDays(-30));
         historyStore.History.AddRange(earlier);
         historyStore.History.Add(reddit);
-        var command = new RecordChoiceCommand(browsers, historyStore, new FakeExcludedDomainsStore(), new FakeRuleStore(), new FakeBrowserLauncher());
+        var command = new OpenLinkCommand(browsers, historyStore, new FakeExcludedDomainsStore(), new FakeRuleStore(), new FakeBrowserLauncher());
 
         command.Handle(Link, "chrome");
 
@@ -130,7 +130,7 @@ public class RecordChoiceCommandTests
 
     // ---- Links excluded from pre-selection aren't recorded (ADR-0028) ----
 
-    private static (FakeHistoryStore History, FakeExcludedDomainsStore ExcludedDomains, FakeBrowserLauncher Launcher, RecordChoiceCommand Command)
+    private static (FakeHistoryStore History, FakeExcludedDomainsStore ExcludedDomains, FakeBrowserLauncher Launcher, OpenLinkCommand Command)
         SetupWithRules(string rules)
     {
         var browsers = new FakeBrowserRepository();
@@ -139,7 +139,7 @@ public class RecordChoiceCommandTests
         var excludedDomains = new FakeExcludedDomainsStore();
         var launcher = new FakeBrowserLauncher();
         return (history, excludedDomains, launcher,
-            new RecordChoiceCommand(browsers, history, excludedDomains, new FakeRuleStore { Text = rules }, launcher));
+            new OpenLinkCommand(browsers, history, excludedDomains, new FakeRuleStore { Text = rules }, launcher));
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public class RecordChoiceCommandTests
         var browsers = new FakeBrowserRepository { Browsers = { Chrome } };
         var history = new FakeHistoryStore();
         var launcher = new FakeBrowserLauncher();
-        var command = new RecordChoiceCommand(
+        var command = new OpenLinkCommand(
             browsers,
             history,
             new FakeExcludedDomainsStore { FailLoads = excludeListFails },
@@ -191,7 +191,7 @@ public class RecordChoiceCommandTests
     {
         var browsers = new FakeBrowserRepository { Browsers = { Chrome }, FailLoads = true };
         var launcher = new FakeBrowserLauncher();
-        var command = new RecordChoiceCommand(
+        var command = new OpenLinkCommand(
             browsers, new FakeHistoryStore(), new FakeExcludedDomainsStore(), new FakeRuleStore(), launcher);
 
         Assert.Throws<StorageException>(() => command.Handle(Link, "chrome"));

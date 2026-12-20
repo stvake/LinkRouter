@@ -62,7 +62,7 @@ sequenceDiagram
    actor User
    participant Window as PopupWindow
    participant VM as PopupViewModel
-   participant Command as RecordChoiceCommand
+   participant Command as OpenLinkCommand
    participant Pure as Core (pure functions)
    participant Stores as Storage ports
    participant Launcher as IBrowserLauncher
@@ -99,8 +99,8 @@ sequenceDiagram
 1. `PopupWindow.OnKeyDown` handles the keys: Left/Right → `MoveSelectionLeft`/`MoveSelectionRight`; Enter → `LaunchSelected`. A click on a tile → `OnBrowserListTapped` → selects it → `LaunchSelected`.
 2. `LaunchSelected` → `PopupViewModel.ConfirmSelection`:
    - no browsers, an empty URL bar, or a URL bar that `LinkParser.Parse` rejects: a warning, nothing launched;
-   - otherwise `RecordChoiceCommand.Handle(link, browser id)`.
-3. `RecordChoiceCommand` looks the browser up among the configured ones (`IBrowserRepository.GetAll`) → `IBrowserLauncher.TryLaunch` (`ProcessBrowserLauncher`). If the browser is no longer configured, or didn't start, it returns false and nothing is recorded.
+   - otherwise `OpenLinkCommand.Handle(link, browser id)`.
+3. `OpenLinkCommand` looks the browser up among the configured ones (`IBrowserRepository.GetAll`) → `IBrowserLauncher.TryLaunch` (`ProcessBrowserLauncher`). If the browser is no longer configured, or didn't start, it returns false and nothing is recorded.
 4. After a successful launch it loads the history, the rules and the exclude list, and calls `Preselection.Decide`. If the link is excluded from pre-selection (`IsExcluded`), nothing is recorded ([ADR-0028](adr.md#adr-0028-choices-for-links-excluded-from-pre-selection-arent-recorded)). Nor if the rules or the exclude list can't be read: the link may be excluded.
 5. Otherwise the new entry is added and `HistoryTrim.KeepRecent` keeps the 5 most recent choices per domain. If nothing had to go: `IHistoryStore.AppendHistoryEntry`; else `ReplaceHistory` with what is kept ([ADR-0026](adr.md#adr-0026-the-history-keeps-only-the-recent-choices-per-domain)). A failed write is ignored: the browser is already open.
 6. `ConfirmSelection` returns true → the window closes, and the process ends.
@@ -111,12 +111,12 @@ Other keys in the popup: Esc in the URL bar returns focus to the row, Esc elsewh
 
 Started by the first-run question (`PopupViewModel.DetectBrowsers`) or by **Detect browsers** in the settings window (`BrowsersSectionViewModel.DetectBrowsers`), both through `SaveAttempt.Run`.
 
-1. `AddBrowsersCommand.AddDetected` → `IBrowserAutoDetector.DetectInstalledBrowsers` (`WindowsBrowserAutoDetector` or `LinuxBrowserAutoDetector`).
-2. For each browser found, `BrowserIdentity.FindMatches` against the configured browsers:
+1. `DetectBrowsersCommand.Handle` gathers the configured browsers, the installed ones (`IBrowserAutoDetector.DetectInstalledBrowsers`: `WindowsBrowserAutoDetector` or `LinuxBrowserAutoDetector`), which configured programs are gone (`IFileSystem.FileExists`) and the ids in the history.
+2. `DetectionPlan.Decide` decides, for each browser found (`BrowserIdentity.FindMatches` against the configured ones):
    - **same path:** the configured browser is updated (a fresh icon);
-   - **otherwise, configured browsers with the same executable name whose executable is gone** (`IFileSystem.FileExists`) have moved: the only one, or the only one among several with the detected name, gets the new path and a fresh icon, keeping its id and name ([ADR-0018](adr.md#adr-0018-re-detection-treats-a-browser-as-moved-only-if-its-executable-is-gone)); if none of several has that name, nothing changes;
+   - **otherwise, configured browsers with the same executable name whose executable is gone** have moved: the only one, or the only one among several with the detected name, gets the new path and a fresh icon, keeping its id and name ([ADR-0018](adr.md#adr-0018-re-detection-treats-a-browser-as-moved-only-if-its-executable-is-gone)); if none of several has that name, nothing changes;
    - **no such browser:** a new browser, with an id from `BrowserIdentity.NewId` (ids in the configured list and in the history are taken) and, if its name is taken, a number (`BrowserName.Unique`).
-3. Every added or updated browser gets its icon through `IIconExtractor.ExtractIcon`, then `IBrowserRepository.Add` or `Replace`.
+3. The command saves the changes (`BrowserSaving`): every added or updated browser gets its icon through `IIconExtractor.ExtractIcon`, then `IBrowserRepository.Add` or `Replace`.
 4. The row or the list is reloaded and shows what was saved; a failed save shows a warning.
 
 ## 5. Adding a browser by hand
@@ -129,7 +129,7 @@ Started by the first-run question (`PopupViewModel.DetectBrowsers`) or by **Dete
    - **no match:** Add.
 
    A name another browser already has shows a warning (`BrowserNameInput.IsTaken`), as in the edit dialog.
-4. `AddBrowserViewModel.Add` or `Update` → `SaveAttempt.Run` → `AddBrowsersCommand.AddManually(path, name, id to update)` → icon, then `IBrowserRepository.Add` or `Replace`. A failed save keeps the dialog open with a warning.
+4. `AddBrowserViewModel.Add` or `Update` → `SaveAttempt.Run` → `AddBrowserCommand.Handle(path, name, id to update)` → icon, then `IBrowserRepository.Add` or `Replace`. A failed save keeps the dialog open with a warning.
 5. The dialog closes with `true` → `BrowsersSectionViewModel.Reload` (`ListBrowsersQuery`).
 
 ## 6. The settings window

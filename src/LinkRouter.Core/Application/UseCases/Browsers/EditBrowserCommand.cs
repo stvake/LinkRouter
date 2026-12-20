@@ -66,19 +66,16 @@ public sealed class EditBrowserCommand
     }
 
     /// <summary>
-    /// Makes the rules that named the browser name it by its new name. Not if
-    /// another browser had the same old name: those rules were skipped as
-    /// ambiguous, and which of the two browsers they meant is unknown.
-    /// The rules are saved only if something changed.
+    /// Makes the rules that named the browser name it by its new name
+    /// (<see cref="RuleRewriter.RenameBrowser"/>). The rules are saved only if
+    /// something changed.
     /// </summary>
     /// <returns>Whether the saved rules changed.</returns>
     private bool RenameInRules(IReadOnlyList<Browser> configured, Browser before, string newName)
     {
-        if (configured.Any(b => b.Id != before.Id && BrowserName.AreSame(b.Name, before.Name)))
-            return false;
-
+        var otherNames = configured.Where(b => b.Id != before.Id).Select(b => b.Name);
         var text = _rules.LoadRulesText();
-        var renamed = RuleRewriter.RenameBrowser(text, before.Name, newName);
+        var renamed = RuleRewriter.RenameBrowser(text, before.Name, newName, otherNames);
         if (renamed == text)
             return false;
 

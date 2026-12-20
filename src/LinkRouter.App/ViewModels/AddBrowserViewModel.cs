@@ -11,12 +11,12 @@ namespace LinkRouter.App.ViewModels;
 /// added again; it is changed with Edit instead. One that only shares the file
 /// name can update a match (which keeps its name) or be added separately.
 /// Its two actions save the choice through
-/// <see cref="AddBrowsersCommand.AddManually"/>.
+/// <see cref="AddBrowserCommand"/>.
 /// </summary>
 public sealed class AddBrowserViewModel : ViewModelBase
 {
     private readonly IReadOnlyList<string> _otherNames;
-    private readonly AddBrowsersCommand _addBrowsers;
+    private readonly AddBrowserCommand _addBrowser;
 
     private string _name;
     private ConfiguredBrowserDto? _selectedMatch;
@@ -27,10 +27,10 @@ public sealed class AddBrowserViewModel : ViewModelBase
         string executablePath,
         ManualAddPreviewDto preview,
         IReadOnlyList<string> otherNames,
-        AddBrowsersCommand addBrowsers)
+        AddBrowserCommand addBrowser)
     {
         _otherNames = otherNames;
-        _addBrowsers = addBrowsers;
+        _addBrowser = addBrowser;
         ExecutablePath = executablePath;
         _name = preview.SuggestedName;
         Matches = preview.Matches;
@@ -100,7 +100,7 @@ public sealed class AddBrowserViewModel : ViewModelBase
 
     /// <summary>Adds the executable as a new browser. Not offered when <see cref="IsSamePath"/>.</summary>
     /// <returns>Whether it was saved; if not, <see cref="Warning"/> says so and the dialog stays open.</returns>
-    public bool Add() => Save(() => _addBrowsers.AddManually(ExecutablePath, Name, browserIdToUpdate: null));
+    public bool Add() => Save(() => _addBrowser.Handle(ExecutablePath, Name, browserIdToUpdate: null));
 
     /// <summary>
     /// Updates the selected matching browser with this executable; it keeps its
@@ -108,7 +108,7 @@ public sealed class AddBrowserViewModel : ViewModelBase
     /// the executable is then added as a new browser instead.
     /// </summary>
     /// <returns>Whether it was saved; if not, <see cref="Warning"/> says so and the dialog stays open.</returns>
-    public bool Update() => Save(() => _addBrowsers.AddManually(ExecutablePath, Name, SelectedMatch?.Id));
+    public bool Update() => Save(() => _addBrowser.Handle(ExecutablePath, Name, SelectedMatch?.Id));
 
     private bool Save(Action save)
     {

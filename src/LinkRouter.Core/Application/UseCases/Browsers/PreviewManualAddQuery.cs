@@ -8,7 +8,7 @@ namespace LinkRouter.Core.Application.UseCases.Browsers;
 /// Query (CQS): before an executable picked by the user is added, says which
 /// configured browsers it may already be (<see cref="BrowserIdentity"/>) and
 /// which name to pre-fill. Changes nothing; the user then confirms through
-/// <see cref="AddBrowsersCommand.AddManually"/>.
+/// <see cref="AddBrowserCommand"/>.
 /// </summary>
 public sealed class PreviewManualAddQuery
 {

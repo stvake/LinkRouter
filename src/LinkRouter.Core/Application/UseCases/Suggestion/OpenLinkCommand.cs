@@ -7,13 +7,13 @@ using LinkRouter.Core.Domain.Suggestion;
 namespace LinkRouter.Core.Application.UseCases.Suggestion;
 
 /// <summary>
-/// Command (CQS): performs the user's choice. Launches the chosen browser and,
+/// Command (CQS): opens a link in the browser the user chose. Launches it and,
 /// only if that succeeded, records the choice in the history log, which keeps
 /// only the recent choices per domain (ADR-0026). A link the user excluded
 /// from pre-selection isn't recorded (ADR-0028). Returns only whether it
 /// worked, no data.
 /// </summary>
-public sealed class RecordChoiceCommand
+public sealed class OpenLinkCommand
 {
     private readonly IBrowserRepository _browsers;
     private readonly IHistoryStore _history;
@@ -21,7 +21,7 @@ public sealed class RecordChoiceCommand
     private readonly IRuleStore _rules;
     private readonly IBrowserLauncher _launcher;
 
-    public RecordChoiceCommand(
+    public OpenLinkCommand(
         IBrowserRepository browsers,
         IHistoryStore history,
         IExcludedDomainsStore excludedDomains,

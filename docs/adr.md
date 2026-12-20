@@ -11,11 +11,11 @@
 | 0007 | DTOs between the app and the use cases | Accepted |
 | 0008 | Functional core: browser suggestion as a pure function | Accepted, amended by 0016, 0029 |
 | 0009 | Append-only history log as the source of truth for preferences | Accepted, amended by 0026, 0028 |
-| 0010 | Command/Query Separation for the use cases | Accepted |
+| 0010 | Command/Query Separation for the use cases | Accepted, amended by 0034 |
 | 0011 | Unit tests on Core with hand-written fakes | Accepted, amended by 0033 |
 | 0012 | Local JSON files next to the executable | Accepted, amended by 0014, 0026, 0030 |
 | 0013 | Manual wiring in a composition root, no DI container | Accepted |
-| 0014 | Browser icons extracted once, when a browser is added | Accepted, amended by 0023 |
+| 0014 | Browser icons extracted once, when a browser is added | Accepted, amended by 0023, 0034 |
 | 0015 | Damaged data and interrupted writes never stop links from opening | Accepted |
 | 0016 | Suggestion rule: a majority of the recent choices | Accepted |
 | 0017 | Browser ids are given once; browsers are matched by path, then by executable name | Accepted, amended by 0018, 0022 |
@@ -35,6 +35,7 @@
 | 0031 | Releases are self-contained ReadyToRun folders, one zip per platform | Accepted |
 | 0032 | Storage failures are one Core exception, handled where their meaning is known | Accepted |
 | 0033 | Unit tests for the adapters that hold logic | Accepted |
+| 0034 | What detection changes is one pure function; detecting and adding are separate commands | Accepted |
 
 ---
 
@@ -258,7 +259,7 @@ The app needs to know which browser the user prefers for each domain. Two ways t
 
 ## ADR-0010: Command/Query Separation for the use cases
 
-- **Status:** Accepted
+- **Status:** Accepted, amended by ADR-0034 (`RecordChoiceCommand` is now `OpenLinkCommand`)
 - **Date:** 2026-10-11
 
 ### Context
@@ -363,7 +364,7 @@ The first only reads state; the second starts a process and writes history. Mixi
 
 ## ADR-0014: Browser icons extracted once, when a browser is added
 
-- **Status:** Accepted, amends ADR-0012; amended by ADR-0023 (Linux icons are implemented)
+- **Status:** Accepted, amends ADR-0012; amended by ADR-0023 (Linux icons are implemented) and ADR-0034 (two commands add browsers, sharing the icon step)
 - **Date:** 2026-10-13
 
 ### Context
@@ -950,3 +951,31 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (−) One more project, and tests that use the disk, slower than Core's.
 - (−) The helpers in Infrastructure are internal, so the project makes them visible to its tests (`InternalsVisibleTo`).
 - (−) Looking a program up in `PATH` and the XDG variables isn't covered: both split lists at `:`, which Windows paths contain.
+
+---
+
+## ADR-0034: What detection changes is one pure function; detecting and adding are separate commands
+
+- **Status:** Accepted, amends ADR-0010, ADR-0014
+- **Date:** 2026-12-19
+
+### Context
+- Whether a detected browser is a configured one, a moved one, a new one or can't be told (ADR-0017, ADR-0018) was decided inside `AddBrowsersCommand`, between checking files, taking icons and saving. It is one of the most intricate rules in the app, but unlike the pre-selection (ADR-0029) it wasn't a pure function and could only be tested through five fakes.
+- `AddBrowsersCommand` had two operations, detecting and adding by hand, while every other use case is one class with one `Handle`. Each caller needed only one of them, and adding by hand didn't need the detector or the file system. ADR-0014 kept them together so that every browser gets its icon in the same way.
+- `RecordChoiceCommand` was named after its second step. Its main effect is starting a browser; recording the choice can be skipped (ADR-0028) or fail without consequences. In CQS, a command's name should tell what it changes.
+
+### Decision
+- What detection changes is decided by a pure function in Core's domain, `DetectionPlan.Decide(configured, detected, goneIds, historyIds)`. It returns the browsers to add and to update. The rules of ADR-0017 and ADR-0018 are unchanged.
+- `AddBrowsersCommand` becomes two commands, which amends ADR-0014's single entry point:
+  - `DetectBrowsersCommand` gathers the inputs, calls `DetectionPlan.Decide`, and saves its changes;
+  - `AddBrowserCommand` adds an executable picked by hand, or updates a configured browser with it.
+- Both take the icon and save the browser through the same helper, `BrowserSaving`, so ADR-0014's reason still holds: every browser gets its icon the same way, once.
+- `RecordChoiceCommand` is renamed `OpenLinkCommand`; what it does is unchanged. Earlier ADRs keep the old names.
+- Leaving the rules alone when two browsers shared the renamed name (ADR-0025) is decided in `RuleRewriter.RenameBrowser`, with the rest of the renaming, instead of in the edit command.
+
+### Consequences
+- (+) The detection rules are tested with plain data; the command's own tests only cover gathering and saving.
+- (+) Every use case is one class with one `Handle`, and its constructor shows exactly what it needs.
+- (+) The composition root and the popup's code say that choosing a browser opens the link.
+- (−) One more class per command, and a helper that both share.
+- (−) Detection now checks the programs of all configured browsers, not only of those with a matching file name; there are only a few, and detection runs only when the user asks for it.

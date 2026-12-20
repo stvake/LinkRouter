@@ -10,7 +10,7 @@ namespace LinkRouter.App.ViewModels;
 /// View model for the popup: the state the window binds to (URL text, browser
 /// list, selected index) and the actions it triggers. It holds no OS or file
 /// logic of its own; loading goes through <see cref="SuggestBrowserQuery"/>,
-/// launching and recording through <see cref="RecordChoiceCommand"/>.
+/// launching and recording through <see cref="OpenLinkCommand"/>.
 /// </summary>
 public sealed class PopupViewModel : ViewModelBase
 {
@@ -19,8 +19,8 @@ public sealed class PopupViewModel : ViewModelBase
 
     private readonly LinkDto? _link; // null = started directly, without a link
     private readonly SuggestBrowserQuery _suggestBrowser;
-    private readonly RecordChoiceCommand _recordChoice;
-    private readonly AddBrowsersCommand _addBrowsers;
+    private readonly OpenLinkCommand _openLink;
+    private readonly DetectBrowsersCommand _detectBrowsers;
     private readonly Func<SettingsViewModel> _createSettings;
 
     private string _editableUrl;
@@ -32,15 +32,15 @@ public sealed class PopupViewModel : ViewModelBase
     public PopupViewModel(
         LinkDto? link,
         SuggestBrowserQuery suggestBrowser,
-        RecordChoiceCommand recordChoice,
-        AddBrowsersCommand addBrowsers,
+        OpenLinkCommand openLink,
+        DetectBrowsersCommand detectBrowsers,
         IsFirstRunQuery isFirstRun,
         Func<SettingsViewModel> createSettings)
     {
         _link = link;
         _suggestBrowser = suggestBrowser;
-        _recordChoice = recordChoice;
-        _addBrowsers = addBrowsers;
+        _openLink = openLink;
+        _detectBrowsers = detectBrowsers;
         _createSettings = createSettings;
         _editableUrl = link?.RawUrl ?? "";
         IsFirstRun = isFirstRun.Handle();
@@ -87,7 +87,7 @@ public sealed class PopupViewModel : ViewModelBase
     /// <summary>Runs auto-detection (the first-run choice) and shows what was found.</summary>
     public void DetectBrowsers()
     {
-        var saved = SaveAttempt.Run(_addBrowsers.AddDetected);
+        var saved = SaveAttempt.Run(_detectBrowsers.Handle);
         ReloadBrowsers(); // shows whatever was saved
         if (!saved)
             WarningMessage = SaveAttempt.FailedMessage;
@@ -158,7 +158,7 @@ public sealed class PopupViewModel : ViewModelBase
         bool launched;
         try
         {
-            launched = _recordChoice.Handle(linkToOpen, chosen.Id);
+            launched = _openLink.Handle(linkToOpen, chosen.Id);
         }
         catch (StorageException)
         {

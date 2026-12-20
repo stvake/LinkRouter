@@ -59,8 +59,9 @@ internal static class CompositionRoot
 
         // ---- Use cases ----
         var suggestBrowser = new SuggestBrowserQuery(browserRepository, historyStore, excludedDomainsStore, ruleStore);
-        var recordChoice = new RecordChoiceCommand(browserRepository, historyStore, excludedDomainsStore, ruleStore, launcher);
-        var addBrowsers = new AddBrowsersCommand(browserRepository, historyStore, autoDetector, iconExtractor, fileSystem);
+        var openLink = new OpenLinkCommand(browserRepository, historyStore, excludedDomainsStore, ruleStore, launcher);
+        var detectBrowsers = new DetectBrowsersCommand(browserRepository, historyStore, autoDetector, iconExtractor, fileSystem);
+        var addBrowser = new AddBrowserCommand(browserRepository, historyStore, iconExtractor);
         var editBrowser = new EditBrowserCommand(browserRepository, iconExtractor, ruleStore);
         var programInUse = new ProgramInUseQuery(browserRepository);
         var isFirstRun = new IsFirstRunQuery(browserRepository);
@@ -93,12 +94,12 @@ internal static class CompositionRoot
         return new PopupViewModel(
             link,
             suggestBrowser,
-            recordChoice,
-            addBrowsers,
+            openLink,
+            detectBrowsers,
             isFirstRun,
             createSettings: () => new SettingsViewModel(
                 new BrowsersSectionViewModel(
-                    listBrowsers, previewManualAdd, addBrowsers, editBrowser, programInUse, removeBrowser
+                    listBrowsers, previewManualAdd, detectBrowsers, addBrowser, editBrowser, programInUse, removeBrowser
                     ),
                 new RulesSectionViewModel(getRules, saveRules),
                 new ExcludedSitesSectionViewModel(listExcludedDomains, setDomainExcluded),

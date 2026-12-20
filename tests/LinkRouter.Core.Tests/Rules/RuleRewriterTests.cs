@@ -9,10 +9,12 @@ namespace LinkRouter.Core.Tests.Rules;
 /// </summary>
 public class RuleRewriterTests
 {
+    private static readonly string[] NoOthers = Array.Empty<string>();
+
     [Fact]
     public void RuleNamingTheBrowser_GetsTheNewName_AndKeepsTheRestOfTheLine()
     {
-        var renamed = RuleRewriter.RenameBrowser("  host(a)  ->  \"Firefox\"   # for fun", "Firefox", "Play");
+        var renamed = RuleRewriter.RenameBrowser("  host(a)  ->  \"Firefox\"   # for fun", "Firefox", "Play", NoOthers);
 
         Assert.Equal("  host(a)  ->  \"Play\"   # for fun", renamed);
     }
@@ -20,7 +22,7 @@ public class RuleRewriterTests
     [Fact]
     public void TheOldName_IsMatchedIgnoringCaseAndSpacesInsideTheQuotes()
     {
-        var renamed = RuleRewriter.RenameBrowser("host(a) -> \"  firefox \"", "Firefox", "Play");
+        var renamed = RuleRewriter.RenameBrowser("host(a) -> \"  firefox \"", "Firefox", "Play", NoOthers);
 
         Assert.Equal("host(a) -> \"Play\"", renamed);
     }
@@ -33,7 +35,7 @@ public class RuleRewriterTests
             "host(b) -> exclude\n" +
             "host(firefox.com) and path(/Firefox/*) -> \"Chrome\"";
 
-        Assert.Equal(text, RuleRewriter.RenameBrowser(text, "Firefox", "Play"));
+        Assert.Equal(text, RuleRewriter.RenameBrowser(text, "Firefox", "Play", NoOthers));
     }
 
     [Fact]
@@ -44,7 +46,7 @@ public class RuleRewriterTests
             "host(a -> \"Firefox\"\n" +       // no closing ")": not a valid rule
             "host(a) -> \"Firefox\" extra";   // not valid either
 
-        Assert.Equal(text, RuleRewriter.RenameBrowser(text, "Firefox", "Play"));
+        Assert.Equal(text, RuleRewriter.RenameBrowser(text, "Firefox", "Play", NoOthers));
     }
 
     [Fact]
@@ -54,12 +56,20 @@ public class RuleRewriterTests
 
         Assert.Equal(
             "host(a) -> \"Play\"\r\n\r\nhost(b) or not path(/x) -> \"Play\"\r\n",
-            RuleRewriter.RenameBrowser(text, "Firefox", "Play"));
+            RuleRewriter.RenameBrowser(text, "Firefox", "Play", NoOthers));
+    }
+
+    [Fact]
+    public void AnotherBrowserHasTheOldName_NothingChanges()
+    {
+        const string text = "host(a) -> \"Firefox\""; // skipped as ambiguous: which of the two it meant is unknown
+
+        Assert.Equal(text, RuleRewriter.RenameBrowser(text, "Firefox", "Play", otherNames: new[] { "Chrome", "firefox" }));
     }
 
     [Fact]
     public void EmptyText_StaysEmpty()
     {
-        Assert.Equal("", RuleRewriter.RenameBrowser("", "Firefox", "Play"));
+        Assert.Equal("", RuleRewriter.RenameBrowser("", "Firefox", "Play", NoOthers));
     }
 }

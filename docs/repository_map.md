@@ -44,6 +44,7 @@ Domain/                              entities and pure domain rules; depend on n
     Browser.cs                       a configured browser: id, name, executable path, icon path
     DetectedBrowser.cs               a browser found by detection, before it has an id
     BrowserIdentity.cs               browser ids, and matching an executable to configured browsers
+    DetectionPlan.cs                 what detection adds and updates
     BrowserName.cs                   valid, same and taken names; cleaning and numbering a name
   Links/
     SiteDomain.cs                    a site's domain in its normalized form: lowercase, no www., readable letters
@@ -83,16 +84,18 @@ Application/                         use cases, ports, DTOs, input parsing; may 
   UseCases/                          one class per use case, a query or a command
     Suggestion/
       SuggestBrowserQuery.cs         the popup's browser row, with the pre-selected browser
-      RecordChoiceCommand.cs         launch the chosen browser, then record the choice
+      OpenLinkCommand.cs             launch the chosen browser, then record the choice
       ClearHistoryCommand.cs         delete the whole history
     Browsers/
-      AddBrowsersCommand.cs          add or update browsers: from detection, or one picked by hand
+      DetectBrowsersCommand.cs       find installed browsers; add the new ones, update the others
+      AddBrowserCommand.cs           add an executable picked by hand, or update a browser with it
       PreviewManualAddQuery.cs       before adding by hand: the matches and a suggested name
       EditBrowserCommand.cs          change a browser's name or program
       ProgramInUseQuery.cs           which other browser already has this program
       ListBrowsersQuery.cs           the configured browsers, for the settings window
       RemoveBrowserCommand.cs        remove a browser
       IsFirstRunQuery.cs             whether a browser list was ever saved
+      BrowserSaving.cs               taking a browser's icon and saving it, for detecting and adding
       BrowserMapping.cs              a domain browser → ConfiguredBrowserDto, for these queries
     Rules/
       GetRulesQuery.cs               the rules text
@@ -179,7 +182,7 @@ Grouped by feature, the same feature names as in Core; a feature's domain tests 
 
 ```
 LinkParserTests.cs                   at the root, like LinkParser
-Browsers/                            identity, names, adding, editing, listing, the add preview
+Browsers/                            identity, names, detecting, adding, editing, listing, the add preview
 Links/                               a site's normalized domain
 Suggestion/                          pre-selection, learned preference, trimming, suggest and record
 Rules/                               glob patterns, parser, evaluator, rewriter

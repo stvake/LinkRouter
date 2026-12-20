@@ -17,7 +17,8 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
 
     private readonly ListBrowsersQuery _listBrowsers;
     private readonly PreviewManualAddQuery _previewManualAdd;
-    private readonly AddBrowsersCommand _addBrowsers;
+    private readonly DetectBrowsersCommand _detectBrowsers;
+    private readonly AddBrowserCommand _addBrowser;
     private readonly EditBrowserCommand _editBrowser;
     private readonly ProgramInUseQuery _programInUse;
     private readonly RemoveBrowserCommand _removeBrowser;
@@ -29,14 +30,16 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
     public BrowsersSectionViewModel(
         ListBrowsersQuery listBrowsers,
         PreviewManualAddQuery previewManualAdd,
-        AddBrowsersCommand addBrowsers,
+        DetectBrowsersCommand detectBrowsers,
+        AddBrowserCommand addBrowser,
         EditBrowserCommand editBrowser,
         ProgramInUseQuery programInUse,
         RemoveBrowserCommand removeBrowser)
     {
         _listBrowsers = listBrowsers;
         _previewManualAdd = previewManualAdd;
-        _addBrowsers = addBrowsers;
+        _detectBrowsers = detectBrowsers;
+        _addBrowser = addBrowser;
         _editBrowser = editBrowser;
         _programInUse = programInUse;
         _removeBrowser = removeBrowser;
@@ -88,7 +91,7 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
     public void DetectBrowsers()
     {
         // Partly done is possible (one browser saved, the next not): the reload shows what was saved.
-        var saved = SaveAttempt.Run(_addBrowsers.AddDetected);
+        var saved = SaveAttempt.Run(_detectBrowsers.Handle);
         Reload();
         if (!saved)
             Warning = SaveAttempt.FailedMessage;
@@ -105,7 +108,7 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
         try
         {
             return new AddBrowserViewModel(executablePath, _previewManualAdd.Handle(executablePath),
-                Browsers.Select(b => b.Name).ToList(), _addBrowsers);
+                Browsers.Select(b => b.Name).ToList(), _addBrowser);
         }
         catch (StorageException)
         {

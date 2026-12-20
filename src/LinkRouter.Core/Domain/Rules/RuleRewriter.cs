@@ -15,11 +15,17 @@ public static class RuleRewriter
     /// (ADR-0025). Only the quoted name in those rules changes; everything else
     /// stays as written: other rules, comments, lines that aren't valid rules,
     /// spacing and line endings.
+    /// Nothing changes if another browser has the old name too: rules naming it
+    /// were skipped as ambiguous, and which of the browsers they meant is unknown.
     /// </summary>
     /// <param name="newName">The new name; it must not contain <c>"</c> (see <c>BrowserName</c>).</param>
-    /// <returns>The rewritten text; the same text if no rule names <paramref name="oldName"/>.</returns>
-    public static string RenameBrowser(string text, string oldName, string newName)
+    /// <param name="otherNames">The names of the other configured browsers.</param>
+    /// <returns>The rewritten text; the same text if there was nothing to change.</returns>
+    public static string RenameBrowser(string text, string oldName, string newName, IEnumerable<string> otherNames)
     {
+        if (BrowserName.IsTaken(oldName, otherNames))
+            return text;
+
         // Split on "\n" only: a "\r" from Windows line endings stays at the end
         // of its line (the tokenizer reads it as whitespace) and is joined back.
         var lines = text.Split('\n');
