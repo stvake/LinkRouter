@@ -84,6 +84,7 @@ Application/                         use cases, ports, DTOs, input parsing; may 
     IIconExtractor.cs                taking a browser's icon
     IFileSystem.cs                   whether a file exists
     ILinkHandlerRegistration.cs      registering as the system's link handler
+    IDefaultAppsSettings.cs          opening the system's default-apps settings (Windows only)
   UseCases/                          one class per use case, a query or a command
     Suggestion/
       SuggestBrowserQuery.cs         the popup's browser row, with the pre-selected browser
@@ -132,7 +133,8 @@ FileSystem/
 Windows/
   WindowsBrowserAutoDetector.cs      well-known install locations
   WindowsIconExtractor.cs            the icon of the executable, as a PNG
-  WindowsLinkHandlerRegistration.cs  per-user registry keys; opens the default-apps settings
+  WindowsLinkHandlerRegistration.cs  per-user registry keys
+  WindowsDefaultAppsSettings.cs      opens Windows' default-apps settings
 Linux/
   DesktopEntry.cs                    reads .desktop files from the XDG data folders
   DesktopEntryCommand.cs             the program a desktop entry runs for a link

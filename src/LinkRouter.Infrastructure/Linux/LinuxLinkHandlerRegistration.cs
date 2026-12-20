@@ -38,9 +38,6 @@ public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
         _iconPath = iconPath;
     }
 
-    /// <summary>Linux lets an app become the default: registering does it.</summary>
-    public bool SetsDefaultDirectly => true;
-
     // The user's own applications folder: XDG_DATA_HOME, the first of the data folders.
     private static string ApplicationsDirectory => Path.Combine(DesktopEntry.DataDirectories().First(), "applications");
 
@@ -155,9 +152,6 @@ public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
         RefreshDesktopDatabase();
         return true;
     }
-
-    /// <summary>Not offered on Linux: <see cref="SetsDefaultDirectly"/>, and desktops have no common settings page to open.</summary>
-    public bool OpenDefaultAppsSettings() => false;
 
     /// <returns>The desktop entry that opens https links now (e.g. <c>firefox.desktop</c>), or null if none or unknown.</returns>
     private static string? CurrentDefault()

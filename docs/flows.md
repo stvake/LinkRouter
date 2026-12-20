@@ -166,7 +166,7 @@ Formats and the reasons are in [data.md](data.md).
 
 **Windows:**
 1. **Register this copy** → `SettingsWindow.OnRegisterClick` → `LinkHandlerViewModel.Register` → `RegisterLinkHandlerCommand` → `WindowsLinkHandlerRegistration.Register` (per-user registry keys).
-2. The status is reloaded (`GetLinkHandlerStatusQuery`). Windows doesn't let an app make itself the default, so `OpenDefaultAppsSettingsCommand` opens Windows' default-apps page for Link Router.
+2. The status is reloaded (`GetLinkHandlerStatusQuery`). Windows doesn't let an app make itself the default, so `OpenDefaultAppsSettingsCommand` → `WindowsDefaultAppsSettings.Open` opens Windows' default-apps page for Link Router.
 3. `Register` returns true → the settings window closes with `true` → the popup closes and the app ends, so its windows, which stay on top, don't cover Windows Settings.
 4. **Unregister** → `UnregisterLinkHandlerCommand` → the keys are deleted; the status is reloaded and the window stays open.
 

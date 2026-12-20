@@ -32,11 +32,13 @@ internal static class CompositionRoot
         IBrowserAutoDetector autoDetector;
         IIconExtractor iconExtractor;
         ILinkHandlerRegistration linkHandlerRegistration;
+        IDefaultAppsSettings? defaultAppsSettings; // null where registering makes the app the default
         if (OperatingSystem.IsWindows())
         {
             autoDetector = new WindowsBrowserAutoDetector();
             iconExtractor = new WindowsIconExtractor(AppPaths.DataDirectory);
             linkHandlerRegistration = new WindowsLinkHandlerRegistration();
+            defaultAppsSettings = new WindowsDefaultAppsSettings();
         }
         else if (OperatingSystem.IsLinux())
         {
@@ -44,6 +46,7 @@ internal static class CompositionRoot
             iconExtractor = new LinuxIconExtractor(AppPaths.DataDirectory);
             linkHandlerRegistration = new LinuxLinkHandlerRegistration(
                 iconPath: AppPaths.AppIconPng);
+            defaultAppsSettings = null;
         }
         else
         {
@@ -85,7 +88,7 @@ internal static class CompositionRoot
             var getLinkHandlerStatus = new GetLinkHandlerStatusQuery(linkHandlerRegistration, executablePath);
             var registerLinkHandler = new RegisterLinkHandlerCommand(linkHandlerRegistration, executablePath);
             var unregisterLinkHandler = new UnregisterLinkHandlerCommand(linkHandlerRegistration);
-            var openDefaultApps = new OpenDefaultAppsSettingsCommand(linkHandlerRegistration);
+            var openDefaultApps = defaultAppsSettings is null ? null : new OpenDefaultAppsSettingsCommand(defaultAppsSettings);
             createLinkHandler = () => new LinkHandlerViewModel(
                 getLinkHandlerStatus, registerLinkHandler, unregisterLinkHandler, openDefaultApps
                 );

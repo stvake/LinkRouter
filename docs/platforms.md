@@ -1,13 +1,13 @@
 # Platforms
 
-Link Router runs on Windows (the primary platform) and Linux (secondary); there is no macOS version ([ADR-0002](adr.md#adr-0002-target-windows-primary-and-linux-secondary)). Core and the UI are the same on both. What differs is behind three ports, each with a Windows and a Linux adapter, chosen by the composition root for the running OS ([dependency_graph.md](dependency_graph.md#ports-and-adapters)).
+Link Router runs on Windows (the primary platform) and Linux (secondary); there is no macOS version ([ADR-0002](adr.md#adr-0002-target-windows-primary-and-linux-secondary)). Core and the UI are the same on both. What differs is behind ports whose adapters the composition root chooses for the running OS ([dependency_graph.md](dependency_graph.md#ports-and-adapters)).
 
 | | Windows | Linux |
 |---|---|---|
 | Finding browsers (`IBrowserAutoDetector`) | well-known install locations | desktop entries in the web-browser category |
 | Browser icons (`IIconExtractor`) | the executable's own icon | the PNG the desktop entry names, from the `hicolor` icon theme |
 | Link-handler registration (`ILinkHandlerRegistration`) | per-user registry keys; the user then picks Link Router in Windows Settings | a per-user desktop entry, made the default with `xdg-mime` |
-| Becomes the default by registering | no | yes |
+| Becomes the default by registering | no; `IDefaultAppsSettings` opens the settings where the user chooses | yes |
 
 Shared by both: launching a browser (`ProcessBrowserLauncher`, which passes the link as a single argument, so its characters are never interpreted by a shell), the data files, and the window settings (no title bar, no minimizing; the OS draws the rest).
 
@@ -46,7 +46,7 @@ Shared by both: launching a browser (`ProcessBrowserLauncher`, which passes the 
 
 - The `RegisteredApplications` value is written last and deleted first, so Windows never offers a half-written registration. Windows is told that link handlers changed (`SHChangeNotify`), so its settings show the change at once.
 - Nothing is written under `Software\Clients\StartMenuInternet`, which would make Link Router a browser in Windows' eyes.
-- **Windows doesn't let an app make itself the default.** After registering, the app opens Windows' default-apps page for Link Router (`ms-settings:defaultapps?registeredAppUser=Link%20Router`), and then closes, since its windows stay on top and would cover Windows Settings. The user selects Link Router there once.
+- **Windows doesn't let an app make itself the default.** After registering, the app opens Windows' default-apps page for Link Router (`ms-settings:defaultapps?registeredAppUser=Link%20Router`, `WindowsDefaultAppsSettings`), and then closes, since its windows stay on top and would cover Windows Settings. The user selects Link Router there once.
 - **Status:** the settings window shows whether this copy, another copy (with its path) or none is registered, by comparing the stored path with the running executable's. Registering again replaces the registration: the last copy registered receives the links.
 - **Moving the app** breaks links until it is registered again from its new place; updating it in place needs nothing.
 - **Unregistering** deletes the keys. Another browser should be made the default first; the settings window can open the default-apps page while the app is registered.

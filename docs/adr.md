@@ -25,7 +25,7 @@
 | 0021 | A rule language for pre-selection, checked before the learned preference | Accepted |
 | 0022 | Browsers on Linux are detected from desktop entries | Accepted, amended by 0033 |
 | 0023 | Browser icons on Linux come from the hicolor icon theme | Accepted |
-| 0024 | Per-user registration as the link handler on Linux, which makes the app the default | Accepted |
+| 0024 | Per-user registration as the link handler on Linux, which makes the app the default | Accepted, amended by 0035 |
 | 0025 | Renaming a browser renames it in the rules | Accepted |
 | 0026 | The history keeps only the recent choices per domain | Accepted |
 | 0027 | A removed browser's id isn't given again while the history holds it | Accepted |
@@ -36,6 +36,7 @@
 | 0032 | Storage failures are one Core exception, handled where their meaning is known | Accepted |
 | 0033 | Unit tests for the adapters that hold logic | Accepted |
 | 0034 | What detection changes is one pure function; detecting and adding are separate commands | Accepted |
+| 0035 | The default-apps settings behind their own port | Accepted |
 
 ---
 
@@ -668,7 +669,7 @@ The first only reads state; the second starts a process and writes history. Mixi
 
 ## ADR-0024: Per-user registration as the link handler on Linux, which makes the app the default
 
-- **Status:** Accepted, amends ADR-0020
+- **Status:** Accepted, amends ADR-0020, amended by ADR-0035 (the default-apps settings have their own port)
 - **Date:** 2026-12-02
 
 ### Context
@@ -979,3 +980,26 @@ The first only reads state; the second starts a process and writes history. Mixi
 - (+) The composition root and the popup's code say that choosing a browser opens the link.
 - (−) One more class per command, and a helper that both share.
 - (−) Detection now checks the programs of all configured browsers, not only of those with a matching file name; there are only a few, and detection runs only when the user asks for it.
+
+---
+
+## ADR-0035: The default-apps settings behind their own port
+
+- **Status:** Accepted, amends ADR-0024
+- **Date:** 2026-12-20
+
+### Context
+- `ILinkHandlerRegistration` did two things: registering the app (both OSes), and opening the OS settings where the user chooses the default app for links, which only Windows needs (ADR-0020, ADR-0024).
+- The Linux adapter therefore had a method that always returned `false` and was never called, and the port had a flag, `SetsDefaultDirectly`, that told callers when not to call it. The flag was passed on through the status query and its DTO, although it says nothing about the registration's status.
+- ADR-0005 wants no empty adapters.
+
+### Decision
+- Opening the settings gets its own port, `IDefaultAppsSettings`, with one adapter, `WindowsDefaultAppsSettings`. Linux has none: registering makes the app the default there.
+- `SetsDefaultDirectly` is removed from the port, the status query and the DTO, which amends ADR-0024. Whether the adapter exists says the same: the composition root creates `OpenDefaultAppsSettingsCommand` only where it does, and the link-handling view model words its texts and shows the "Open Windows default apps" button accordingly.
+- What the user sees is unchanged.
+
+### Consequences
+- (+) Each adapter implements every method of its port, and the link-handler status holds only the status.
+- (+) The settings can't be opened by mistake on an OS that has none: there is nothing to call.
+- (−) One more port, adapter and file.
+- (−) The view model's command for the settings can be null, which it has to check.

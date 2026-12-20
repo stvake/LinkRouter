@@ -80,6 +80,7 @@ Each port in `Core/Application/Ports`, with the classes that implement it.
 | `IBrowserAutoDetector` | `WindowsBrowserAutoDetector` | `LinuxBrowserAutoDetector` | `FakeBrowserAutoDetector` |
 | `IIconExtractor` | `WindowsIconExtractor` | `LinuxIconExtractor` | `FakeIconExtractor` |
 | `ILinkHandlerRegistration` | `WindowsLinkHandlerRegistration` | `LinuxLinkHandlerRegistration` | `FakeLinkHandlerRegistration` |
+| `IDefaultAppsSettings` | `WindowsDefaultAppsSettings` | none: registering makes the app the default | none |
 
 Helpers inside Infrastructure, used by adapters only:
 
@@ -255,8 +256,9 @@ flowchart LR
     status["<b>GetLinkHandlerStatusQuery</b><br/>[Component: use case]<br/>This copy, another copy,<br/>or not registered"]
     register["<b>RegisterLinkHandlerCommand</b><br/>[Component: use case]"]
     unregister["<b>UnregisterLinkHandlerCommand</b><br/>[Component: use case]"]
-    openApps["<b>OpenDefaultAppsSettingsCommand</b><br/>[Component: use case]<br/>offered on Windows only"]
+    openApps["<b>OpenDefaultAppsSettingsCommand</b><br/>[Component: use case]<br/>exists on Windows only"]
     registration["<b>Link-handler registration</b><br/>[Component]<br/>ILinkHandlerRegistration<br/>WindowsLinkHandlerRegistration<br/>LinuxLinkHandlerRegistration"]
+    settings["<b>Default-apps settings</b><br/>[Component]<br/>IDefaultAppsSettings<br/>WindowsDefaultAppsSettings"]
     os["<b>Operating system</b><br/>[Software System]<br/>Windows: registry,<br/>default apps<br/>Linux: desktop entry,<br/>xdg-mime"]
 
     linkVm --> status
@@ -266,16 +268,19 @@ flowchart LR
     status --> registration
     register --> registration
     unregister --> registration
-    openApps --> registration
+    openApps --> settings
     registration --> os
+    settings --> os
 
     classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
     classDef external fill:#8c8c8c,stroke:#6b6b6b,color:#ffffff
-    class linkVm,status,register,unregister,openApps,registration component
+    class linkVm,status,register,unregister,openApps,registration,settings component
     class os external
 ```
 
 The status and register use cases also get the running executable's path from the composition root. If .NET doesn't know that path, which is rare, the settings window gets no `LinkHandlerViewModel` and hides the section.
+
+On Linux there is no adapter for `IDefaultAppsSettings`, so the composition root creates no `OpenDefaultAppsSettingsCommand`, and the view model leaves the "Open Windows default apps" button out ([ADR-0035](adr.md#adr-0035-the-default-apps-settings-behind-their-own-port)).
 
 ## View models and views
 

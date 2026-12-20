@@ -22,12 +22,12 @@ public sealed class GetLinkHandlerStatusQuery
     {
         var registeredPath = _registration.GetRegisteredExecutablePath();
         if (registeredPath is null)
-            return new LinkHandlerStatusDto(LinkHandlerState.NotRegistered, null, _registration.SetsDefaultDirectly);
+            return new LinkHandlerStatusDto(LinkHandlerState.NotRegistered, null);
 
         // Ignoring case, like browser paths (BrowserIdentity): Windows paths are case-insensitive.
         var state = string.Equals(registeredPath, _currentExecutablePath, StringComparison.OrdinalIgnoreCase)
             ? LinkHandlerState.ThisCopy
             : LinkHandlerState.OtherCopy;
-        return new LinkHandlerStatusDto(state, registeredPath, _registration.SetsDefaultDirectly);
+        return new LinkHandlerStatusDto(state, registeredPath);
     }
 }

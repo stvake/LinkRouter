@@ -17,19 +17,18 @@ public sealed class LinkHandlerViewModel : ViewModelBase
     private readonly GetLinkHandlerStatusQuery _getStatus;
     private readonly RegisterLinkHandlerCommand _register;
     private readonly UnregisterLinkHandlerCommand _unregister;
-    private readonly OpenDefaultAppsSettingsCommand _openDefaultApps;
+    private readonly OpenDefaultAppsSettingsCommand? _openDefaultApps;
 
     private string _statusText = "";
-    private string _hintText = "";
     private bool _isRegistered;
-    private bool _offersDefaultAppsSettings;
     private string? _warning;
 
+    /// <param name="openDefaultApps">Null on an OS where registering makes the app the default (Linux, ADR-0035).</param>
     public LinkHandlerViewModel(
         GetLinkHandlerStatusQuery getStatus,
         RegisterLinkHandlerCommand register,
         UnregisterLinkHandlerCommand unregister,
-        OpenDefaultAppsSettingsCommand openDefaultApps)
+        OpenDefaultAppsSettingsCommand? openDefaultApps)
     {
         _getStatus = getStatus;
         _register = register;
@@ -46,21 +45,15 @@ public sealed class LinkHandlerViewModel : ViewModelBase
     }
 
     /// <summary>What registering and unregistering do on this OS, shown under the buttons.</summary>
-    public string HintText
-    {
-        get => _hintText;
-        private set => SetField(ref _hintText, value);
-    }
+    public string HintText => OffersDefaultAppsSettings
+        ? "Registering opens Windows Settings, where Link Router is made the default app for links, and closes Link Router. Before unregistering, make another browser the default there."
+        : "Registering makes Link Router the default app for links. Unregistering gives links back to the browser that was the default before.";
 
     /// <summary>
     /// The OS settings decide the default (Windows): the "Open … default apps"
     /// button is shown. False where registering makes the app the default (Linux).
     /// </summary>
-    public bool OffersDefaultAppsSettings
-    {
-        get => _offersDefaultAppsSettings;
-        private set => SetField(ref _offersDefaultAppsSettings, value);
-    }
+    public bool OffersDefaultAppsSettings => _openDefaultApps is not null;
 
     /// <summary>Registered for any copy: only then are Unregister and opening the settings offered.</summary>
     public bool IsRegistered
@@ -91,7 +84,7 @@ public sealed class LinkHandlerViewModel : ViewModelBase
             return false;
         }
 
-        return OffersDefaultAppsSettings && OpenDefaultAppsSettings();
+        return OpenDefaultAppsSettings();
     }
 
     /// <summary>
@@ -108,9 +101,13 @@ public sealed class LinkHandlerViewModel : ViewModelBase
             Warning = "Couldn't unregister Link Router.";
     }
 
+    /// <summary>Opens Windows' settings; does nothing where there are none to open (Linux).</summary>
     /// <returns>True if the settings were opened (the app then closes).</returns>
     public bool OpenDefaultAppsSettings()
     {
+        if (_openDefaultApps is null)
+            return false;
+
         if (_openDefaultApps.Handle())
             return true;
 
@@ -122,25 +119,20 @@ public sealed class LinkHandlerViewModel : ViewModelBase
     {
         var status = _getStatus.Handle();
         IsRegistered = status.State != LinkHandlerState.NotRegistered;
-        OffersDefaultAppsSettings = !status.SetsDefaultDirectly;
 
-        StatusText = (status.State, status.SetsDefaultDirectly) switch
+        StatusText = (status.State, OffersDefaultAppsSettings) switch
         {
-            (LinkHandlerState.NotRegistered, false) =>
-                "Not registered: Windows doesn't offer Link Router as an app for links.",
             (LinkHandlerState.NotRegistered, true) =>
+                "Not registered: Windows doesn't offer Link Router as an app for links.",
+            (LinkHandlerState.NotRegistered, false) =>
                 "Not registered: Link Router doesn't receive links.",
-            (LinkHandlerState.ThisCopy, false) =>
-                "Registered for this copy. Links open here once Link Router is the default app for HTTP and HTTPS in Windows Settings.",
             (LinkHandlerState.ThisCopy, true) =>
+                "Registered for this copy. Links open here once Link Router is the default app for HTTP and HTTPS in Windows Settings.",
+            (LinkHandlerState.ThisCopy, false) =>
                 "Registered for this copy. Registering made Link Router the default app for links.",
             _ =>
                 $"Registered for another copy: {status.RegisteredExecutablePath}. Register this copy to use it instead.",
         };
-
-        HintText = status.SetsDefaultDirectly
-            ? "Registering makes Link Router the default app for links. Unregistering gives links back to the browser that was the default before."
-            : "Registering opens Windows Settings, where Link Router is made the default app for links, and closes Link Router. Before unregistering, make another browser the default there.";
 
         Warning = null;
     }

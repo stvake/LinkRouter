@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security;
@@ -24,24 +22,23 @@ namespace LinkRouter.Infrastructure.Windows;
 /// found here.</item>
 /// </list>
 /// Windows doesn't let an app make itself the default (the user's choice is
-/// protected), so the user picks it in the settings this adapter opens.
+/// protected), so the user picks it in Windows' settings
+/// (<see cref="WindowsDefaultAppsSettings"/>).
 /// Nothing is written under <c>Software\Clients\StartMenuInternet</c>: that
 /// would make the app a browser, for Windows and for browser detection.
 /// </summary>
 [SupportedOSPlatform("windows")]
 public sealed class WindowsLinkHandlerRegistration : ILinkHandlerRegistration
 {
-    // The name Windows shows; also the RegisteredApplications value that the settings link names.
-    private const string AppName = "Link Router";
+    // The name Windows shows; also the RegisteredApplications value that the
+    // settings link names (WindowsDefaultAppsSettings).
+    internal const string AppName = "Link Router";
     private const string ProgId = "LinkRouter.Url";
     private const string ProgIdKey = @"Software\Classes\" + ProgId;
     private const string CommandKey = ProgIdKey + @"\shell\open\command";
     private const string AppKey = @"Software\LinkRouter";
     private const string CapabilitiesKey = AppKey + @"\Capabilities";
     private const string RegisteredApplicationsKey = @"Software\RegisteredApplications";
-
-    /// <summary>Windows doesn't let an app make itself the default: the user chooses it in Settings.</summary>
-    public bool SetsDefaultDirectly => false;
 
     public string? GetRegisteredExecutablePath()
     {
@@ -115,25 +112,6 @@ public sealed class WindowsLinkHandlerRegistration : ILinkHandlerRegistration
 
         NotifyAssociationsChanged();
         return true;
-    }
-
-    public bool OpenDefaultAppsSettings()
-    {
-        // The app's own page, where HTTP and HTTPS are set. Only used while the
-        // app is registered: right after registering, or from its button.
-        var uri = "ms-settings:defaultapps?registeredAppUser=" + Uri.EscapeDataString(AppName);
-
-        try
-        {
-            // UseShellExecute: Windows opens the link with its handler, the
-            // Settings app, as Win+R would. Dispose only releases our handle.
-            Process.Start(new ProcessStartInfo(uri) { UseShellExecute = true })?.Dispose();
-            return true;
-        }
-        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
-        {
-            return false;
-        }
     }
 
     private static bool IsListedInRegisteredApplications()
