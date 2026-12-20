@@ -6,7 +6,7 @@ namespace LinkRouter.App.ViewModels;
 /// <summary>
 /// View model for the "Link handling" section of the settings window: whether
 /// this copy of the app is registered for links, and registering or
-/// unregistering it. Exists only where the OS has a registration adapter.
+/// unregistering it. Exists only if the path of the running executable is known.
 /// On Windows, registering then opens Windows' default-apps settings, where the
 /// user makes the app the default for links (it can't do that itself); on
 /// Linux, registering makes it the default directly (ADR-0024), and the texts

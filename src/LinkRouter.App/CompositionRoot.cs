@@ -31,7 +31,7 @@ internal static class CompositionRoot
         // ---- Adapters ----
         IBrowserAutoDetector autoDetector;
         IIconExtractor iconExtractor;
-        ILinkHandlerRegistration? linkHandlerRegistration;
+        ILinkHandlerRegistration linkHandlerRegistration;
         if (OperatingSystem.IsWindows())
         {
             autoDetector = new WindowsBrowserAutoDetector();
@@ -76,11 +76,11 @@ internal static class CompositionRoot
         var checkRules = new CheckRulesQuery(browserRepository);
 
         // Link-handler registration, for the running executable ("this copy").
-        // Without an adapter (or, rarely, without a known executable path) the
-        // settings window gets no LinkHandlerViewModel and hides the section.
+        // .NET may not know that path, though this is rare: the settings window
+        // then gets no LinkHandlerViewModel and hides the section.
         Func<LinkHandlerViewModel>? createLinkHandler = null;
         var executablePath = Environment.ProcessPath;
-        if (linkHandlerRegistration is not null && executablePath is not null)
+        if (executablePath is not null)
         {
             var getLinkHandlerStatus = new GetLinkHandlerStatusQuery(linkHandlerRegistration, executablePath);
             var registerLinkHandler = new RegisterLinkHandlerCommand(linkHandlerRegistration, executablePath);

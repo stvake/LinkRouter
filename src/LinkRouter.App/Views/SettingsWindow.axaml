@@ -164,8 +164,8 @@
         </HeaderedContentControl>
 
         <!-- Link handling: registering this copy of the app with the OS for http/https
-             links. Hidden where the OS has no registration adapter (LinkHandler is
-             null there). On Windows, Register and "Open Windows default apps" open
+             links. Hidden if the path of the running executable isn't known (LinkHandler
+             is null then). On Windows, Register and "Open Windows default apps" open
              Windows Settings and then close the app; on Linux, Register makes the app
              the default itself, so that button is hidden. Unregister never closes. -->
         <HeaderedContentControl Theme="{StaticResource SectionFrame}"

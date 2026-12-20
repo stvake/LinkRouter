@@ -275,7 +275,7 @@ flowchart LR
     class os external
 ```
 
-The status and register use cases also get the running executable's path from the composition root. Without a registration adapter, or without a known executable path, the settings window gets no `LinkHandlerViewModel` and hides the section.
+The status and register use cases also get the running executable's path from the composition root. If .NET doesn't know that path, which is rare, the settings window gets no `LinkHandlerViewModel` and hides the section.
 
 ## View models and views
 

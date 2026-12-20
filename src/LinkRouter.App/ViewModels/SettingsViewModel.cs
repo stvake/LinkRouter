@@ -38,8 +38,8 @@ public sealed class SettingsViewModel : ViewModelBase
     public HistorySectionViewModel HistorySection { get; }
 
     /// <summary>
-    /// The "Link handling" section; null where the OS has no registration
-    /// adapter (neither Windows nor Linux), and the section is then hidden.
+    /// The "Link handling" section; null if the path of the running executable
+    /// isn't known (rare), and the section is then hidden.
     /// </summary>
     public LinkHandlerViewModel? LinkHandler { get; }
 

@@ -1,5 +1,4 @@
 using LinkRouter.Core.Domain.Browsers;
-using LinkRouter.Core.Domain.Suggestion;
 
 namespace LinkRouter.Core.Domain.Rules;
 
@@ -10,9 +9,8 @@ namespace LinkRouter.Core.Domain.Rules;
 public sealed record RuleMatch(Rule Rule, string? BrowserId);
 
 /// <summary>
-/// Applies rules to a link (ADR-0021). Pure, like the learned preference
-/// (<see cref="LearnedPreference"/>), which is consulted only when no
-/// rule matches.
+/// Applies rules to a link (ADR-0021). Pure, like the learned preference,
+/// which is consulted only when no rule matches.
 /// </summary>
 public static class RuleEvaluator
 {
