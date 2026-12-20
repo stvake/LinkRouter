@@ -4,8 +4,8 @@ namespace LinkRouter.Core.Domain.Rules;
 
 /// <summary>
 /// Changes rule text in place, keeping everything else as the user wrote it.
-/// Uses <see cref="RuleParser"/>'s tokenizer and parser, so it changes exactly
-/// what the evaluator would read. Pure: no I/O.
+/// Uses <see cref="RuleTokenizer"/> and <see cref="RuleParser"/>'s parser, so it
+/// changes exactly what the evaluator would read. Pure: no I/O.
 /// </summary>
 public static class RuleRewriter
 {
@@ -36,12 +36,12 @@ public static class RuleRewriter
 
     private static string RenameBrowserInLine(string line, string oldName, string newName)
     {
-        List<RuleParser.Token> tokens;
+        List<Token> tokens;
         Rule rule;
         try
         {
-            tokens = RuleParser.Tokenize(line);
-            if (tokens[0].Kind == RuleParser.TokenKind.End)
+            tokens = RuleTokenizer.Tokenize(line);
+            if (tokens[0].Kind == TokenKind.End)
                 return line; // blank or a comment
             rule = new RuleParser.Parser(tokens).ParseRule();
         }
@@ -56,7 +56,7 @@ public static class RuleRewriter
 
         // A valid rule has exactly one name: its action. The token starts at the
         // opening quote, and a name can't contain a quote, so the next one closes it.
-        var nameToken = tokens.Single(t => t.Kind == RuleParser.TokenKind.Name);
+        var nameToken = tokens.Single(t => t.Kind == TokenKind.Name);
         var closingQuote = line.IndexOf('"', nameToken.Index + 1);
         return line[..nameToken.Index] + "\"" + newName + "\"" + line[(closingQuote + 1)..];
     }

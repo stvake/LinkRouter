@@ -55,7 +55,8 @@ Domain/                              entities and pure domain rules; depend on n
     Preselection.cs                  the pre-selection order: rules, exclude list, learned preference
   Rules/
     Rule.cs                          the rule syntax tree: conditions and actions
-    RuleParser.cs                    rules text → rules (tokenizer and recursive-descent parser)
+    RuleTokenizer.cs                 a rule line → tokens
+    RuleParser.cs                    rules text → rules (recursive-descent parser over the tokens)
     RuleSyntaxException.cs           a rule line that doesn't parse: what is wrong, and the column
     GlobPattern.cs                   matching a host or path against a pattern with *
     RuleEvaluator.cs                 the first rule that matches a link and can be applied

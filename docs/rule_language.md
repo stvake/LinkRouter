@@ -102,7 +102,8 @@ All of it is pure code in `Core/Domain/Rules/`, unit-tested in `tests/LinkRouter
 | Class | Role |
 |---|---|
 | `Rule` | the syntax tree: `Rule(When, Action)`; conditions `HostIs`, `PathIs`, `And`, `Or`, `Not`; actions `PreselectBrowser`, `Exclude` |
-| `RuleParser` | a tokenizer, then a recursive-descent parser with one method per grammar rule; `ParseRules(text)` skips invalid lines |
+| `RuleTokenizer` | `Tokenize(line)`: cuts a line into tokens (`host(…)`, `and`, `->`, a quoted name, …), without checking their order |
+| `RuleParser` | a recursive-descent parser over the tokens, with one method per grammar rule; `ParseRules(text)` skips invalid lines |
 | `RuleSyntaxException` | a line that doesn't parse: what is wrong, and the 1-based column |
 | `GlobPattern` | `IsMatch(pattern, value)`: the glob as an anchored, case-insensitive regular expression |
 | `RuleEvaluator` | `FindMatch(rules, host, path, configured browsers)`: walks each condition's tree; resolves the name to a browser id |
