@@ -1,4 +1,5 @@
 using LinkRouter.Core.Application;
+using LinkRouter.Core.Application.Dtos;
 using LinkRouter.Core.Application.UseCases.Rules;
 
 namespace LinkRouter.App.ViewModels;
@@ -10,18 +11,23 @@ namespace LinkRouter.App.ViewModels;
 /// </summary>
 public sealed class RulesSectionViewModel : ViewModelBase
 {
+    private const int ProblemsShown = 5;
+
     private readonly GetRulesQuery _getRules;
     private readonly SaveRulesCommand _saveRules;
+    private readonly CheckRulesQuery _checkRules;
 
     private string _rulesText = "";
     private string _savedRulesText = "";
     private bool _canEdit;
     private string? _warning;
+    private string? _problems;
 
-    public RulesSectionViewModel(GetRulesQuery getRules, SaveRulesCommand saveRules)
+    public RulesSectionViewModel(GetRulesQuery getRules, SaveRulesCommand saveRules, CheckRulesQuery checkRules)
     {
         _getRules = getRules;
         _saveRules = saveRules;
+        _checkRules = checkRules;
 
         Reload();
     }
@@ -58,8 +64,19 @@ public sealed class RulesSectionViewModel : ViewModelBase
     }
 
     /// <summary>
+    /// Which of the saved rules are ignored, and why. Not updated while typing:
+    /// a half-written rule is always wrong. Null = nothing to show.
+    /// </summary>
+    public string? Problems
+    {
+        get => _problems;
+        private set => SetField(ref _problems, value);
+    }
+
+    /// <summary>
     /// Saves the rules as written; lines that aren't valid rules are kept but
-    /// ignored. If that fails, the edits stay in the box, to be saved again.
+    /// ignored, and <see cref="Problems"/> lists them. If saving fails, the
+    /// edits stay in the box, to be saved again.
     /// </summary>
     public void Save()
     {
@@ -93,5 +110,27 @@ public sealed class RulesSectionViewModel : ViewModelBase
 
         RulesText = _savedRulesText;
         OnPropertyChanged(nameof(HasUnsavedRules)); // also when the text itself didn't change
+        CheckSavedRules();
+    }
+
+    /// <summary>Checks the saved rules again, e.g. after the browsers they name have changed.</summary>
+    public void CheckSavedRules() => Problems = Describe(_checkRules.Handle(_savedRulesText));
+
+    /// <summary>One line per problem; only the first ones if there are many.</summary>
+    private static string? Describe(IReadOnlyList<RuleProblemDto> problems)
+    {
+        if (problems.Count == 0)
+            return null;
+
+        var lines = new List<string> { problems.Count == 1 ? "1 rule is ignored:" : $"{problems.Count} rules are ignored:" };
+        foreach (var problem in problems.Take(ProblemsShown))
+        {
+            var place = problem.Column is null ? $"Line {problem.Line}" : $"Line {problem.Line}, column {problem.Column}";
+            lines.Add($"{place}: {problem.Message}");
+        }
+        if (problems.Count > ProblemsShown)
+            lines.Add($"and {problems.Count - ProblemsShown} more");
+
+        return string.Join("\n", lines);
     }
 }

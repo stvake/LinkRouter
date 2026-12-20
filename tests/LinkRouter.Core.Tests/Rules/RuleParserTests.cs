@@ -107,6 +107,21 @@ public class RuleParserTests
         Assert.Equal(column, error.Column);
     }
 
+    [Theory]
+    [InlineData("host(a) -> Google Chrome", "expected a browser name in quotes, or \"exclude\"")]
+    [InlineData("host(a) -> Chrome\"", "expected a browser name in quotes, or \"exclude\"")] // no opening quote
+    [InlineData("host(a) -> 'Chrome'", "expected a browser name in quotes, or \"exclude\"")]
+    [InlineData("github.com -> exclude", "unknown word \"github\", expected host(...) or path(...)")]
+    [InlineData("*.github.com -> exclude", "unexpected \"*\", expected host(...) or path(...)")]
+    [InlineData("host(a) or github.com -> exclude", "unknown word \"github\", expected host(...) or path(...)")]
+    [InlineData("host(a) foo -> exclude", "unknown word \"foo\"")] // neither a condition nor an action belongs here
+    public void UnknownText_TheMessageSaysWhatBelongsThere(string line, string message)
+    {
+        var error = Assert.Throws<RuleSyntaxException>(() => RuleParser.Parse(line));
+
+        Assert.Equal(message, error.Message);
+    }
+
     [Fact]
     public void ParseRules_KeepsTheOrder_AndSkipsCommentsBlankAndInvalidLines()
     {

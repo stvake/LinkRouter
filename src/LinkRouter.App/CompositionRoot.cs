@@ -73,6 +73,7 @@ internal static class CompositionRoot
         var clearHistory = new ClearHistoryCommand(historyStore);
         var getRules = new GetRulesQuery(ruleStore);
         var saveRules = new SaveRulesCommand(ruleStore);
+        var checkRules = new CheckRulesQuery(browserRepository);
 
         // Link-handler registration, for the running executable ("this copy").
         // Without an adapter (or, rarely, without a known executable path) the
@@ -101,7 +102,7 @@ internal static class CompositionRoot
                 new BrowsersSectionViewModel(
                     listBrowsers, previewManualAdd, detectBrowsers, addBrowser, editBrowser, programInUse, removeBrowser
                     ),
-                new RulesSectionViewModel(getRules, saveRules),
+                new RulesSectionViewModel(getRules, saveRules, checkRules),
                 new ExcludedSitesSectionViewModel(listExcludedDomains, setDomainExcluded),
                 new HistorySectionViewModel(clearHistory),
                 createLinkHandler?.Invoke()));

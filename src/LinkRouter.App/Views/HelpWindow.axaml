@@ -74,7 +74,7 @@
             </Border>
             <TextBlock Text="host(…) is the site, without &quot;www.&quot;. path(…) is what follows it, without anything from ? or #. In both, * stands for any characters, or none, and the whole site or path has to match." />
             <TextBlock Text="Combine them with and, or, not and parentheses. -&gt; &quot;Name&quot; selects the browser with that name in the list; -&gt; exclude selects none, and your choice for such a link isn't remembered. # starts a comment, and upper or lower case doesn't matter." />
-            <TextBlock Text="A line that isn't a valid rule, or that names a browser not in the list, is ignored. When a browser is renamed with Edit, the rules that name it get the new name." />
+            <TextBlock Text="A line that isn't a valid rule, or that names a browser not in the list or a name several browsers share, is ignored; the settings list such lines. When a browser is renamed with Edit, the rules that name it get the new name." />
           </StackPanel>
         </HeaderedContentControl>
 

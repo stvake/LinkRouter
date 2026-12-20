@@ -25,22 +25,32 @@ public static class RuleParser
     /// Parses a whole rules text. A line that can't be parsed is skipped, so
     /// one mistake never stops links from opening (ADR-0015, ADR-0021).
     /// </summary>
-    public static IReadOnlyList<Rule> ParseRules(string text)
+    public static IReadOnlyList<Rule> ParseRules(string text) =>
+        ParseLines(text).Select(line => line.Rule).OfType<Rule>().ToList(); // OfType also drops the nulls
+
+    /// <summary>One line of a rules text, parsed.</summary>
+    /// <param name="Number">The line's number, counted from 1.</param>
+    /// <param name="Rule">The rule; null for a blank line, a comment, or a line that can't be parsed.</param>
+    /// <param name="Error">Why the line can't be parsed; null if it can.</param>
+    internal sealed record ParsedLine(int Number, Rule? Rule, RuleSyntaxException? Error);
+
+    /// <summary>
+    /// Every line of a rules text: what <see cref="ParseRules"/> uses, and what
+    /// <see cref="RuleChecker"/> reports, so the two always agree.
+    /// </summary>
+    internal static IEnumerable<ParsedLine> ParseLines(string text) =>
+        text.Split('\n').Select((line, index) => ParseLine(line, index + 1)); // a "\r" left by Windows line endings is whitespace
+
+    private static ParsedLine ParseLine(string line, int number)
     {
-        var rules = new List<Rule>();
-        foreach (var line in text.Split('\n')) // a "\r" left by Windows line endings is whitespace
+        try
         {
-            try
-            {
-                if (Parse(line) is { } rule)
-                    rules.Add(rule);
-            }
-            catch (RuleSyntaxException)
-            {
-                // skipped, see above
-            }
+            return new ParsedLine(number, Parse(line), Error: null);
         }
-        return rules;
+        catch (RuleSyntaxException error)
+        {
+            return new ParsedLine(number, Rule: null, error);
+        }
     }
 
     /// <summary>Parses one line.</summary>
@@ -51,6 +61,8 @@ public static class RuleParser
         var tokens = Tokenize(line);
         return tokens[0].Kind == TokenKind.End ? null : new Parser(tokens).ParseRule();
     }
+
+    private const string ExpectedAction = "expected a browser name in quotes, or \"exclude\"";
 
     // ---- Tokenizer ----
 
@@ -124,16 +136,34 @@ public static class RuleParser
                         "or" => TokenKind.Or,
                         "not" => TokenKind.Not,
                         "exclude" => TokenKind.Exclude,
-                        _ => throw new RuleSyntaxException(start, $"unknown word \"{line[start..i]}\""),
+                        _ => throw NotAToken($"unknown word \"{line[start..i]}\"", start, tokens),
                     };
                     tokens.Add(new Token(kind, word, start));
                 }
             }
             else
             {
-                throw new RuleSyntaxException(start, $"unexpected \"{c}\"");
+                throw NotAToken($"unexpected \"{c}\"", start, tokens);
             }
         }
+    }
+
+    /// <summary>
+    /// The error for text that is no token. The parser never sees that line, so
+    /// what belongs there is said here, going by the token before: a browser
+    /// name without quotes and a site without <c>host(...)</c> are easy mistakes.
+    /// </summary>
+    private static RuleSyntaxException NotAToken(string problem, int index, List<Token> tokensBefore)
+    {
+        TokenKind? previous = tokensBefore.Count == 0 ? null : tokensBefore[^1].Kind;
+        var message = previous switch
+        {
+            TokenKind.Arrow => ExpectedAction,
+            null or TokenKind.And or TokenKind.Or or TokenKind.Not or TokenKind.LeftParen
+                => $"{problem}, expected host(...) or path(...)",
+            _ => problem,
+        };
+        return new RuleSyntaxException(index, message);
     }
 
     /// <summary>
@@ -243,7 +273,7 @@ public static class RuleParser
                     _position++;
                     return new PreselectBrowser(token.Text);
                 default:
-                    throw new RuleSyntaxException(token.Index, "expected a browser name in quotes, or \"exclude\"");
+                    throw new RuleSyntaxException(token.Index, ExpectedAction);
             }
         }
 

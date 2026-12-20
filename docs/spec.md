@@ -64,6 +64,7 @@ It is built for daily use by someone who keeps different browsers for different 
   - `-> "Browser name"` pre-selects the configured browser with that display name; `-> exclude` pre-selects nothing, whatever the history says.
   - The first rule that matches and can be applied decides. A rule naming no configured browser, or a name several browsers share, is skipped. Keywords, patterns and names ignore case; `#` starts a comment.
   - A line that isn't a valid rule is kept in the text but ignored.
+  - The settings window lists the saved rules that are ignored, with the line and the reason: a line that isn't a valid rule (and the column), or a rule whose browser name no configured browser has, or several have. It checks them when it opens, when the rules are saved and when the browsers change, not while typing. At most five are listed, then how many more there are. Saving is never refused.
   - Renaming a browser (Edit, §3.2) renames it in the rules that name it; only the quoted name changes. Not if another browser had the same name: which one those rules meant is unknown.
   - Only if no rule decides is the learned preference below used.
 - For each **domain**, the app remembers which browser the user chose. When a domain has a clear preference, that browser is pre-selected.

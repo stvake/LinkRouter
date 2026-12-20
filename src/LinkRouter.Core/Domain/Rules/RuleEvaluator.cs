@@ -40,9 +40,8 @@ public static class RuleEvaluator
                     return new RuleMatch(rule, BrowserId: null);
 
                 case PreselectBrowser(var name):
-                    var browserId = OnlyBrowserNamed(name, configuredBrowsers);
-                    if (browserId is not null)
-                        return new RuleMatch(rule, browserId);
+                    if (BrowsersNamed(name, configuredBrowsers) is [var only])
+                        return new RuleMatch(rule, only.Id);
                     break; // no browser, or several, with that name: try the next rule
             }
         }
@@ -63,13 +62,10 @@ public static class RuleEvaluator
         _ => throw new ArgumentOutOfRangeException(nameof(condition), condition, "Unknown condition type."),
     };
 
-    /// <returns>The id of the one browser with this name (ignoring case), or null if there is none or several.</returns>
-    private static string? OnlyBrowserNamed(string name, IReadOnlyList<Browser> browsers)
-    {
-        var named = browsers
-            .Where(b => BrowserName.AreSame(b.Name, name))
-            .Take(2)
-            .ToList();
-        return named.Count == 1 ? named[0].Id : null;
-    }
+    /// <summary>
+    /// The browsers a rule's browser name stands for. A rule can be applied only
+    /// if there is exactly one; <see cref="RuleChecker"/> reports the others.
+    /// </summary>
+    internal static List<Browser> BrowsersNamed(string name, IReadOnlyList<Browser> browsers) =>
+        browsers.Where(b => BrowserName.AreSame(b.Name, name)).ToList();
 }

@@ -181,8 +181,9 @@ Details per OS are in [platforms.md](platforms.md).
 
 1. `RulesSectionViewModel` loads the text (`GetRulesQuery` → `IRuleStore.LoadRulesText`) into the rules box. If it can't be read, the box is empty and disabled (`CanEdit`), with a warning.
 2. Editing enables **Save rules** (`HasUnsavedRules`) → `RulesSectionViewModel.Save` → `SaveAttempt.Run(SaveRulesCommand)` → `TextRuleStore.SaveRulesText` → `Reload`.
-3. A failed save shows a warning, and the edits stay in the box. Unsaved edits are lost when the window closes.
-4. When the settings window closes, the popup's row is reloaded (flow 2), so the rules apply to the current link.
+3. After every load, so also after a save: `RulesSectionViewModel.CheckSavedRules` → `CheckRulesQuery` → `RuleChecker.Check` with the configured browsers (`IBrowserRepository.GetAll`) → the ignored rules are listed under the button. The same when the browsers change: `BrowsersSectionViewModel.Reloaded` → `CheckSavedRules`, connected by `SettingsViewModel`.
+4. A failed save shows a warning, and the edits stay in the box. Unsaved edits are lost when the window closes.
+5. When the settings window closes, the popup's row is reloaded (flow 2), so the rules apply to the current link.
 
 ## 12. Editing a browser
 

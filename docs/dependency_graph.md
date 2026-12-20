@@ -219,6 +219,9 @@ flowchart LR
     rulesVm["<b>RulesSectionViewModel</b><br/>[Component: view model]"]
     getRules["<b>GetRulesQuery</b><br/>[Component: use case]"]
     saveRules["<b>SaveRulesCommand</b><br/>[Component: use case]"]
+    checkRules["<b>CheckRulesQuery</b><br/>[Component: use case]<br/>The ignored rules"]
+    checker["<b>Rule checker</b><br/>[Component: pure domain]<br/>RuleChecker"]
+    browserStore["<b>Browser list</b><br/>IBrowserRepository<br/>JsonBrowserRepository"]
     ruleStore["<b>Rules</b><br/>IRuleStore<br/>TextRuleStore"]
 
     excludedVm["<b>ExcludedSitesSectionViewModel</b><br/>[Component: view model]"]
@@ -233,13 +236,15 @@ flowchart LR
 
     rulesVm --> getRules --> ruleStore
     rulesVm -- "Save rules" --> saveRules --> ruleStore
+    rulesVm -- "which are ignored?" --> checkRules --> checker
+    checkRules -- "browser names" --> browserStore
     excludedVm -- "a typed site" --> parser
     excludedVm --> listExcluded --> excludedStore
     excludedVm -- "Exclude, Remove" --> setExcluded --> excludedStore
     historyVm -- "Clear history" --> clear --> historyStore
 
     classDef component fill:#85bbf0,stroke:#5d82a8,color:#000000
-    class rulesVm,getRules,saveRules,ruleStore,excludedVm,parser,listExcluded,setExcluded,excludedStore,historyVm,clear,historyStore component
+    class rulesVm,getRules,saveRules,checkRules,checker,browserStore,ruleStore,excludedVm,parser,listExcluded,setExcluded,excludedStore,historyVm,clear,historyStore component
 ```
 
 ### Link handling
@@ -301,7 +306,7 @@ flowchart TB
     class popup,settings,browsersSection,rulesSection,excludedSection,historySection,linkHandler,addVm,editVm component
 ```
 
-The section view models don't know each other. The one step that spans two of them, reloading the rules after a rename changed them, is in `SettingsViewModel`.
+The section view models don't know each other. What spans two of them is in `SettingsViewModel`: reloading the rules after a rename changed them, and checking them again when the browsers change (the event `BrowsersSectionViewModel.Reloaded`).
 
 | View | View model |
 |---|---|

@@ -1,10 +1,14 @@
 namespace LinkRouter.App.ViewModels;
 
 /// <summary>
-/// View model for the settings window: one view model per section, and the
-/// one thing that spans two of them. Renaming a browser can rewrite the saved
-/// rules (ADR-0025), so the browsers section needs to know about unsaved rule
-/// edits, and the rules section reloads after such a rename.
+/// View model for the settings window: one view model per section, and what
+/// spans two of them, browsers and rules:
+/// <list type="bullet">
+///   <item>renaming a browser can rewrite the saved rules (ADR-0025), so the
+///   browsers section needs to know about unsaved rule edits, and the rules
+///   section reloads after such a rename;</item>
+///   <item>rules name browsers, so they are checked again whenever the browsers change.</item>
+/// </list>
 /// </summary>
 public sealed class SettingsViewModel : ViewModelBase
 {
@@ -20,6 +24,9 @@ public sealed class SettingsViewModel : ViewModelBase
         ExcludedSitesSection = excludedSitesSection;
         HistorySection = historySection;
         LinkHandler = linkHandler;
+
+        // "+=" subscribes a method to an event: it is called each time the event is raised.
+        BrowsersSection.Reloaded += RulesSection.CheckSavedRules;
     }
 
     public BrowsersSectionViewModel BrowsersSection { get; }

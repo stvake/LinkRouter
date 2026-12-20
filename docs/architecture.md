@@ -121,6 +121,7 @@ Every rule that decides something is a pure function in Core: no I/O, plain data
 | `LearnedPreference.SuggestBrowserId` | The majority of the domain's 5 recent choices ([ADR-0016](adr.md#adr-0016-suggestion-rule-a-majority-of-the-recent-choices)) |
 | `HistoryTrim.KeepRecent` | Which history entries are kept ([ADR-0026](adr.md#adr-0026-the-history-keeps-only-the-recent-choices-per-domain)) |
 | `RuleParser`, `RuleEvaluator`, `GlobPattern` | Parsing the rules and matching a link against them ([ADR-0021](adr.md#adr-0021-a-rule-language-for-pre-selection-checked-before-the-learned-preference)) |
+| `RuleChecker.Check` | Which lines of the rules are ignored, and why, for the settings window |
 | `RuleRewriter.RenameBrowser` | Renaming a browser in the rules text ([ADR-0025](adr.md#adr-0025-renaming-a-browser-renames-it-in-the-rules)) |
 | `BrowserIdentity` | Browser ids, and matching an executable to a configured browser ([ADR-0017](adr.md#adr-0017-browser-ids-are-given-once-browsers-are-matched-by-path-then-by-executable-name), [ADR-0027](adr.md#adr-0027-a-removed-browsers-id-isnt-given-again-while-the-history-holds-it)) |
 | `DetectionPlan.Decide` | Which configured browsers detection updates, and which it adds ([ADR-0034](adr.md#adr-0034-what-detection-changes-is-one-pure-function-detecting-and-adding-are-separate-commands)) |
@@ -145,7 +146,7 @@ Each use case is one class, named `…Query` or `…Command` ([ADR-0010](adr.md#
 ## MVVM
 
 - Views (Avalonia XAML with code-behind) bind to view models. `ViewModelBase` implements change notification by hand; there is no MVVM library.
-- **Parent view models create their children.** `PopupViewModel` creates the settings window's `SettingsViewModel`, through a function the composition root gives it. That one holds a view model per section of the window (browsers, rules, excluded sites, history, link handling), and the browsers section creates the add and edit dialogs' view models. The sections don't know each other; the one step that spans two of them (a rename that changes the rules) is in the parent.
+- **Parent view models create their children.** `PopupViewModel` creates the settings window's `SettingsViewModel`, through a function the composition root gives it. That one holds a view model per section of the window (browsers, rules, excluded sites, history, link handling), and the browsers section creates the add and edit dialogs' view models. The sections don't know each other; what spans two of them is in the parent: a rename that changes the rules, and checking the rules again when the browsers change (the browsers section raises an event).
 - **View models call use cases themselves.** A button that does nothing else is bound to a view model's method in the XAML (`Command="{Binding RulesSection.Save}"`). Code-behind only opens and closes windows and file pickers, routes keys and the clicks that lead to those, and moves focus.
 - **View models stay thin on purpose.** What is valid, what conflicts and what changed is decided in Core, where it is unit-tested. The UI isn't unit-tested ([ADR-0011](adr.md#adr-0011-unit-tests-on-core-with-hand-written-fakes)), so a rule kept in a view model would be an untested rule. View models keep display state only.
 

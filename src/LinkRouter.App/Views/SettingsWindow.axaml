@@ -107,6 +107,12 @@
                        IsVisible="{Binding RulesSection.Warning, Converter={x:Static ObjectConverters.IsNotNull}}"
                        Foreground="OrangeRed"
                        TextWrapping="Wrap" />
+
+            <!-- The saved rules that are ignored, one line each. Checked on opening and on saving, not while typing. -->
+            <TextBlock Text="{Binding RulesSection.Problems}"
+                       IsVisible="{Binding RulesSection.Problems, Converter={x:Static ObjectConverters.IsNotNull}}"
+                       Foreground="OrangeRed"
+                       TextWrapping="Wrap" />
           </StackPanel>
         </HeaderedContentControl>
 

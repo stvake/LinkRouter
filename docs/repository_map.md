@@ -56,9 +56,10 @@ Domain/                              entities and pure domain rules; depend on n
   Rules/
     Rule.cs                          the rule syntax tree: conditions and actions
     RuleParser.cs                    rules text → rules (tokenizer and recursive-descent parser)
-    RuleSyntaxException.cs           a rule line that doesn't parse, with its column
+    RuleSyntaxException.cs           a rule line that doesn't parse: what is wrong, and the column
     GlobPattern.cs                   matching a host or path against a pattern with *
     RuleEvaluator.cs                 the first rule that matches a link and can be applied
+    RuleChecker.cs                   the lines of the rules that are ignored, and why
     RuleRewriter.cs                  renaming a browser in the rules text
 Application/                         use cases, ports, DTOs, input parsing; may use Domain
   LinkParser.cs                      which links are accepted; a link's domain and path; a typed site → domain
@@ -69,6 +70,7 @@ Application/                         use cases, ports, DTOs, input parsing; may 
     BrowserDto.cs                    a browser in the popup's row, with "is suggested"
     ConfiguredBrowserDto.cs          a configured browser, for the settings window
     ManualAddPreviewDto.cs           what adding an executable by hand would match
+    RuleProblemDto.cs                a line of the rules that is ignored, and why
     EditBrowserOutcome.cs            not saved / saved / saved and renamed in the rules
     LinkHandlerStatusDto.cs          registered: this copy, another copy, or none
   Ports/
@@ -99,6 +101,7 @@ Application/                         use cases, ports, DTOs, input parsing; may 
       BrowserMapping.cs              a domain browser → ConfiguredBrowserDto, for these queries
     Rules/
       GetRulesQuery.cs               the rules text
+      CheckRulesQuery.cs             which lines of the rules are ignored, and why
       SaveRulesCommand.cs            save the rules text
     ExcludedDomains/
       ListExcludedDomainsQuery.cs    the exclude list, sorted
@@ -185,7 +188,7 @@ LinkParserTests.cs                   at the root, like LinkParser
 Browsers/                            identity, names, detecting, adding, editing, listing, the add preview
 Links/                               a site's normalized domain
 Suggestion/                          pre-selection, learned preference, trimming, suggest and record
-Rules/                               glob patterns, parser, evaluator, rewriter
+Rules/                               glob patterns, parser, evaluator, checker, rewriter
 ExcludedDomains/                     the exclude list query
 LinkHandling/                        the registration status
 Fakes/                               one hand-written fake per port

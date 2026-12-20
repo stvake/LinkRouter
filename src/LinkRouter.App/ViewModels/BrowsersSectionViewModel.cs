@@ -47,6 +47,12 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
         Reload();
     }
 
+    /// <summary>
+    /// Raised after the list was loaded again, which follows every change to it.
+    /// An event, so that this section doesn't need to know who depends on it.
+    /// </summary>
+    public event Action? Reloaded;
+
     public ObservableCollection<ConfiguredBrowserDto> Browsers { get; } = new();
 
     /// <summary>No browsers are configured. Not the same as a list that couldn't be read: <see cref="Warning"/> says that.</summary>
@@ -149,5 +155,7 @@ public sealed class BrowsersSectionViewModel : ViewModelBase
             IsEmpty = false; // unknown
             Warning = UnreadableMessage;
         }
+
+        Reloaded?.Invoke(); // calls whoever subscribed, if anyone did
     }
 }

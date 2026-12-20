@@ -63,7 +63,15 @@ A rule only **pre-selects** a browser; it never opens one. The user still confir
 
 ## Invalid lines
 
-A line that isn't a valid rule is **ignored** and **kept** in the text as written: the other rules still apply, and links still open. Invalid lines aren't reported in the settings window.
+A line that isn't a valid rule is **ignored** and **kept** in the text as written: the other rules still apply, and links still open. The settings window lists the ignored lines under the rules box, one problem per line of the rules, since the parser stops at a line's first mistake. It also lists valid rules that can't be applied, because no configured browser has their browser name, or several have it:
+
+```
+2 rules are ignored:
+Line 2, column 12: expected a browser name in quotes, or "exclude"
+Line 5: no browser is called "Opera"
+```
+
+The rules are checked when the settings window opens, when they are saved, and when the browsers change; not while typing.
 
 Typical mistakes:
 
@@ -76,7 +84,7 @@ Typical mistakes:
 | `host(github.com) and -> exclude` | `and` without a condition after it |
 | `host(github.com) -> "Google Chrome" exclude` | something after the action |
 
-The parser reports the column of the problem (`RuleSyntaxException.Column`); the tests use it, and `RuleParser.ParseRules` skips the line.
+The parser reports the problem and its column (`RuleSyntaxException`). When a link is opened, `RuleParser.ParseRules` skips the line; the settings window gets the problem from `RuleChecker`.
 
 ## Details and edge cases
 
@@ -95,9 +103,10 @@ All of it is pure code in `Core/Domain/Rules/`, unit-tested in `tests/LinkRouter
 |---|---|
 | `Rule` | the syntax tree: `Rule(When, Action)`; conditions `HostIs`, `PathIs`, `And`, `Or`, `Not`; actions `PreselectBrowser`, `Exclude` |
 | `RuleParser` | a tokenizer, then a recursive-descent parser with one method per grammar rule; `ParseRules(text)` skips invalid lines |
-| `RuleSyntaxException` | a line that doesn't parse, with the 1-based column |
+| `RuleSyntaxException` | a line that doesn't parse: what is wrong, and the 1-based column |
 | `GlobPattern` | `IsMatch(pattern, value)`: the glob as an anchored, case-insensitive regular expression |
 | `RuleEvaluator` | `FindMatch(rules, host, path, configured browsers)`: walks each condition's tree; resolves the name to a browser id |
+| `RuleChecker` | `Check(text, configured browsers)`: the lines that are ignored, and why; uses `RuleParser`'s and `RuleEvaluator`'s own functions, so it reports exactly what they skip |
 | `RuleRewriter` | `RenameBrowser(text, old name, new name)`: reuses the tokenizer and parser, so it changes exactly the names the evaluator reads |
 
 The rules text is read through the `IRuleStore` port (`TextRuleStore`), and parsed each time a link is opened.
