@@ -130,8 +130,8 @@ public sealed class LinkHandlerViewModel : ViewModelBase
                 "Registered for this copy. Links open here once Link Router is the default app for HTTP and HTTPS in Windows Settings.",
             (LinkHandlerState.ThisCopy, false) =>
                 "Registered for this copy. Registering made Link Router the default app for links.",
-            _ =>
-                $"Registered for another copy: {status.RegisteredExecutablePath}. Register this copy to use it instead.",
+            _ => // the path on its own line, so that a long one isn't broken after the drive letter
+                $"Another copy is registered:\n{status.RegisteredExecutablePath}\nTo use this copy instead, register it.",
         };
 
         Warning = null;
