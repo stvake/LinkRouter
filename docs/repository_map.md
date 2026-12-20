@@ -136,11 +136,13 @@ Windows/
   WindowsLinkHandlerRegistration.cs  per-user registry keys
   WindowsDefaultAppsSettings.cs      opens Windows' default-apps settings
 Linux/
-  DesktopEntry.cs                    reads .desktop files from the XDG data folders
+  XdgDirectories.cs                  the XDG data folders: the user's own, then the system's
+  DesktopEntry.cs                    reads .desktop files from those folders
   DesktopEntryCommand.cs             the program a desktop entry runs for a link
   LinuxBrowserAutoDetector.cs        browsers from desktop entries
   IconTheme.cs                       finds a browser's PNG in the hicolor icon theme
   LinuxIconExtractor.cs              copies that PNG into the data folder
+  ExternalProgram.cs                 runs a command-line tool and reads its output
   LinuxLinkHandlerRegistration.cs    a desktop entry for the app + xdg-mime
 ```
 

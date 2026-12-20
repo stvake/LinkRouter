@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using System.Runtime.Versioning;
 using LinkRouter.Core.Application.Ports;
 using LinkRouter.Infrastructure.Storage;
@@ -38,8 +36,8 @@ public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
         _iconPath = iconPath;
     }
 
-    // The user's own applications folder: XDG_DATA_HOME, the first of the data folders.
-    private static string ApplicationsDirectory => Path.Combine(DesktopEntry.DataDirectories().First(), "applications");
+    // The user's own applications folder.
+    private static string ApplicationsDirectory => Path.Combine(XdgDirectories.DataHome, "applications");
 
     private static string EntryPath => Path.Combine(ApplicationsDirectory, EntryId);
 
@@ -57,8 +55,8 @@ public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
     public bool Register(string executablePath)
     {
         // These would need escaping inside the quoted Exec= path ("%" starts a
-        // placeholder like %u); an unusual
-        // folder name is better refused than written wrongly.
+        // placeholder like %u); an unusual folder name is better refused than
+        // written wrongly.
         if (executablePath.IndexOfAny(new[] { '"', '`', '$', '\\', '%', '\n', '\r' }) >= 0)
             return false;
 
@@ -99,7 +97,7 @@ public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
         }
 
         RefreshDesktopDatabase();
-        if (Run("xdg-mime", new[] { "default", EntryId }.Concat(LinkTypes)) is not null)
+        if (ExternalProgram.Run("xdg-mime", new[] { "default", EntryId }.Concat(LinkTypes)) is not null)
             return true;
 
         // Not made the default (e.g. xdg-mime is missing). Without this, the new
@@ -136,7 +134,7 @@ public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
         // user has already chosen another one since.
         var previousDefault = ReadKey(PreviousDefaultKey);
         if (previousDefault is not null && CurrentDefault() == EntryId
-            && Run("xdg-mime", new[] { "default", previousDefault }.Concat(LinkTypes)) is null)
+            && ExternalProgram.Run("xdg-mime", new[] { "default", previousDefault }.Concat(LinkTypes)) is null)
             return false; // still registered, so links still work
 
         try
@@ -156,7 +154,7 @@ public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
     /// <returns>The desktop entry that opens https links now (e.g. <c>firefox.desktop</c>), or null if none or unknown.</returns>
     private static string? CurrentDefault()
     {
-        var output = Run("xdg-mime", new[] { "query", "default", "x-scheme-handler/https" });
+        var output = ExternalProgram.Run("xdg-mime", new[] { "query", "default", "x-scheme-handler/https" });
         return string.IsNullOrEmpty(output) ? null : output;
     }
 
@@ -184,36 +182,5 @@ public sealed class LinuxLinkHandlerRegistration : ILinkHandlerRegistration
     /// every system has the tool, and the defaults work without it.
     /// </summary>
     private static void RefreshDesktopDatabase() =>
-        Run("update-desktop-database", new[] { ApplicationsDirectory });
-
-    /// <summary>
-    /// Runs a program and waits for it. The arguments are passed one by one
-    /// (ArgumentList), so no shell interprets them.
-    /// </summary>
-    /// <returns>Its output, trimmed; null if it couldn't be started or failed (exit code not 0).</returns>
-    private static string? Run(string program, IEnumerable<string> arguments)
-    {
-        var startInfo = new ProcessStartInfo(program)
-        {
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-        };
-        foreach (var argument in arguments)
-            startInfo.ArgumentList.Add(argument);
-
-        try
-        {
-            using var process = Process.Start(startInfo);
-            if (process is null)
-                return null;
-
-            var output = process.StandardOutput.ReadToEnd();
-            process.WaitForExit();
-            return process.ExitCode == 0 ? output.Trim() : null;
-        }
-        catch (Exception e) when (e is Win32Exception or InvalidOperationException)
-        {
-            return null; // e.g. the program isn't installed
-        }
-    }
+        ExternalProgram.Run("update-desktop-database", new[] { ApplicationsDirectory });
 }

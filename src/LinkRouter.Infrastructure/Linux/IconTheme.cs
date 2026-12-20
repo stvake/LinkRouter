@@ -42,7 +42,7 @@ internal static class IconTheme
     private static IEnumerable<string> IconDirectories()
     {
         yield return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".icons");
-        foreach (var dataDirectory in DesktopEntry.DataDirectories())
+        foreach (var dataDirectory in XdgDirectories.DataDirectories())
             yield return Path.Combine(dataDirectory, "icons");
     }
 

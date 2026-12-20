@@ -25,13 +25,13 @@ internal sealed record DesktopEntry(
 {
     /// <summary>
     /// Every desktop entry visible to this user, in the specification's order
-    /// of priority: the folder in XDG_DATA_HOME first, then each folder in
-    /// XDG_DATA_DIRS. An entry hides a later one with the same id (its file
+    /// of priority (<see cref="XdgDirectories.DataDirectories"/>: the user's own
+    /// folder first). An entry hides a later one with the same id (its file
     /// name), which is how a user's own entry overrides a system one; a hidden
     /// entry is included, so that it still hides the later ones. Files and
     /// folders that can't be read are skipped.
     /// </summary>
-    public static IReadOnlyList<DesktopEntry> ReadAll() => ReadFrom(DataDirectories());
+    public static IReadOnlyList<DesktopEntry> ReadAll() => ReadFrom(XdgDirectories.DataDirectories());
 
     /// <summary><see cref="ReadAll"/> for the given data folders, the first having priority.</summary>
     internal static IReadOnlyList<DesktopEntry> ReadFrom(IEnumerable<string> dataDirectories)
@@ -69,28 +69,6 @@ internal sealed record DesktopEntry(
         }
 
         return entries;
-    }
-
-    /// <summary>
-    /// XDG_DATA_HOME (default ~/.local/share), then XDG_DATA_DIRS (default
-    /// /usr/local/share:/usr/share). Also where the icon themes are (<see cref="IconTheme"/>).
-    /// </summary>
-    internal static IEnumerable<string> DataDirectories()
-    {
-        var dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
-        yield return string.IsNullOrEmpty(dataHome)
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share")
-            : dataHome;
-
-        var dataDirs = Environment.GetEnvironmentVariable("XDG_DATA_DIRS");
-        if (string.IsNullOrEmpty(dataDirs))
-            dataDirs = "/usr/local/share:/usr/share";
-
-        foreach (var directory in dataDirs.Split(':', StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (Path.IsPathRooted(directory)) // relative entries are invalid in these variables
-                yield return directory;
-        }
     }
 
     private static DesktopEntry? TryRead(string file)
