@@ -6,7 +6,7 @@ Where everything is: each folder and file in one line, saying what it is. How th
 
 ```
 LinkRouter.sln                 the solution: the three projects and the tests
-README.md                      what Link Router is, with a pointer to these documents
+README.md                      what Link Router does and how to use it, with screenshots, and a pointer to these documents
 .gitignore                     build outputs, IDE files, OS files
 docs/                          these documents and the ADRs
 src/
@@ -32,6 +32,7 @@ rule_language.md               the rule language
 platforms.md                   Windows and Linux specifics
 development.md                 building, running, testing, conventions
 adr.md                         the architecture decision records
+images/                        the screenshots in the top-level README
 ```
 
 ## `src/LinkRouter.Core/`
